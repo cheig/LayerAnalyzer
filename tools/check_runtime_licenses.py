@@ -53,8 +53,13 @@ def check(inventory=None, apk=None):
                 for name in manifest['licenseFiles'] if (ASSETS / 'licenses' / name).is_file()
             })
             expected_assets['assets/wireshark-data/COPYING'] = (ASSETS / 'wireshark-data/COPYING').read_bytes()
+            licenses = [n for n in archive.namelist() if n in expected_assets or
+                        (n.startswith('assets/licenses/') and not n.endswith('/'))]
+            if sorted(licenses) != sorted(expected_assets):
+                failures.append('APK license asset set differs from review (missing, extra or duplicate)')
             for name, data in expected_assets.items():
-                if name not in archive.namelist() or archive.read(name) != data:
+                if (name not in licenses or archive.getinfo(name).file_size != len(data) or
+                        archive.read(name) != data):
                     failures.append('APK contains missing or stale license asset: ' + name)
     return failures
 

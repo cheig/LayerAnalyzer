@@ -9,6 +9,9 @@ import com.example.layanalyzer.capture.tls.TlsAssetErrorCode
 import com.example.layanalyzer.capture.tls.TlsAssetException
 import com.example.layanalyzer.capture.tls.TlsAssetIdentity
 import com.example.layanalyzer.model.CaptureArtifactManifest
+import com.example.layanalyzer.model.CellularHistoryInfo
+import com.example.layanalyzer.model.CellularManifestInfo
+import com.example.layanalyzer.model.RecentCapture
 import com.example.layanalyzer.model.CaptureMode
 import com.example.layanalyzer.model.CaptureRetentionPolicy
 import com.example.layanalyzer.model.CaptureSegmentRef
@@ -25,6 +28,8 @@ import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+
+internal const val CAPTURE_QUOTA_BYTES = 1_024L * 1024L * 1024L
 
 /** A non-fatal finding that makes a [CaptureArtifactState.Present] capture incomplete. */
 enum class CaptureSegmentIssue {
@@ -89,10 +94,13 @@ class CaptureArtifactRepository internal constructor(
 ) {
     /** Parses and merges a capture's segments into one read-only analysis PCAP. */
     private var assembler: CaptureSegmentAssembler = CaptureSegmentAssembler()
+    private var rawCapturesRoot: File? = null
 
     constructor(capturesRoot: File) : this(capturesRoot, ::atomicReplace)
 
-    constructor(context: Context) : this(File(context.applicationContext.filesDir, CAPTURES_DIRECTORY))
+    constructor(context: Context) : this(File(context.applicationContext.filesDir, CAPTURES_DIRECTORY)) {
+        rawCapturesRoot = CaptureFiles.child(context.applicationContext.noBackupFilesDir, "cellular-sessions")
+    }
 
     /** Strict local-id rule shared with the encrypted secret assets. */
     fun isValidCaptureId(captureId: String): Boolean = TlsAssetIdentity.validId(captureId)
@@ -144,6 +152,30 @@ class CaptureArtifactRepository internal constructor(
     internal fun captureIds(): List<String> = CaptureFiles.children(capturesRoot)
         .filter { it.isDirectory && isValidCaptureId(it.name) }.map { it.name }
 
+    /** Reserve a bounded session budget without evicting older VPN/TLS captures. */
+    internal fun canFitCapture(bytes: Long): Boolean {
+        fun usage(dir: File): Long = CaptureFiles.children(dir).sumOf { if (it.isDirectory) usage(it) else it.length() }
+        return bytes <= CAPTURE_QUOTA_BYTES - usage(capturesRoot) - (rawCapturesRoot?.let(::usage) ?: 0L)
+    }
+
+    /** Metadata-only history index; never hash or merge packet files just to list them. */
+    internal fun cellularHistory(): List<RecentCapture> = manifestHistory().filter { it.cellular != null }
+
+    /** Include retained imports even if an older version evicted them from the recent-file index. */
+    internal fun history(): List<RecentCapture> = manifestHistory() + CaptureFiles.children(capturesRoot)
+        .filter { it.isFile && it.extension.lowercase() in setOf("pcap", "pcapng", "cap") }
+        .map { RecentCapture(it.name, it.length(), it.path, it.lastModified()) }
+
+    private fun manifestHistory(): List<RecentCapture> = captureIds().mapNotNull { id ->
+        val file = manifestFile(id)
+        if (Files.isSymbolicLink(file.toPath()) || !file.isFile) return@mapNotNull null
+        val m = runCatching { decode(id, readManifestText(file)) }.getOrNull() ?: return@mapNotNull null
+        if (!m.finalized && !m.interrupted) return@mapNotNull null
+        RecentCapture("$id.pcap", m.segments.sumOf { it.lengthBytes }, analysisFile(id).path,
+            file.lastModified(), m.segments.sumOf { it.frameCount }.toInt(),
+            cellular = m.cellular?.let { CellularHistoryInfo.from(m) })
+    }
+
     internal fun storeRecovered(manifest: CaptureArtifactManifest) {
         validateStructure(manifest)
         write(manifest.captureId, manifest)
@@ -152,9 +184,18 @@ class CaptureArtifactRepository internal constructor(
     /** Authenticate/repair secrets in the lifecycle service before publishing this view. */
     internal fun recoverPackets(manifest: CaptureArtifactManifest): CaptureArtifactManifest {
         var firstFrame = 1L
-        val segments = manifest.segments.map { segment ->
+        val segments = manifest.segments.mapNotNull { segment ->
             val file = resolveSegment(manifest.captureId, segment)
-            if (!file.exists()) return@map segment.copy(firstGlobalFrame = firstFrame, finalized = false)
+            // A killed buffered writer may leave its newly opened last segment without a global header.
+            // It cannot contain a complete record. Never discard an earlier or committed segment.
+            if (Files.isSymbolicLink(File(captureDirectory(manifest.captureId), segment.file).toPath()))
+                throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
+            if (manifest.cellular != null && !manifest.finalized && !segment.finalized && segment == manifest.segments.last() &&
+                file.length() < PcapGlobalHeader.SIZE) {
+                Files.deleteIfExists(file.toPath())
+                return@mapNotNull null
+            }
+            if (!file.exists()) return@mapNotNull segment.copy(firstGlobalFrame = firstFrame, finalized = false)
                 .also { firstFrame += segment.frameCount }
             val frames = CapturePcapRecovery.recover(file)
             segment.copy(firstGlobalFrame = firstFrame, frameCount = frames,
@@ -423,6 +464,23 @@ class CaptureArtifactRepository internal constructor(
             .put("tls", tls)
             .put("finalized", manifest.finalized)
             .put("complete", manifest.complete)
+            .apply { manifest.cellular?.let { c -> put("cellular", JSONObject()
+                .put("profile", c.profile).put("subscribedCodes", JSONArray(c.subscribedCodes))
+                .put("timeSource", CellularManifestInfo.CLOCK).put("representation", CellularManifestInfo.REPRESENTATION)
+                .put("summaryExport", c.summaryExport).put("counters", c.counters?.let { JSONObject(it) } ?: JSONObject.NULL)) } }
+    }
+
+    private fun cellularInfo(c: JSONObject): CellularManifestInfo {
+        fun invalid(): Nothing = throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
+        if (c.keys().asSequence().toSet() != setOf("profile", "subscribedCodes", "summaryExport", "counters", "timeSource", "representation") ||
+            c.opt("timeSource") != CellularManifestInfo.CLOCK || c.opt("representation") != CellularManifestInfo.REPRESENTATION) invalid()
+        val codes = c.optJSONArray("subscribedCodes") ?: invalid()
+        val counters = if (c.isNull("counters")) null else (c.optJSONObject("counters") ?: invalid()).let { obj ->
+            if (obj.keys().asSequence().toSet() != CellularManifestInfo.COUNTERS) invalid()
+            CellularManifestInfo.COUNTERS.associateWith { longOf(obj, it) }
+        }
+        return CellularManifestInfo(c.opt("profile") as? String ?: invalid(),
+            (0 until codes.length()).map { codes.opt(it) as? Int ?: invalid() }, booleanOf(c, "summaryExport"), counters)
     }
 
     private fun readManifestText(manifest: File): String {
@@ -446,10 +504,13 @@ class CaptureArtifactRepository internal constructor(
         requireCaptureId(captureId)
         val root = tokener.nextValue() as? JSONObject ?: throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
         if (tokener.nextClean() != '\u0000') throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
-        if (root.keys().asSequence().toSet() != MANIFEST_FIELDS) throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
-        if (longOf(root, "schemaVersion") != CaptureArtifactManifest.SCHEMA_VERSION.toLong()) {
-            throw TlsAssetException(TlsAssetErrorCode.UNSUPPORTED_VERSION)
+        val version = longOf(root, "schemaVersion")
+        val fields = when (version) {
+            1L -> MANIFEST_FIELDS
+            2L -> MANIFEST_FIELDS + "cellular"
+            else -> throw TlsAssetException(TlsAssetErrorCode.UNSUPPORTED_VERSION)
         }
+        if (root.keys().asSequence().toSet() != fields) throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
         if (root.get("captureId") != captureId) throw TlsAssetException(TlsAssetErrorCode.BINDING_MISMATCH)
         val captureMode = CaptureMode.fromWire(root.opt("captureMode") as? String)
             ?: throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
@@ -492,7 +553,8 @@ class CaptureArtifactRepository internal constructor(
 
         return CaptureArtifactManifest(
             captureId = captureId,
-            schemaVersion = CaptureArtifactManifest.SCHEMA_VERSION,
+            schemaVersion = version.toInt(),
+            cellular = if (version == 2L) cellularInfo(root.getJSONObject("cellular")) else null,
             captureMode = captureMode,
             packetVantage = packetVantage,
             segments = segments,
@@ -510,14 +572,34 @@ class CaptureArtifactRepository internal constructor(
 
     /** Structural invariants shared by encode and decode; violations are rejected. */
     private fun validateStructure(manifest: CaptureArtifactManifest) {
-        if (manifest.schemaVersion != CaptureArtifactManifest.SCHEMA_VERSION) {
-            throw TlsAssetException(TlsAssetErrorCode.UNSUPPORTED_VERSION)
+        val cellular = manifest.cellular
+        val isCellular = manifest.schemaVersion == CellularManifestInfo.SCHEMA
+        if (!isCellular && manifest.schemaVersion != 1) throw TlsAssetException(TlsAssetErrorCode.UNSUPPORTED_VERSION)
+        if (isCellular != (cellular != null) || isCellular != (manifest.captureMode == CaptureMode.CellularSignaling) ||
+            isCellular != (manifest.packetVantage == PacketVantage.ModemDiag)) throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
+        if (cellular != null) {
+            val allowed = when (cellular.profile) {
+                "lte" -> setOf(0xB0C0)
+                "ims" -> setOf(0x156E)
+                "lte_ims" -> setOf(0xB0C0, 0x156E)
+                else -> throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
+            }
+            if (manifest.tls != CaptureTlsAssets() || manifest.secretsPersistedSequence != 0L ||
+                manifest.retentionPolicy != CaptureRetentionPolicy.KeepCaptureAndSecrets ||
+                cellular.subscribedCodes.distinct() != cellular.subscribedCodes || !allowed.containsAll(cellular.subscribedCodes) ||
+                (cellular.summaryExport && 0x156E !in allowed) ||
+                cellular.counters?.let { it.keys != CellularManifestInfo.COUNTERS || it.values.any { n -> n < 0 } } == true)
+                throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
         }
         if (manifest.packetDrops < 0L || manifest.secretsPersistedSequence < 0L || manifest.dissectionGeneration < 0L) {
             throw TlsAssetException(TlsAssetErrorCode.INVALID_ARGUMENT)
         }
         val seen = HashSet<String>()
-        for (segment in manifest.segments) {
+        for ((index, segment) in manifest.segments.withIndex()) {
+            if (isCellular) {
+                val suffix = if (index == 0) "" else "-part-${(index + 1).toString().padStart(3, '0')}"
+                if (segment.file != "${manifest.captureId}$suffix.pcap") throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
+            }
             if (!isSafeSegmentName(segment.file) || !seen.add(segment.file)) {
                 throw TlsAssetException(TlsAssetErrorCode.INVALID_ARGUMENT)
             }

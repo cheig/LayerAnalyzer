@@ -27,6 +27,33 @@ import org.junit.Test
  */
 class AnalysisWorkspaceStoreTest {
 
+    @Test
+    fun `current reader restores the 28afa188 writer fixture`() {
+        assertEquals(compatWorkspace(), AnalysisWorkspaceCodec.decode(baselineJson()))
+    }
+
+    @Test
+    fun `current writer emits the verified 28afa188 reader input`() {
+        val written = JSONObject(AnalysisWorkspaceCodec.encode(compatWorkspace()).toString())
+        // Object key order is immaterial; keep array order, nulls and provenance.
+        assertTrue("Workspace writer differs from baseline: $written", baselineJson().similar(written))
+    }
+
+    private fun baselineJson() = JSONObject(requireNotNull(
+        javaClass.getResource("/compat/workspace-28afa188.json")
+    ).readText())
+
+    // Shared input for the pinned-writer replay in the roadmap; not decoded from the golden.
+    internal fun compatWorkspace() = AnalysisWorkspace(
+        fileFingerprint = "ab".repeat(32), displayName = "synthetic.pcap", analysisConfigVersion = 4,
+        displayFilter = "udp", selectedFrame = 23L, bookmarks = setOf(23L, 7L),
+        notes = listOf(WorkspaceNote(23L, "Synthetic note", 101L)),
+        evidenceItems = listOf(
+            item(23L, EvidenceSource.AgentFinding, "synthetic-1", 100L), item(7L)
+        ),
+        filterHistory = listOf("udp", "tcp")
+    )
+
     // -------- Scenario 1: legacy file migration --------
 
     @Test

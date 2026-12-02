@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LayerAnalyzer built-in recipe package v1",
+  "description": "UTF-8 JSON, at most 1024 bytes; no duplicate keys. Version numbers must be integer tokens. The digest binds the compact, key-sorted ASCII JSON of the built-in bare recipe, not this manifest or a publisher identity.",
+  "const": {
+    "kind": "layeranalyzer.recipe-package",
+    "packageVersion": 1,
+    "recipeSchemaVersion": 1,
+    "recipeId": "voip-establishment-v1",
+    "recipeSha256": "5676f591af01a962aa3723ca7237fa25632ca0c7bb9047f75eeb44b728e53d87"
+  }
+}

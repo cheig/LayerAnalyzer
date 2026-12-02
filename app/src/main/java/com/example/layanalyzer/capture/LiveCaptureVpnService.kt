@@ -173,6 +173,13 @@ open class LiveCaptureVpnService : VpnService() {
             return
         }
 
+        if (!CaptureOwnership.acquire(this)) {
+            synchronized(lifecycleLock) { lifecycle = CaptureLifecycle.Idle }
+            LiveCaptureStore.fail(getString(R.string.cell_busy))
+            stopForegroundCompat()
+            stopSelfResult(latestStartId)
+            return
+        }
         captureInterceptsTls = false
         postedNotificationTlsState = CaptureNotificationTlsState.NOT_INTERCEPTING
 
@@ -338,7 +345,8 @@ open class LiveCaptureVpnService : VpnService() {
 
             val totalLimitBytes = maxSizeMegabytes.coerceIn(1, 4 * 1024).toLong() * 1024L * 1024L
             val segmentLimitBytes = segmentSizeMegabytes.coerceIn(1, maxSizeMegabytes.coerceAtLeast(1)).toLong() * 1024L * 1024L
-            val establishedSink = CapturePacketSink(captureFile, segmentLimitBytes)
+            val establishedSink = CapturePacketSink(captureFile, segmentLimitBytes,
+                captureDirectory = captureFile.parentFile.takeIf { manifestConfig != null })
             packetSink = establishedSink
             CaptureStartupChecks.reached("pcap")
             ensureNotStopping()
@@ -459,7 +467,11 @@ open class LiveCaptureVpnService : VpnService() {
                     session?.captureSegments().orEmpty().ifEmpty { listOf(outputFile) },
                     captureIpv6,
                     allowedApplications,
-                    if (failure != null) "failure" else stopReason,
+                    when (failure) {
+                        is CaptureNetworkLostException -> "network_lost"
+                        null -> stopReason
+                        else -> "failure"
+                    },
                     session?.tlsState(),
                     udpInterventionPolicy,
                     // Read after close on purpose: the counters are plain totals,
@@ -484,6 +496,7 @@ open class LiveCaptureVpnService : VpnService() {
                     lifecycle = CaptureLifecycle.Idle
                     captureThread = null
                 }
+                CaptureOwnership.release(this)
                 val restart = if (destroyed) null else pendingStart
                 pendingStart = null
                 if (restart != null) {
@@ -621,10 +634,9 @@ open class LiveCaptureVpnService : VpnService() {
                     capabilities == null ||
                     capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                 ) {
-                    LiveCaptureStore.fail("Underlying network lost; capture stopped and evidence is incomplete.")
-                    stopRequested.set(true)
-                    session.close()
-                    return "network_lost"
+                    // The common finally block drains/closes the writer before fail()
+                    // seals the manifest and releases the output to history.
+                    throw CaptureNetworkLostException()
                 }
             }
             val elapsed = SystemClock.elapsedRealtime() - startedAt
@@ -1232,11 +1244,12 @@ open class LiveCaptureVpnService : VpnService() {
 
     private class CapturePacketSink(
         private val firstOutputFile: File,
-        private val segmentLimitBytes: Long
+        private val segmentLimitBytes: Long,
+        captureDirectory: File?
     ) : Closeable {
-        private val writer = RotatingPcapWriter(firstOutputFile, segmentLimitBytes) { file ->
-            LiveCaptureStore.recordSegment(file.absolutePath)
-        }
+        private val writer = RotatingPcapWriter(firstOutputFile, segmentLimitBytes,
+            onSegmentStarted = { file -> LiveCaptureStore.recordSegment(file.absolutePath) },
+            captureDirectory = captureDirectory)
         private val queue = ArrayBlockingQueue<CapturedPacket>(CAPTURE_QUEUE_CAPACITY)
         private val packetBuffers = ArrayBlockingQueue<ByteArray>(CAPTURE_QUEUE_CAPACITY)
         private val queueLock = Any()
@@ -1394,6 +1407,10 @@ open class LiveCaptureVpnService : VpnService() {
     }
 
     private class CaptureStoppedException : Exception()
+
+    private class CaptureNetworkLostException : IOException(
+        "Underlying network lost; capture stopped and evidence is incomplete."
+    )
 
     /** The TLS stage asked for interception and could not provide it. */
     private class TlsCaptureStartException(val errorCode: TlsErrorCode) : Exception(

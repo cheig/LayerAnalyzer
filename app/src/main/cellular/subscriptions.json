@@ -1,0 +1,4207 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 7,
+  "maxSources": 256,
+  "resourceLimits": {
+    "maxRecordBytes": 65535,
+    "maxIpcFrameBytes": 131072,
+    "queueMaxRecords": 128,
+    "queueMaxBytes": 4194304,
+    "captureMaxSeconds": 1800
+  },
+  "numericSourceIdPolicy": "append_only_nonzero_u16",
+  "retiredNumericSourceIds": [],
+  "typeCatalogFile": "types.json",
+  "researchTasksFile": "research-tasks.json",
+  "referencesFile": "references.json",
+  "layoutFiles": [
+    "layouts/control.json",
+    "layouts/gsm-umts.json",
+    "layouts/lte-access.json",
+    "layouts/measurements.json",
+    "layouts/nr-access.json",
+    "layouts/cdma-ims.json"
+  ],
+  "backends": [
+    {
+      "backendId": "vendor_dci_log",
+      "processorMask": "0x0002",
+      "processorIndex": 0,
+      "processorName": "modem",
+      "processorEvidence": {
+        "referenceId": "layeranalyzer.vendor.c",
+        "symbol": "backend_open"
+      },
+      "deviceAvailability": "session_probe_required"
+    }
+  ],
+  "legacySelections": {
+    "lte_rrc_full": [
+      "lte.rrc.ota"
+    ],
+    "eps_nas_full": [
+      "lte.nas.esm.plain.dl",
+      "lte.nas.esm.plain.ul",
+      "lte.nas.emm.plain.dl",
+      "lte.nas.emm.plain.ul"
+    ],
+    "ims_sip_full": [
+      "ims.sip.message"
+    ],
+    "nr_rrc_full": [
+      "nr.rrc.ota"
+    ],
+    "fivegs_nas_full": [
+      "nr.nas.sm.plain.dl",
+      "nr.nas.sm.plain.ul",
+      "nr.nas.mm.plain.dl",
+      "nr.nas.mm.plain.ul"
+    ]
+  },
+  "subscriptions": [
+    {
+      "subscriptionId": "lte.rrc.ota",
+      "numericSourceId": 1,
+      "name": "LTE RRC OTA",
+      "backend": "vendor_dci_log",
+      "code": "0xB0C0",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rrc",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "by_channel",
+      "parserId": "qcom_lte_rrc_ota",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "lte_rrc_ota_v30",
+        "lte_rrc_ota_header_13",
+        "lte_rrc_ota_header_17",
+        "lte_rrc_ota_header_19",
+        "lte_rrc_ota_header_21"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_RRC_OTA_MESSAGE",
+          "value": "0x00C0",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RRC_OTA_Packet",
+          "value": "0xB0C0"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_LTE_RRC_OTA_MSG_LOG_C",
+          "value": "0xB0C0"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "lte.nas.esm.plain.dl",
+      "numericSourceId": 2,
+      "name": "EPS ESM plain DL",
+      "backend": "vendor_dci_log",
+      "code": "0xB0E2",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_eps_nas_plain",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "eps_nas_plain_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_NAS_ESM_PLAIN_OTA_INCOMING_MESSAGE",
+          "value": "0x00E2",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_NAS_ESM_Plain_OTA_Incoming_Message",
+          "value": "0xB0E2"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_LTE_NAS_ESM_OTA_IN_MSG_LOG_C",
+          "value": "0xB0E2"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "lte.nas.esm.plain.ul",
+      "numericSourceId": 3,
+      "name": "EPS ESM plain UL",
+      "backend": "vendor_dci_log",
+      "code": "0xB0E3",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_eps_nas_plain",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "eps_nas_plain_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_NAS_ESM_PLAIN_OTA_OUTGOING_MESSAGE",
+          "value": "0x00E3",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_NAS_ESM_Plain_OTA_Outgoing_Message",
+          "value": "0xB0E3"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_LTE_NAS_ESM_OTA_OUT_MSG_LOG_C",
+          "value": "0xB0E3"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "lte.nas.emm.plain.dl",
+      "numericSourceId": 4,
+      "name": "EPS EMM plain DL",
+      "backend": "vendor_dci_log",
+      "code": "0xB0EC",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_eps_nas_plain",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "eps_nas_plain_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_NAS_EMM_PLAIN_OTA_INCOMING_MESSAGE",
+          "value": "0x00EC",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_NAS_EMM_Plain_OTA_Incoming_Message",
+          "value": "0xB0EC"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_LTE_NAS_EMM_OTA_IN_MSG_LOG_C",
+          "value": "0xB0EC"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "lte.nas.emm.plain.ul",
+      "numericSourceId": 5,
+      "name": "EPS EMM plain UL",
+      "backend": "vendor_dci_log",
+      "code": "0xB0ED",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_eps_nas_plain",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "eps_nas_plain_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_NAS_EMM_PLAIN_OTA_OUTGOING_MESSAGE",
+          "value": "0x00ED",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_NAS_EMM_Plain_OTA_Outgoing_Message",
+          "value": "0xB0ED"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_LTE_NAS_EMM_OTA_OUT_MSG_LOG_C",
+          "value": "0xB0ED"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "ims.sip.message",
+      "numericSourceId": 6,
+      "name": "IMS SIP original text",
+      "backend": "vendor_dci_log",
+      "code": "0x156E",
+      "equipmentGroup": "0x1",
+      "rat": "ims",
+      "layer": "sip",
+      "contentKinds": [
+        "complete_pdu"
+      ],
+      "direction": "unknown",
+      "parserId": "qcom_ims_sip",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "ims_sip_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_1x.LOG_IMS_SIP_MESSAGE",
+          "value": "0x056E",
+          "groupBase": "0x1000"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "nr.rrc.ota",
+      "numericSourceId": 7,
+      "name": "NR RRC OTA",
+      "backend": "vendor_dci_log",
+      "code": "0xB821",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "rrc",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "by_channel",
+      "parserId": "qcom_nr_rrc_ota",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "nr_rrc_ota_v23",
+        "nr_rrc_ota_header_24",
+        "nr_rrc_ota_header_23",
+        "nr_rrc_ota_header_31",
+        "nr_rrc_ota_header_32",
+        "nr_rrc_ota_header_35"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_RRC_OTA_MESSAGE",
+          "value": "0x0821",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_RRC_OTA_Packet",
+          "value": "0xB821"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_NR_RRC_OTA_MSG_LOG_C",
+          "value": "0xB821"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "nr.nas.sm.plain.dl",
+      "numericSourceId": 8,
+      "name": "5GSM plain DL",
+      "backend": "vendor_dci_log",
+      "code": "0xB800",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_5gs_nas_plain",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "fivegs_nas_plain_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GSM_PLAIN_OTA_INCOMING_MESSAGE",
+          "value": "0x0800",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_NAS_SM5G_Plain_OTA_Incoming_Msg",
+          "value": "0xB800"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "nr.nas.sm.plain.ul",
+      "numericSourceId": 9,
+      "name": "5GSM plain UL",
+      "backend": "vendor_dci_log",
+      "code": "0xB801",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_5gs_nas_plain",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "fivegs_nas_plain_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GSM_PLAIN_OTA_OUTGOING_MESSAGE",
+          "value": "0x0801",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_NAS_SM5G_Plain_OTA_Outgoing_Msg",
+          "value": "0xB801"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "nr.nas.mm.plain.dl",
+      "numericSourceId": 10,
+      "name": "5GMM plain DL",
+      "backend": "vendor_dci_log",
+      "code": "0xB80A",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_5gs_nas_plain",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "fivegs_nas_plain_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GMM_PLAIN_OTA_INCOMING_MESSAGE",
+          "value": "0x080A",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "nr.nas.mm.plain.ul",
+      "numericSourceId": 11,
+      "name": "5GMM plain UL",
+      "backend": "vendor_dci_log",
+      "code": "0xB80B",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_5gs_nas_plain",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "fivegs_nas_plain_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GMM_PLAIN_OTA_OUTGOING_MESSAGE",
+          "value": "0x080B",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": []
+    },
+    {
+      "subscriptionId": "gsm.rr.signaling",
+      "numericSourceId": 12,
+      "name": "GSM RR Signaling",
+      "backend": "vendor_dci_log",
+      "code": "0x512F",
+      "equipmentGroup": "0x5",
+      "rat": "gsm",
+      "layer": "rr",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_gsm_rr_signaling",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gsm_rr_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GSM_RR_SIGNALING_MESSAGE_C",
+          "value": "0x012F",
+          "groupBase": "0x5000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "GSM_RR_Signaling_Message",
+          "value": "0x512F"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_GSM_RR_SIGNALING_MESSAGE_C",
+          "value": "0x512F"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R01",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gsm.rr.signaling.dsds",
+      "numericSourceId": 13,
+      "name": "GSM DSDS RR Signaling",
+      "backend": "vendor_dci_log",
+      "code": "0x5B2F",
+      "equipmentGroup": "0x5",
+      "rat": "gsm",
+      "layer": "rr",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_gsm_rr_signaling_dsds",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gsm_rr_dsds_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GSM_DSDS_RR_SIGNALING_MESSAGE_C",
+          "value": "0x0B2F",
+          "groupBase": "0x5000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "GSM_DSDS_RR_Signaling_Message",
+          "value": "0x5B2F"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R01",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gprs.mac.signaling",
+      "numericSourceId": 14,
+      "name": "GPRS MAC Signaling",
+      "backend": "vendor_dci_log",
+      "code": "0x5226",
+      "equipmentGroup": "0x5",
+      "rat": "gprs",
+      "layer": "mac",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_gprs_mac",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gprs_mac_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_MAC_SIGNALING_MESSACE_C",
+          "value": "0x0226",
+          "groupBase": "0x5000"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_GPRS_MAC_SIGNALLING_MESSAGE_C",
+          "value": "0x5226"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gprs.nas.ota",
+      "numericSourceId": 15,
+      "name": "GPRS SM/GMM OTA",
+      "backend": "vendor_dci_log",
+      "code": "0x5230",
+      "equipmentGroup": "0x5",
+      "rat": "gprs",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_gprs_nas_ota",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gprs_nas_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_SM_GMM_OTA_SIGNALING_MESSAGE_C",
+          "value": "0x0230",
+          "groupBase": "0x5000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gprs.rr.psi1",
+      "numericSourceId": 16,
+      "name": "GPRS PSI 1",
+      "backend": "vendor_dci_log",
+      "code": "0x51FD",
+      "equipmentGroup": "0x5",
+      "rat": "gprs",
+      "layer": "rr",
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_gprs_rr_psi1",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gprs_psi_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_RR_PACKET_SI_1_C",
+          "value": "0x01FD",
+          "groupBase": "0x5000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gprs.rr.psi2",
+      "numericSourceId": 17,
+      "name": "GPRS PSI 2",
+      "backend": "vendor_dci_log",
+      "code": "0x51FE",
+      "equipmentGroup": "0x5",
+      "rat": "gprs",
+      "layer": "rr",
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_gprs_rr_psi2",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gprs_psi_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_RR_PACKET_SI_2_C",
+          "value": "0x01FE",
+          "groupBase": "0x5000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gprs.rr.psi3",
+      "numericSourceId": 18,
+      "name": "GPRS PSI 3",
+      "backend": "vendor_dci_log",
+      "code": "0x51FF",
+      "equipmentGroup": "0x5",
+      "rat": "gprs",
+      "layer": "rr",
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_gprs_rr_psi3",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gprs_psi_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_RR_PACKET_SI_3_C",
+          "value": "0x01FF",
+          "groupBase": "0x5000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gprs.rr.psi1.dsds",
+      "numericSourceId": 19,
+      "name": "GPRS DSDS PSI 1",
+      "backend": "vendor_dci_log",
+      "code": "0x5BFD",
+      "equipmentGroup": "0x5",
+      "rat": "gprs",
+      "layer": "rr",
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_gprs_rr_psi1_dsds",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gprs_psi_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_DSDS_RR_PACKET_SI_1_C",
+          "value": "0x0BFD",
+          "groupBase": "0x5000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gprs.rr.psi2.dsds",
+      "numericSourceId": 20,
+      "name": "GPRS DSDS PSI 2",
+      "backend": "vendor_dci_log",
+      "code": "0x5BFE",
+      "equipmentGroup": "0x5",
+      "rat": "gprs",
+      "layer": "rr",
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_gprs_rr_psi2_dsds",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gprs_psi_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_DSDS_RR_PACKET_SI_2_C",
+          "value": "0x0BFE",
+          "groupBase": "0x5000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "gprs.rr.psi3.dsds",
+      "numericSourceId": 21,
+      "name": "GPRS DSDS PSI 3",
+      "backend": "vendor_dci_log",
+      "code": "0x5BFF",
+      "equipmentGroup": "0x5",
+      "rat": "gprs",
+      "layer": "rr",
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_gprs_rr_psi3_dsds",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "gprs_psi_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_DSDS_RR_PACKET_SI_3_C",
+          "value": "0x0BFF",
+          "groupBase": "0x5000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rrc.signaling",
+      "numericSourceId": 22,
+      "name": "WCDMA Signaling",
+      "backend": "vendor_dci_log",
+      "code": "0x412F",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rrc",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "by_channel",
+      "parserId": "qcom_umts_rrc_signaling",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "umts_rrc_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_SIGNALING_MSG_C",
+          "value": "0x012F",
+          "groupBase": "0x4000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "WCDMA_Signaling_Messages",
+          "value": "0x412F"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "WCDMA_SIGNALLING_MESSAGE",
+          "value": "0x412F"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R03",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rrc.sib",
+      "numericSourceId": 23,
+      "name": "WCDMA SIB",
+      "backend": "vendor_dci_log",
+      "code": "0x412B",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rrc",
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_umts_rrc_sib",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "umts_sib_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_SIB_C",
+          "value": "0x012B",
+          "groupBase": "0x4000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R03",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.nas.ota",
+      "numericSourceId": 24,
+      "name": "UMTS NAS OTA",
+      "backend": "vendor_dci_log",
+      "code": "0x713A",
+      "equipmentGroup": "0x7",
+      "rat": "umts",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_umts_nas_ota",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "umts_nas_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_umts.LOG_UMTS_NAS_OTA_MESSAGE_LOG_PACKET_C",
+          "value": "0x013A",
+          "groupBase": "0x7000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "UMTS_NAS_OTA",
+          "value": "0x713A"
+        },
+        {
+          "referenceId": "qcsuper.log_types.py",
+          "symbol": "LOG_UMTS_NAS_OTA_MESSAGE_LOG_PACKET_C",
+          "value": "0x713A"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R03",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.nas.ota.dsds",
+      "numericSourceId": 25,
+      "name": "UMTS DSDS NAS",
+      "backend": "vendor_dci_log",
+      "code": "0x7B3A",
+      "equipmentGroup": "0x7",
+      "rat": "umts",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_umts_nas_ota_dsds",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "umts_nas_dsds_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_umts.LOG_UMTS_DSDS_NAS_SIGNALING_MESSAGE",
+          "value": "0x0B3A",
+          "groupBase": "0x7000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R03",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rlc.am.signaling.dl",
+      "numericSourceId": 26,
+      "name": "WCDMA RLC DL AM signaling",
+      "backend": "vendor_dci_log",
+      "code": "0x4135",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rlc",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_umts_rlc_am_signaling_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "umts_rlc_am_signaling_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_RLC_DL_AM_SIGNALING_PDU_C",
+          "value": "0x0135",
+          "groupBase": "0x4000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rlc.am.signaling.ul",
+      "numericSourceId": 27,
+      "name": "WCDMA RLC UL AM signaling",
+      "backend": "vendor_dci_log",
+      "code": "0x413C",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rlc",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_umts_rlc_am_signaling_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "umts_rlc_am_signaling_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_RLC_UL_AM_SIGNALING_PDU_C",
+          "value": "0x013C",
+          "groupBase": "0x4000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rlc.am.control.ul",
+      "numericSourceId": 28,
+      "name": "WCDMA RLC UL AM control",
+      "backend": "vendor_dci_log",
+      "code": "0x4145",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rlc",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_umts_rlc_am_control_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "umts_rlc_am_control_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_RLC_UL_AM_CONTROL_PDU_LOG_C",
+          "value": "0x0145",
+          "groupBase": "0x4000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rlc.am.control.dl",
+      "numericSourceId": 29,
+      "name": "WCDMA RLC DL AM control",
+      "backend": "vendor_dci_log",
+      "code": "0x4146",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rlc",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_umts_rlc_am_control_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "umts_rlc_am_control_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_RLC_DL_AM_CONTROL_PDU_LOG_C",
+          "value": "0x0146",
+          "groupBase": "0x4000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rlc.cipher.dl",
+      "numericSourceId": 30,
+      "name": "WCDMA RLC DL cipher",
+      "backend": "vendor_dci_log",
+      "code": "0x4168",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rlc",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_umts_rlc_cipher_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "umts_rlc_cipher_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_RLC_DL_PDU_CIPHER_PACKET_C",
+          "value": "0x0168",
+          "groupBase": "0x4000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rlc.cipher.ul",
+      "numericSourceId": 31,
+      "name": "WCDMA RLC UL cipher",
+      "backend": "vendor_dci_log",
+      "code": "0x4169",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rlc",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_umts_rlc_cipher_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "umts_rlc_cipher_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_RLC_UL_PDU_CIPHER_PACKET_C",
+          "value": "0x0169",
+          "groupBase": "0x4000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.nas.gmm.state",
+      "numericSourceId": 32,
+      "name": "UMTS GMM state",
+      "backend": "vendor_dci_log",
+      "code": "0x7130",
+      "equipmentGroup": "0x7",
+      "rat": "umts",
+      "layer": "nas",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_umts_nas_gmm_state",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "umts_gmm_state_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "UMTS_NAS_GMM_State",
+          "value": "0x7130"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.nas.mm.state",
+      "numericSourceId": 33,
+      "name": "UMTS MM state",
+      "backend": "vendor_dci_log",
+      "code": "0x7131",
+      "equipmentGroup": "0x7",
+      "rat": "umts",
+      "layer": "nas",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_umts_nas_mm_state",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "umts_mm_state_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "UMTS_NAS_MM_State",
+          "value": "0x7131"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.nas.mm.registration",
+      "numericSourceId": 34,
+      "name": "UMTS MM registration state",
+      "backend": "vendor_dci_log",
+      "code": "0x7135",
+      "equipmentGroup": "0x7",
+      "rat": "umts",
+      "layer": "nas",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_umts_nas_mm_registration",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "umts_mm_registration_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "UMTS_NAS_MM_REG_State",
+          "value": "0x7135"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rrc.state",
+      "numericSourceId": 35,
+      "name": "WCDMA RRC state",
+      "backend": "vendor_dci_log",
+      "code": "0x4125",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rrc",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_umts_rrc_state",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "umts_rrc_state_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "WCDMA_RRC_States",
+          "value": "0x4125"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "umts.rrc.serving_cell",
+      "numericSourceId": 36,
+      "name": "WCDMA serving cell",
+      "backend": "vendor_dci_log",
+      "code": "0x4127",
+      "equipmentGroup": "0x4",
+      "rat": "umts",
+      "layer": "rrc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_umts_rrc_serving_cell",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "umts_serving_cell_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_CELL_ID_C",
+          "value": "0x0127",
+          "groupBase": "0x4000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "WCDMA_CELL_ID",
+          "value": "0x4127"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.mac.rach.trigger",
+      "numericSourceId": 37,
+      "name": "LTE MAC RACH Trigger",
+      "backend": "vendor_dci_log",
+      "code": "0xB061",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "mac",
+      "contentKinds": [
+        "state_event",
+        "configuration"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_lte_mac_rach_trigger",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "lte_mac_rach_trigger_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_MAC_RACH_TRIGGER",
+          "value": "0x0061",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_MAC_Rach_Trigger",
+          "value": "0xB061"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.mac.rach.attempt",
+      "numericSourceId": 38,
+      "name": "LTE MAC RACH Attempt",
+      "backend": "vendor_dci_log",
+      "code": "0xB062",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "mac",
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_lte_mac_rach_attempt",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "lte_mac_rach_attempt_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_MAC_RACH_RESPONSE",
+          "value": "0x0062",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_MAC_Rach_Attempt",
+          "value": "0xB062"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.mac.dl_transport_block",
+      "numericSourceId": 39,
+      "name": "LTE MAC DL Transport Block",
+      "backend": "vendor_dci_log",
+      "code": "0xB063",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "mac",
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_mac_tb",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "lte_mac_dl_tb_v1_reference",
+        "lte_mac_dl_tb_v49_v50_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_MAC_DL_TRANSPORT_BLOCK",
+          "value": "0x0063",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_MAC_DL_Transport_Block",
+          "value": "0xB063"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.mac.ul_transport_block",
+      "numericSourceId": 40,
+      "name": "LTE MAC UL Transport Block",
+      "backend": "vendor_dci_log",
+      "code": "0xB064",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "mac",
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_mac_tb",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "lte_mac_ul_tb_v1_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_MAC_UL_TRANSPORT_BLOCK",
+          "value": "0x0064",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_MAC_UL_Transport_Block",
+          "value": "0xB064"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rlc.config.dl",
+      "numericSourceId": 41,
+      "name": "LTE RLC DL configuration",
+      "backend": "vendor_dci_log",
+      "code": "0xB081",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rlc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_rlc_config_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "lte_rlc_dl_config_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RLC_DL_Config_Log_Packet",
+          "value": "0xB081"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rlc.config.ul",
+      "numericSourceId": 42,
+      "name": "LTE RLC UL configuration",
+      "backend": "vendor_dci_log",
+      "code": "0xB091",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rlc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_rlc_config_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "lte_rlc_ul_config_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RLC_UL_Config_Log_Packet",
+          "value": "0xB091"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rlc.am.all_pdu.dl",
+      "numericSourceId": 43,
+      "name": "LTE RLC DL AM All PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB082",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rlc",
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_rlc_am_all_pdu_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.rlc.config.dl"
+      ],
+      "layouts": [
+        "lte_rlc_dl_am_pdu_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RLC_DL_AM_All_PDU",
+          "value": "0xB082"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rlc.am.all_pdu.ul",
+      "numericSourceId": 44,
+      "name": "LTE RLC UL AM All PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB092",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rlc",
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_rlc_am_all_pdu_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.rlc.config.ul"
+      ],
+      "layouts": [
+        "lte_rlc_ul_am_pdu_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RLC_UL_AM_All_PDU",
+          "value": "0xB092"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rlc.stats.dl",
+      "numericSourceId": 45,
+      "name": "LTE RLC DL statistics",
+      "backend": "vendor_dci_log",
+      "code": "0xB087",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rlc",
+      "contentKinds": [
+        "statistics"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_rlc_stats_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.rlc.config.dl"
+      ],
+      "layouts": [
+        "lte_rlc_dl_stats_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RLC_DL_Stats",
+          "value": "0xB087"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rlc.stats.ul",
+      "numericSourceId": 46,
+      "name": "LTE RLC UL statistics",
+      "backend": "vendor_dci_log",
+      "code": "0xB097",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rlc",
+      "contentKinds": [
+        "statistics"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_rlc_stats_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.rlc.config.ul"
+      ],
+      "layouts": [
+        "lte_rlc_ul_stats_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RLC_UL_Stats",
+          "value": "0xB097"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.config.dl",
+      "numericSourceId": 47,
+      "name": "LTE PDCP DL configuration",
+      "backend": "vendor_dci_log",
+      "code": "0xB0A0",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_pdcp_config_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "lte_pdcp_config_dl_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_DL_CONFIG",
+          "value": "0x00A0",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_DL_Config",
+          "value": "0xB0A0"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.config.ul",
+      "numericSourceId": 48,
+      "name": "LTE PDCP UL configuration",
+      "backend": "vendor_dci_log",
+      "code": "0xB0B0",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_pdcp_config_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "lte_pdcp_config_ul_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_UL_CONFIG",
+          "value": "0x00B0",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_UL_Config",
+          "value": "0xB0B0"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.data_pdu.dl",
+      "numericSourceId": 49,
+      "name": "LTE PDCP DL Data PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB0A1",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_pdcp_data_pdu_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "lte_pdcp_data_pdu_dl_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_DL_DATA_PDU",
+          "value": "0x00A1",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.data_pdu.ul",
+      "numericSourceId": 50,
+      "name": "LTE PDCP UL Data PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB0B1",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_pdcp_data_pdu_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.pdcp.config.ul"
+      ],
+      "layouts": [
+        "lte_pdcp_data_pdu_ul_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_UL_DATA_PDU",
+          "value": "0x00B1",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_UL_Data_PDU",
+          "value": "0xB0B1"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.control_pdu.dl",
+      "numericSourceId": 51,
+      "name": "LTE PDCP DL Control PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB0A2",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_pdcp_control_pdu_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.pdcp.config.dl"
+      ],
+      "layouts": [
+        "lte_pdcp_control_pdu_dl_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_DL_CONTROL_PDU",
+          "value": "0x00A2",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_DL_Ctrl_PDU",
+          "value": "0xB0A2"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.control_pdu.ul",
+      "numericSourceId": 52,
+      "name": "LTE PDCP UL Control PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB0B2",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_pdcp_control_pdu_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.pdcp.config.ul"
+      ],
+      "layouts": [
+        "lte_pdcp_control_pdu_ul_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_UL_CONTROL_PDU",
+          "value": "0x00B2",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_UL_Ctrl_PDU",
+          "value": "0xB0B2"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.cipher_data_pdu.dl",
+      "numericSourceId": 53,
+      "name": "LTE PDCP DL Cipher Data PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB0A3",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_pdcp_cipher_data_pdu_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.pdcp.config.dl"
+      ],
+      "layouts": [
+        "lte_pdcp_cipher_data_pdu_dl_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_DL_CIPHER_DATA_PDU",
+          "value": "0x00A3",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_DL_Cipher_Data_PDU",
+          "value": "0xB0A3"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.cipher_data_pdu.ul",
+      "numericSourceId": 54,
+      "name": "LTE PDCP UL Cipher Data PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB0B3",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_pdcp_cipher_data_pdu_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.pdcp.config.ul"
+      ],
+      "layouts": [
+        "lte_pdcp_cipher_data_pdu_ul_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_UL_CIPHER_DATA_PDU",
+          "value": "0x00B3",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_UL_Cipher_Data_PDU",
+          "value": "0xB0B3"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.stats.dl",
+      "numericSourceId": 55,
+      "name": "LTE PDCP DL statistics",
+      "backend": "vendor_dci_log",
+      "code": "0xB0A4",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "statistics"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_pdcp_stats_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.pdcp.config.dl"
+      ],
+      "layouts": [
+        "lte_pdcp_stats_dl_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_DL_Stats",
+          "value": "0xB0A4"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.stats.ul",
+      "numericSourceId": 56,
+      "name": "LTE PDCP UL statistics",
+      "backend": "vendor_dci_log",
+      "code": "0xB0B4",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "statistics"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_pdcp_stats_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [
+        "lte.pdcp.config.ul"
+      ],
+      "layouts": [
+        "lte_pdcp_stats_ul_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_UL_Stats",
+          "value": "0xB0B4"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.srb_integrity_pdu.dl",
+      "numericSourceId": 57,
+      "name": "LTE PDCP DL SRB Integrity PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB0A5",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_pdcp_srb_integrity_pdu_dl",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [
+        "lte.pdcp.config.dl"
+      ],
+      "layouts": [
+        "lte_pdcp_srb_integrity_pdu_dl_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_DL_SRB_INTEGRITY_DATA_PDU",
+          "value": "0x00A5",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_DL_SRB_Integrity_Data_PDU",
+          "value": "0xB0A5"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.pdcp.srb_integrity_pdu.ul",
+      "numericSourceId": 58,
+      "name": "LTE PDCP UL SRB Integrity PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB0B5",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "pdcp",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_pdcp_srb_integrity_pdu_ul",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [
+        "lte.pdcp.config.ul"
+      ],
+      "layouts": [
+        "lte_pdcp_srb_integrity_pdu_ul_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_PDCP_UL_SRB_INTEGRITY_DATA_PDU",
+          "value": "0x00B5",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PDCP_UL_SRB_Integrity_Data_PDU",
+          "value": "0xB0B5"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rrc.mib",
+      "numericSourceId": 59,
+      "name": "LTE RRC MIB information",
+      "backend": "vendor_dci_log",
+      "code": "0xB0C1",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rrc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_rrc_mib",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "lte_mib_information"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_RRC_MIB_MESSAGE",
+          "value": "0x00C1",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RRC_MIB_Message_Log_Packet",
+          "value": "0xB0C1"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R09",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rrc.serving_cell",
+      "numericSourceId": 60,
+      "name": "LTE RRC serving cell",
+      "backend": "vendor_dci_log",
+      "code": "0xB0C2",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rrc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_lte_rrc_serving_cell",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "lte_serving_cell"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_RRC_SERVING_CELL_INFO",
+          "value": "0x00C2",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_RRC_Serv_Cell_Info_Log_Packet",
+          "value": "0xB0C2"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R09",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.rrc.ca_combinations",
+      "numericSourceId": 61,
+      "name": "LTE RRC CA combinations",
+      "backend": "vendor_dci_log",
+      "code": "0xB0CD",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "rrc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_lte_rrc_ca_combinations",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": false,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "lte_ca_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_RRC_SUPPORTED_CA_COMBOS",
+          "value": "0x00CD",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R09",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.phy.serving_measurement",
+      "numericSourceId": 62,
+      "name": "LTE ML1 serving cell measurement/evaluation",
+      "backend": "vendor_dci_log",
+      "code": "0xB17F",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "phy",
+      "contentKinds": [
+        "measurement"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_lte_phy_serving_measurement",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "lte_serving_measurement_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_SERVING_CELL_MEAS_AND_EVAL",
+          "value": "0x017F",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.phy.neighbor_measurement",
+      "numericSourceId": 63,
+      "name": "LTE ML1 neighbor measurement",
+      "backend": "vendor_dci_log",
+      "code": "0xB180",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "phy",
+      "contentKinds": [
+        "measurement"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_lte_phy_neighbor_measurement",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "lte_neighbor_measurement_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_NEIGHBOR_MEASUREMENTS",
+          "value": "0x0180",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.phy.serving_measurement_response",
+      "numericSourceId": 64,
+      "name": "LTE ML1 serving cell measurement response",
+      "backend": "vendor_dci_log",
+      "code": "0xB193",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "phy",
+      "contentKinds": [
+        "measurement"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_lte_phy_serving_measurement_response",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "lte_serving_measurement_response_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_SERVING_CELL_MEAS_RESPONSE",
+          "value": "0x0193",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "LTE_PHY_Serving_Cell_Measurement_Result",
+          "value": "0xB193"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.phy.serving_cell",
+      "numericSourceId": 65,
+      "name": "LTE ML1 serving cell information",
+      "backend": "vendor_dci_log",
+      "code": "0xB197",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "phy",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_lte_phy_serving_cell",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "lte_ml1_serving_cell_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_SERVING_CELL_INFO",
+          "value": "0x0197",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.phy.rach.msg1",
+      "numericSourceId": 66,
+      "name": "LTE ML1 RACH Msg1 report",
+      "backend": "vendor_dci_log",
+      "code": "0xB167",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "phy",
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_phy_rach_msg1",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "lte_ml1_rach_reports_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_MAC_RAR_MSG1_REPORT",
+          "value": "0x0167",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.phy.rach.msg2",
+      "numericSourceId": 67,
+      "name": "LTE ML1 RACH Msg2 report",
+      "backend": "vendor_dci_log",
+      "code": "0xB168",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "phy",
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_phy_rach_msg2",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "lte_ml1_rach_reports_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_MAC_RAR_MSG2_REPORT",
+          "value": "0x0168",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.phy.rach.msg3",
+      "numericSourceId": 68,
+      "name": "LTE ML1 RACH Msg3 report",
+      "backend": "vendor_dci_log",
+      "code": "0xB169",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "phy",
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_lte_phy_rach_msg3",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "lte_ml1_rach_reports_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_MAC_UE_IDENTIFICATION_MESSAGE_MSG3_REPORT",
+          "value": "0x0169",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.phy.rach.msg4",
+      "numericSourceId": 69,
+      "name": "LTE ML1 RACH Msg4 report",
+      "backend": "vendor_dci_log",
+      "code": "0xB16A",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "phy",
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_lte_phy_rach_msg4",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "lte_ml1_rach_reports_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_MAC_CONTENTION_RESOLUTION_MESSAGE_MSG4_REPORT",
+          "value": "0x016A",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.rrc.mib",
+      "numericSourceId": 70,
+      "name": "NR RRC MIB information",
+      "backend": "vendor_dci_log",
+      "code": "0xB822",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "rrc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_nr_rrc_mib",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "nr_mib_information"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_RRC_MIB_INFO",
+          "value": "0x0822",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R11",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.rrc.serving_cell",
+      "numericSourceId": 71,
+      "name": "NR RRC serving cell",
+      "backend": "vendor_dci_log",
+      "code": "0xB823",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "rrc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_nr_rrc_serving_cell",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "nr_serving_cell"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_RRC_SERVING_CELL_INFO",
+          "value": "0x0823",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R11",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.rrc.configuration",
+      "numericSourceId": 72,
+      "name": "NR RRC configuration",
+      "backend": "vendor_dci_log",
+      "code": "0xB825",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "rrc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_nr_rrc_configuration",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "nr_configuration_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_RRC_CONFIGURATION_INFO",
+          "value": "0x0825",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R11",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.rrc.ca_combinations",
+      "numericSourceId": 73,
+      "name": "NR RRC CA combinations",
+      "backend": "vendor_dci_log",
+      "code": "0xB826",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "rrc",
+      "contentKinds": [
+        "configuration"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_nr_rrc_ca_combinations",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "nr_configuration_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_RRC_SUPPORTED_CA_COMBOS",
+          "value": "0x0826",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R11",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.phy.measurement_database",
+      "numericSourceId": 74,
+      "name": "NR ML1 Measurement Database",
+      "backend": "vendor_dci_log",
+      "code": "0xB97F",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "phy",
+      "contentKinds": [
+        "measurement"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_nr_phy_measurement_database",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "nr_measurement_database_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_ML1_MEAS_DATABASE_UPDATE",
+          "value": "0x097F",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_ML1_Searcher_Measurement_Database_Update_Ext",
+          "value": "0xB97F"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R12",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.mac.ul_tb_stats",
+      "numericSourceId": 75,
+      "name": "NR MAC UL TB statistics",
+      "backend": "vendor_dci_log",
+      "code": "0xB881",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "mac",
+      "contentKinds": [
+        "statistics"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_nr_mac_ul_tb_stats",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "nr_mac_ul_tb_stats_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_MAC_UL_TB_Stats",
+          "value": "0xB881"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R12",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.mac.ul_schedule",
+      "numericSourceId": 76,
+      "name": "NR MAC UL physical channel schedule",
+      "backend": "vendor_dci_log",
+      "code": "0xB883",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "mac",
+      "contentKinds": [
+        "statistics",
+        "configuration"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_nr_mac_ul_schedule",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "nr_mac_ul_schedule_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_MAC_UL_Physical_Channel_Schedule_Report",
+          "value": "0xB883"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R12",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.mac.pdsch_stats",
+      "numericSourceId": 77,
+      "name": "NR MAC PDSCH statistics",
+      "backend": "vendor_dci_log",
+      "code": "0xB888",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "mac",
+      "contentKinds": [
+        "statistics"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_nr_mac_pdsch_stats",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "nr_mac_pdsch_stats_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_MAC_PDSCH_Stats",
+          "value": "0xB888"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R12",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.mac.rach.trigger",
+      "numericSourceId": 78,
+      "name": "NR MAC RACH Trigger",
+      "backend": "vendor_dci_log",
+      "code": "0xB889",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "mac",
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_nr_mac_rach_trigger",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "nr_mac_rach_trigger_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_MAC_RACH_Trigger",
+          "value": "0xB889"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R13",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.mac.rach.attempt",
+      "numericSourceId": 79,
+      "name": "NR MAC RACH Attempt",
+      "backend": "vendor_dci_log",
+      "code": "0xB88A",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "mac",
+      "contentKinds": [
+        "state_event",
+        "configuration"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_nr_mac_rach_attempt",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "nr_mac_rach_attempt_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_MAC_RACH_ATTEMPT",
+          "value": "0x088A",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R13",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.rlc.dl_stats",
+      "numericSourceId": 80,
+      "name": "NR RLC DL statistics",
+      "backend": "vendor_dci_log",
+      "code": "0xB84D",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "rlc",
+      "contentKinds": [
+        "statistics"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_nr_rlc_dl_stats",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "nr_rlc_dl_stats_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_RLC_DL_Stats",
+          "value": "0xB84D"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R13",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.pdcp.ul_control_pdu",
+      "numericSourceId": 81,
+      "name": "NR PDCP UL Control PDU",
+      "backend": "vendor_dci_log",
+      "code": "0xB861",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "pdcp",
+      "contentKinds": [
+        "header_only"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_nr_pdcp_ul_control_pdu",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "nr_pdcp_ul_control_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_PDCP_UL_Control_Pdu",
+          "value": "0xB861"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R13",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.nas.esm.protected.dl",
+      "numericSourceId": 82,
+      "name": "EPS ESM protected downlink",
+      "backend": "vendor_dci_log",
+      "code": "0xB0E0",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "nas",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_eps_nas_protected",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "eps_nas_protected_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_NAS_ESM_SEC_OTA_INCOMING_MESSAGE",
+          "value": "0x00E0",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.nas.esm.protected.ul",
+      "numericSourceId": 83,
+      "name": "EPS ESM protected uplink",
+      "backend": "vendor_dci_log",
+      "code": "0xB0E1",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "nas",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_eps_nas_protected",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "eps_nas_protected_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_NAS_ESM_SEC_OTA_OUTGOING_MESSAGE",
+          "value": "0x00E1",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.nas.emm.protected.dl",
+      "numericSourceId": 84,
+      "name": "EPS EMM protected downlink",
+      "backend": "vendor_dci_log",
+      "code": "0xB0EA",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "nas",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_eps_nas_protected",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "eps_nas_protected_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_NAS_EMM_SEC_OTA_INCOMING_MESSAGE",
+          "value": "0x00EA",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "lte.nas.emm.protected.ul",
+      "numericSourceId": 85,
+      "name": "EPS EMM protected uplink",
+      "backend": "vendor_dci_log",
+      "code": "0xB0EB",
+      "equipmentGroup": "0xB",
+      "rat": "lte",
+      "layer": "nas",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_eps_nas_protected",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "eps_nas_protected_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_NAS_EMM_SEC_OTA_OUTGOING_MESSAGE",
+          "value": "0x00EB",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.nas.protected.dl",
+      "numericSourceId": 86,
+      "name": "5GS protected NAS DL (family unresolved)",
+      "backend": "vendor_dci_log",
+      "code": "0xB808",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "nas",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_5gs_nas_protected",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "fivegs_nas_protected_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GSM_SEC_OTA_INCOMING_MESSAGE",
+          "value": "0x0808",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.nas.protected.ul",
+      "numericSourceId": 87,
+      "name": "5GS protected NAS UL (family unresolved)",
+      "backend": "vendor_dci_log",
+      "code": "0xB809",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "nas",
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_5gs_nas_protected",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "fivegs_nas_protected_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GSM_SEC_OTA_OUTGOING_MESSAGE",
+          "value": "0x0809",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.nas.mm.plain_container",
+      "numericSourceId": 88,
+      "name": "5GMM plain container",
+      "backend": "vendor_dci_log",
+      "code": "0xB814",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "nas",
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "direction": "unknown",
+      "parserId": "qcom_5gs_nas_container",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "fivegs_nas_plain_container_v1"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GMM_PLAIN_OTA_CONTAINER_MESSAGE",
+          "value": "0x0814",
+          "groupBase": "0xB000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "nr.nas.mm.state",
+      "numericSourceId": 89,
+      "name": "5GMM state",
+      "backend": "vendor_dci_log",
+      "code": "0xB80C",
+      "equipmentGroup": "0xB",
+      "rat": "nr",
+      "layer": "nas",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_nr_nas_mm_state",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "configuration",
+      "dependencies": [],
+      "layouts": [
+        "fivegmm_state"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GMM_STATE",
+          "value": "0x080C",
+          "groupBase": "0xB000"
+        },
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_NAS_MM5G_State",
+          "value": "0xB80C"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "ims.volte.session_setup",
+      "numericSourceId": 90,
+      "name": "IMS VoLTE session setup",
+      "backend": "vendor_dci_log",
+      "code": "0x1830",
+      "equipmentGroup": "0x1",
+      "rat": "ims",
+      "layer": "session",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "from_record",
+      "parserId": "qcom_ims_volte_session_setup",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "ims_session_setup_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_1x.LOG_IMS_VOLTE_SESSION_SETUP",
+          "value": "0x0830",
+          "groupBase": "0x1000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R15",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "ims.volte.session_end",
+      "numericSourceId": 91,
+      "name": "IMS VoLTE session end",
+      "backend": "vendor_dci_log",
+      "code": "0x1831",
+      "equipmentGroup": "0x1",
+      "rat": "ims",
+      "layer": "session",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_ims_volte_session_end",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "ims_session_end_stats_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_1x.LOG_IMS_VOLTE_SESSION_END",
+          "value": "0x0831",
+          "groupBase": "0x1000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R15",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "ims.registration",
+      "numericSourceId": 92,
+      "name": "IMS registration",
+      "backend": "vendor_dci_log",
+      "code": "0x1832",
+      "equipmentGroup": "0x1",
+      "rat": "ims",
+      "layer": "registration",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_ims_registration",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "ims_registration_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_1x.LOG_IMS_REGISTRATION",
+          "value": "0x0832",
+          "groupBase": "0x1000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R15",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "ims.voice_call_stats",
+      "numericSourceId": 93,
+      "name": "IMS voice call statistics",
+      "backend": "vendor_dci_log",
+      "code": "0x17F2",
+      "equipmentGroup": "0x1",
+      "rat": "ims",
+      "layer": "session",
+      "contentKinds": [
+        "statistics"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_ims_voice_call_stats",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "ims_session_end_stats_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_1x.LOG_IMS_VOICE_CALL_STATS",
+          "value": "0x07F2",
+          "groupBase": "0x1000"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R15",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "cdma.paging.message",
+      "numericSourceId": 94,
+      "name": "CDMA Paging Channel Message",
+      "backend": "vendor_dci_log",
+      "code": "0x1007",
+      "equipmentGroup": "0x1",
+      "rat": "cdma",
+      "layer": "paging",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_cdma_paging_message",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "cdma_paging_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "CDMA_Paging_Channel_Message",
+          "value": "0x1007"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "evdo.control.broadcast",
+      "numericSourceId": 95,
+      "name": "EV-DO Signaling Control Channel Broadcast",
+      "backend": "vendor_dci_log",
+      "code": "0x107C",
+      "equipmentGroup": "0x1",
+      "rat": "evdo",
+      "layer": "control",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_evdo_control_broadcast",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "evdo_control_broadcast_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "_1xEV_Signaling_Control_Channel_Broadcast",
+          "value": "0x107C"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "evdo.connection.attempt",
+      "numericSourceId": 96,
+      "name": "EV-DO Connection Attempt",
+      "backend": "vendor_dci_log",
+      "code": "0x106E",
+      "equipmentGroup": "0x1",
+      "rat": "evdo",
+      "layer": "connection",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_evdo_connection_attempt",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "evdo_connection_attempt_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "_1xEV_Connection_Attempt",
+          "value": "0x106E"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "evdo.connection.release",
+      "numericSourceId": 97,
+      "name": "EV-DO Connection Release",
+      "backend": "vendor_dci_log",
+      "code": "0x1071",
+      "equipmentGroup": "0x1",
+      "rat": "evdo",
+      "layer": "connection",
+      "contentKinds": [
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_evdo_connection_release",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "evdo_connection_release_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "_1xEV_Connection_Release",
+          "value": "0x1071"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "evdo.rlp.partial_packet",
+      "numericSourceId": 98,
+      "name": "EV-DO Rx Partial MultiRLP Packet",
+      "backend": "vendor_dci_log",
+      "code": "0x1277",
+      "equipmentGroup": "0x1",
+      "rat": "evdo",
+      "layer": "rlp",
+      "contentKinds": [
+        "partial_pdu",
+        "header_only"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_evdo_rlp_partial_packet",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "evdo_partial_rlp_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "_1xEV_Rx_Partial_MultiRLP_Packet",
+          "value": "0x1277"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "evdo.phy.connected_search",
+      "numericSourceId": 99,
+      "name": "EV-DO Connected State Search",
+      "backend": "vendor_dci_log",
+      "code": "0x118A",
+      "equipmentGroup": "0x1",
+      "rat": "evdo",
+      "layer": "phy",
+      "contentKinds": [
+        "measurement",
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_evdo_phy_connected_search",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "evdo_connected_search_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "_1xEV_Connected_State_Search_Info",
+          "value": "0x118A"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "evdo.phy.multicarrier_pilot_sets",
+      "numericSourceId": 100,
+      "name": "EV-DO Multi-Carrier Pilot Sets",
+      "backend": "vendor_dci_log",
+      "code": "0x12A1",
+      "equipmentGroup": "0x1",
+      "rat": "evdo",
+      "layer": "phy",
+      "contentKinds": [
+        "measurement",
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_evdo_phy_multicarrier_pilot_sets",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "evdo_multicarrier_pilot_sets_reference"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "_1xEVDO_Multi_Carrier_Pilot_Sets",
+          "value": "0x12A1"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "evdo.phy.hdr_pilot_sets",
+      "numericSourceId": 101,
+      "name": "EV-DO HDR Pilot Sets (layout unresolved)",
+      "backend": "vendor_dci_log",
+      "code": "0x12B6",
+      "equipmentGroup": "0x1",
+      "rat": "evdo",
+      "layer": "phy",
+      "contentKinds": [
+        "measurement",
+        "state_event"
+      ],
+      "direction": "not_applicable",
+      "parserId": "qcom_evdo_phy_hdr_pilot_sets",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "high_volume",
+      "dependencies": [],
+      "layouts": [
+        "evdo_hdr_pilot_sets_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "HDR_Pilot_Sets",
+          "value": "0x12B6"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "cdma.access.message",
+      "numericSourceId": 102,
+      "name": "CDMA Access Channel Message",
+      "backend": "vendor_dci_log",
+      "code": "0x1004",
+      "equipmentGroup": "0x1",
+      "rat": "cdma",
+      "layer": "access",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_cdma_access_message",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "cdma_access_message_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_ACCESS_CHANNEL_MSG",
+          "value": "0x1004"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R21",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "cdma.reverse.message",
+      "numericSourceId": 103,
+      "name": "CDMA Reverse Traffic Channel Message",
+      "backend": "vendor_dci_log",
+      "code": "0x1005",
+      "equipmentGroup": "0x1",
+      "rat": "cdma",
+      "layer": "reverse",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "uplink",
+      "parserId": "qcom_cdma_reverse_message",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "cdma_reverse_message_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_REV_CHANNEL_TRAFFIC_MSG",
+          "value": "0x1005"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R21",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "cdma.sync.message",
+      "numericSourceId": 104,
+      "name": "CDMA Sync Channel Message",
+      "backend": "vendor_dci_log",
+      "code": "0x1006",
+      "equipmentGroup": "0x1",
+      "rat": "cdma",
+      "layer": "sync",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_cdma_sync_message",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "cdma_sync_message_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_SYNC_CHANNEL_MSG",
+          "value": "0x1006"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R21",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "subscriptionId": "cdma.forward.message",
+      "numericSourceId": 105,
+      "name": "CDMA Forward Traffic Channel Message",
+      "backend": "vendor_dci_log",
+      "code": "0x1008",
+      "equipmentGroup": "0x1",
+      "rat": "cdma",
+      "layer": "forward",
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "direction": "downlink",
+      "parserId": "qcom_cdma_forward_message",
+      "catalogued": true,
+      "sourceResolved": true,
+      "requestable": true,
+      "parserState": "not_implemented",
+      "evidenceState": "code_reference_only",
+      "rateClass": "control",
+      "dependencies": [],
+      "layouts": [
+        "cdma_forward_message_unresolved"
+      ],
+      "evidence": [
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_FWD_CHANNEL_TRAFFIC_MSG",
+          "value": "0x1008"
+        }
+      ],
+      "researchTasks": [
+        "CELL-S01-R21",
+        "CELL-S01-R28"
+      ]
+    }
+  ]
+}

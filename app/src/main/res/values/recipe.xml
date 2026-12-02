@@ -1,0 +1,16 @@
+<resources>
+    <string name="recipe_title">Replay recipe · evidence comparison</string>
+    <string name="recipe_instructions">Open each offline capture in turn. Record A, then B with the same whole-capture recipe. Recording replaces that slot. Select a frame to inspect its original packet.</string>
+    <string name="recipe_record">Record %s</string>
+    <string name="recipe_working">Reading locally…</string>
+    <string name="recipe_error">Could not finish. Reopen the original capture, wait for its workspace identity, then retry.</string>
+    <string name="recipe_scope">%1$s · SHA-256 %2$s… · %3$d physical frames</string>
+    <string name="recipe_setup">SIP · INVITE to first 2xx (ms)</string>
+    <string name="recipe_retries">SIP · retransmitted INVITE requests (count)</string>
+    <string name="recipe_loss">RTCP · last observed cumulative loss field (packets)</string>
+    <string name="recipe_not_comparable">Not comparable</string>
+    <string name="recipe_unavailable">Not comparable: required observation unavailable</string>
+    <string name="recipe_truncated">Not comparable: source truncated</string>
+    <string name="recipe_ambiguous">Not comparable: multiple candidate transactions or report streams</string>
+    <string name="recipe_incomplete">Not comparable: missing or uncertain transaction evidence</string>
+</resources>

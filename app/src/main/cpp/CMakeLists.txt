@@ -95,6 +95,8 @@ endif()
 # ABI review predictable (no GLOB).
 set(LAYANALYZER_SOURCES
     native-lib.cpp
+    cellular/subscription_catalog.generated.c
+    cellular/subscription_selection.c
     layanalyzer/internal/EngineState.cpp
     layanalyzer/jni/EngineLifecycle.cpp
     layanalyzer/session/WiresharkSession.cpp
@@ -176,6 +178,7 @@ set(LAYANALYZER_SOURCES
     layanalyzer/export/PcapWriter.cpp
 )
 add_library(${CMAKE_PROJECT_NAME} SHARED ${LAYANALYZER_SOURCES})
+target_compile_features(${CMAKE_PROJECT_NAME} PRIVATE c_std_11)
 
 # The OFF adapter exports explicit unsupported responses without loading Go.
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE layanalyzer/tls/TlsProxyAdapter.cpp)
@@ -205,13 +208,18 @@ endif()
 target_compile_features(${CMAKE_PROJECT_NAME} PRIVATE cxx_std_17)
 
 # [PERF-scan] 打点仅在 Debug 构建启用（native-lib.cpp 内的宏展开为空则无开销）
+option(LAYANALYZER_SCAN_TIMING "Time Statistics/Expert dissection boundaries (Debug only)" OFF)
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE LA_PERF_SCAN=1)
+    if(LAYANALYZER_SCAN_TIMING)
+        set_property(SOURCE layanalyzer/jni/AnalysisJni.cpp APPEND PROPERTY COMPILE_DEFINITIONS LA_SCAN_TIMING=1)
+    endif()
 endif()
 
 # Include directories
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/cellular
     ${INC_DIR}
     ${INC_DIR}/glib-2.0
     ${INC_DIR}/wireshark

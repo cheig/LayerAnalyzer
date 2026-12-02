@@ -136,7 +136,38 @@ using layanalyzer::exporter::write_le32;
             .count();                                                        \
     LOGI("[PERF-scan] " __VA_ARGS__);                                        \
   } while (0)
+
+// applyDisplayFilter only. Neither the expression nor the compiler diagnostic
+// is an event argument. IDs are local to this process, not derived from input.
+enum class FilterPerfResult { applied, cleared, cancelled, invalid_filter, no_session };
+inline const char *filter_perf_result_name(FilterPerfResult result) {
+  switch (result) {
+    case FilterPerfResult::applied: return "applied";
+    case FilterPerfResult::cleared: return "cleared";
+    case FilterPerfResult::cancelled: return "cancelled";
+    case FilterPerfResult::invalid_filter: return "invalid_filter";
+    case FilterPerfResult::no_session: return "no_session";
+  }
+  std::abort();  // Unreachable: only the enum literals below can be supplied.
+}
+inline unsigned long long next_filter_perf_id() {
+  static std::atomic<unsigned long long> next{1};
+  return next.fetch_add(1, std::memory_order_relaxed);
+}
+inline void log_filter_result(std::chrono::steady_clock::time_point __perf_t0,
+                              unsigned long long id, FilterPerfResult result,
+                              int frames, int matches) {
+  PERF_SCAN_LOG("applyDisplayFilter frames=%d ms=%lld matches=%d op_id=%llu result=%s",
+                frames, __perf_ms, matches, id, filter_perf_result_name(result));
+}
+#define PERF_FILTER_START() \
+  PERF_SCAN_START();        \
+  const auto filter_perf_id = next_filter_perf_id()
+#define PERF_FILTER_RESULT(code, frames, matches) \
+  log_filter_result(__perf_t0, filter_perf_id, FilterPerfResult::code, (frames), (matches))
 #else
+#define PERF_FILTER_START()
+#define PERF_FILTER_RESULT(code, frames, matches) do {} while (0)
 #define PERF_SCAN_START()
 #define PERF_SCAN_LOG(...) \
   do {                     \

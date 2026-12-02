@@ -6,31 +6,46 @@ import com.example.layanalyzer.capture.tls.TlsAssetException
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Process-wide ownership for the app's single Android process. Never waits while holding a
  * native/secret-store lock. Parents conflict with children; siblings remain independent. */
 internal object CaptureFileAccess {
-    private class Use(val paths: List<File>, val exclusive: Boolean)
+    private class Use(val paths: List<File>, val exclusive: Boolean, val writing: Boolean)
     private val uses = mutableSetOf<Use>()
     private val deferred = mutableSetOf<() -> Unit>()
+    private val _writingPaths = MutableStateFlow<Set<File>>(emptySet())
+    val writingPaths = _writingPaths.asStateFlow()
 
     fun retain(vararg files: File): AutoCloseable = acquire(files.toList(), false)
 
+    /** Hide outputs from history before opening a writer, until its final close/commit. */
+    fun retainWriting(vararg files: File): AutoCloseable = acquire(files.toList(), false, writing = true)
+
     fun <T> idle(files: List<File>, block: () -> T): T = acquire(files, true).use { block() }
 
-    @Synchronized private fun acquire(files: List<File>, exclusive: Boolean): AutoCloseable {
+    @Synchronized private fun acquire(files: List<File>, exclusive: Boolean, writing: Boolean = false): AutoCloseable {
         val paths = files.map { it.canonicalFile }
         if (uses.any { old -> (exclusive || old.exclusive) && old.paths.any { a ->
                 paths.any { b -> a.toPath().startsWith(b.toPath()) || b.toPath().startsWith(a.toPath()) }
             } }) throw TlsAssetException(TlsAssetErrorCode.IN_USE)
-        val token = Use(paths, exclusive)
+        val token = Use(paths, exclusive, writing)
         uses.add(token)
+        if (writing) publishWritingPaths()
         return AutoCloseable {
             val retry = synchronized(this) {
-                if (uses.remove(token)) deferred.toList().also { deferred.clear() } else emptyList()
+                if (uses.remove(token)) {
+                    if (writing) publishWritingPaths()
+                    deferred.toList().also { deferred.clear() }
+                } else emptyList()
             }
             retry.forEach(::retryWhenReleased)
         }
+    }
+
+    private fun publishWritingPaths() {
+        _writingPaths.value = uses.filter { it.writing }.flatMap { it.paths }.toSet()
     }
 
     /** A close may race a still-finishing export. The durable journal also retries on restart. */
@@ -74,6 +89,17 @@ internal object CaptureFiles {
         Files.newDirectoryStream(directory.toPath()).use { entries ->
             entries.map { child(directory, it.fileName.toString()) }.toList()
         }
+
+    /** Logical file lengths within the same ownership boundary as deleteTree; call on I/O. */
+    fun logicalSizeBytes(file: File): Long {
+        if (Files.isSymbolicLink(file.toPath())) throw TlsAssetException(TlsAssetErrorCode.INVALID_ARGUMENT)
+        if (!Files.exists(file.toPath(), NOFOLLOW_LINKS)) return 0L
+        rejectRedirect(file)
+        if (file.isDirectory) return children(file).sumOf(::logicalSizeBytes)
+        if (!Files.isRegularFile(file.toPath(), NOFOLLOW_LINKS))
+            throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
+        return Files.size(file.toPath())
+    }
 
     /** Only called after checkTree on the entire bounded capture/operation subtree. */
     fun deleteTree(file: File) {

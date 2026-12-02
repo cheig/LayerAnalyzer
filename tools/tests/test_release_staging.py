@@ -1,7 +1,9 @@
 """Release failures must stop before uploading a misleading attachment set."""
 import copy
 from pathlib import Path
+import shutil
 import sys
+from unittest.mock import patch
 import tempfile
 import unittest
 import zipfile
@@ -163,6 +165,98 @@ class SbomTest(unittest.TestCase):
         self.assertNotIn('bcg729', names)
         self.assertIn('libilbc', names)
 
+    def candidate_fixture(self):
+        # Synthetic pre-strip evidence in a temporary root. No public pins or APKs replaced.
+        root = self.stage / 'fixture'
+        (root / 'docs').mkdir(parents=True)
+        shutil.copy(release.ROOT / 'docs/dependency-licenses.json', root / 'docs')
+        deps = self.deps.copy()
+        deps.pop('requiredLocalRebuild', None)
+        native = root / 'native_build'
+        native.mkdir()
+        release.write_json(native / 'native-deps.json', deps)
+        release.write_json(native / 'native-sources.json', self.sources)
+        record = root / self.sources['verificationRecord']
+        record.parent.mkdir()
+        output = 'arm64-v8a/libwireshark.so'
+        self.provenance['buildRecord'] = {'sourceArchiveSha256': self.provenance.get('baseSourceArchiveSha256', self.sources['sha256']), 'builds': {
+            'arm64-v8a': {'exitCode': 0, 'command': 'fixture only', 'toolchain': {'host': 'fixture'},
+                          'librarySha256': deps['files'][output]}}}
+        release.write_json(record, self.provenance)
+        self.fixture_binary()
+        apk = self.stage / 'app.apk'
+        assets = release.ROOT / 'app/src/main/assets'
+        with zipfile.ZipFile(apk, 'a') as archive:
+            for name in ['THIRD_PARTY_NOTICES.txt', 'wireshark-data/COPYING',
+                         *('licenses/' + n for n in self.review['licenseFiles'])]:
+                archive.write(assets / name, 'assets/' + name)
+        self.inventory['build'].update(apkSha256=release.digest(apk), featureFlags={k: False for k in (
+            'STATISTICS_V2', 'CELLULAR_CAPTURE_ENABLED', 'CELLULAR_IMS_ENABLED',
+            'CELLULAR_VENDOR_ACCEPTANCE', 'CELLULAR_EPS_ACCEPTANCE')},
+            nativeInputs={k: v for k, v in deps['files'].items() if k.startswith('arm64-v8a/')})
+        inventory = self.stage / 'inventory.json'
+        release.write_json(inventory, self.inventory)
+        return root, apk, inventory
+
+    def test_record_binds_one_apk_only(self):
+        root, apk, inventory = self.candidate_fixture()
+        (self.stage / 'unrelated.apk').write_bytes(b'not an APK')
+        with patch.object(release, 'ROOT', root):
+            result = release.candidate_record(inventory, apk)
+        self.assertEqual(release.digest(apk), result['apkSha256'])
+        self.assertEqual(release.digest(inventory), result['inventorySha256'])
+        self.assertEqual(release.digest(root / self.sources['verificationRecord']),
+                         result['native']['verificationRecordSha256'])
+        files = {f['fileName']: f['checksums'][0]['checksumValue'] for f in result['spdx']['files']}
+        self.assertEqual(result['apkSha256'], files['./app.apk'])
+        self.assertFalse(any('/x86_64/' in name for name in files))
+        self.assertEqual(len(self.review['licenseFiles']) + 2, len(result['packagedLicenseSha256']))
+        self.assertIn('signature', result['notVerifiedByThisCommand'])
+
+    def test_record_rejects_missing_flags_and_wrong_native_inputs(self):
+        root, apk, inventory = self.candidate_fixture()
+        with patch.object(release, 'ROOT', root):
+            for name, value in [('g729', 'false'), ('featureFlags', {}), ('nativeInputs', {})]:
+                with self.subTest(name=name):
+                    data = copy.deepcopy(self.inventory)
+                    data['build'][name] = value
+                    release.write_json(inventory, data)
+                    with self.assertRaises(ValueError):
+                        release.candidate_record(inventory, apk)
+            release.write_json(inventory, self.inventory)
+            self.provenance['buildRecord']['builds']['arm64-v8a']['librarySha256'] = '0' * 64
+            release.write_json(root / self.sources['verificationRecord'], self.provenance)
+            with self.assertRaisesRegex(ValueError, 'ABI build record'):
+                release.candidate_record(inventory, apk)
+
+    def test_local_overlay_is_not_the_public_archive(self):
+        deps = self.deps
+        overlay = deps.get('requiredLocalRebuild') or deps.get('localRebuild')
+        build = self.inventory['build']
+        if not overlay:  # After promotion the same check follows the active pin's record.
+            build['nativeInputs'] = {k: v for k, v in deps['files'].items() if k.startswith('arm64-v8a/')}
+            _, native = release.candidate_native_inputs(build, deps, self.sources, self.provenance)
+            self.assertEqual('pinned-archive-inputs', native['inputMode'])
+            return
+        build['nativeInputs'] = {k: v for k, v in (deps['files'] | overlay['files']).items()
+                                 if k.startswith('arm64-v8a/')}
+        _, native = release.candidate_native_inputs(build, deps, self.sources, self.provenance)
+        self.assertEqual('pinned-archive-plus-local-rebuild', native['inputMode'])
+        name = 'arm64-v8a/libwireshark.so'
+        self.assertEqual(overlay['files'][name], native['wiresharkBuildRecord']['librarySha256'])
+        build['nativeInputs'][name] = deps['files'][name]
+        with self.assertRaisesRegex(ValueError, 'pre-strip native inputs'):
+            release.candidate_native_inputs(build, deps, self.sources, self.provenance)
+
+    def test_record_rejects_unreviewed_packaged_license(self):
+        root, apk, inventory = self.candidate_fixture()
+        with zipfile.ZipFile(apk, 'a') as archive:
+            archive.writestr('assets/licenses/extra.txt', 'not reviewed')
+        self.inventory['build']['apkSha256'] = release.digest(apk)
+        release.write_json(inventory, self.inventory)
+        with patch.object(release, 'ROOT', root), self.assertRaisesRegex(ValueError, 'license asset set'):
+            release.candidate_record(inventory, apk)
+
     def test_actual_apk_and_aab_libraries(self):
         self.fixture_binary()
         self.fixture_binary('aab')
@@ -179,6 +273,24 @@ class SbomTest(unittest.TestCase):
         self.fixture_binary(extra='libunknown.so')
         with self.assertRaisesRegex(ValueError, 'Packaged native library set'):
             self.build_sbom()
+
+    def test_cellular_probe_packaging_matches_feature_flag(self):
+        root, apk, inventory = self.candidate_fixture()
+        self.inventory['build']['featureFlags']['CELLULAR_CAPTURE_ENABLED'] = True
+        release.write_json(inventory, self.inventory)
+        with patch.object(release, 'ROOT', root), self.assertRaisesRegex(ValueError, 'Packaged native library set'):
+            release.checked_apk_inputs(inventory, apk)
+        with zipfile.ZipFile(apk, 'a') as archive:
+            archive.writestr('lib/arm64-v8a/libcellular_probe.so', b'fixture probe')
+        self.inventory['build']['apkSha256'] = release.digest(apk)
+        release.write_json(inventory, self.inventory)
+        with patch.object(release, 'ROOT', root):
+            _, libs = release.checked_apk_inputs(inventory, apk)
+        self.assertIn('libcellular_probe.so', libs)
+        self.inventory['build']['featureFlags']['CELLULAR_CAPTURE_ENABLED'] = False
+        release.write_json(inventory, self.inventory)
+        with patch.object(release, 'ROOT', root), self.assertRaisesRegex(ValueError, 'Packaged native library set'):
+            release.checked_apk_inputs(inventory, apk)
 
 
 if __name__ == '__main__':

@@ -45,8 +45,10 @@ import androidx.annotation.StringRes
 import com.example.layanalyzer.data.PacketPagingSource
 import com.example.layanalyzer.data.PacketRepository
 import com.example.layanalyzer.data.CaptureSessionCoordinator
+import com.example.layanalyzer.data.ScanQueueProbe
 import com.example.layanalyzer.data.CaptureAnalysisRevision
 import com.example.layanalyzer.data.CaptureAnalysisSource
+import com.example.layanalyzer.data.CAPTURE_QUOTA_BYTES
 import com.example.layanalyzer.data.CaptureArtifactRepository
 import com.example.layanalyzer.data.CaptureArtifactState
 import com.example.layanalyzer.data.CaptureOpenFailure
@@ -61,7 +63,7 @@ import com.example.layanalyzer.capture.tls.TlsAssetErrorCode
 import com.example.layanalyzer.capture.tls.TlsAssetException
 import com.example.layanalyzer.model.CaptureArtifactManifest
 import com.example.layanalyzer.data.AgentAnalysisResult
-import com.example.layanalyzer.data.CaptureFileValidator
+import com.example.layanalyzer.data.OrdinaryCaptureImport
 import com.example.layanalyzer.data.SearchQueryValidator
 import com.example.layanalyzer.data.AnalysisWorkspaceStore
 import com.example.layanalyzer.ai.audit.AgentRunRecord
@@ -82,6 +84,7 @@ import com.example.layanalyzer.data.MetadataRedactor
 import com.example.layanalyzer.data.ScenarioTemplateStore
 import com.example.layanalyzer.ai.audit.AgentDiagnosticsRecorder
 import com.example.layanalyzer.model.AnalyzerPreferences
+import com.example.layanalyzer.model.OfflineEvidenceFeatures
 import com.example.layanalyzer.model.AnalysisScope
 import com.example.layanalyzer.model.AnalysisJobPhase
 import com.example.layanalyzer.model.AnalysisJobState
@@ -129,6 +132,7 @@ import com.example.layanalyzer.model.TlsFollowResult
 import com.example.layanalyzer.model.TlsFollowUnavailableReason
 import com.example.layanalyzer.model.TLS_FOLLOW_PREVIEW_LIMIT
 import com.example.layanalyzer.model.PacketSummary
+import com.example.layanalyzer.data.observeCaptureHistory
 import com.example.layanalyzer.model.RecentCapture
 import com.example.layanalyzer.model.StatisticsUiState
 import com.example.layanalyzer.model.TimeDisplayFormat
@@ -136,15 +140,22 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import com.example.layanalyzer.data.recipe.LocalRecipeComparison
+import com.example.layanalyzer.data.recipe.RecipeReport
+import com.example.layanalyzer.data.recipe.Side
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -191,6 +202,7 @@ class PacketListViewModel(
     private val tlsCaptureBundle by lazy { TlsCaptureBundle(appContext) }
     private val captureLifecycle by lazy { com.example.layanalyzer.data.CaptureArtifactLifecycle(appContext) }
     private var captureExportJob: Job? = null
+    private var captureExportUsesNative = false
     private var activeArtifactId: String? = null
     private data class PendingCaptureExport(
         val kind: TlsCaptureExportKind, val path: String, val captureId: String?,
@@ -264,8 +276,14 @@ class PacketListViewModel(
     private var filterJob: Job? = null
     private var filterValidationJob: Job? = null
     private var searchJob: Job? = null
-    private var expertJob: Job? = null
-    private var statisticsJob: Job? = null
+    private val expertUseCase = VisibleReadUseCase(
+        viewModelScope, sessionCoordinator, { analysisGeneration }, repository::usesScopedReads,
+        ScanQueueProbe.forUi(ScanQueueProbe.Operation.Expert), repository::registerExpert
+    )
+    private val statisticsUseCase = CaptureStatisticsUseCase(
+        viewModelScope, sessionCoordinator, { analysisGeneration }, repository::usesScopedReads,
+        ScanQueueProbe.forUi(ScanQueueProbe.Operation.Statistics), repository::registerStatistics
+    )
     private var communicationJob: Job? = null
     private var httpObjectsJob: Job? = null
     private var packetContextJob: Job? = null
@@ -333,8 +351,25 @@ class PacketListViewModel(
         _tlsStartBlock.value = null
     }
 
+    private val captureDisplayNames = com.example.layanalyzer.data.CaptureDisplayNames(
+        File(appContext.filesDir, "captures"), appContext.noBackupFilesDir
+    )
     private val _recentFiles = MutableStateFlow(loadRecentFiles())
-    val recentFiles = _recentFiles.asStateFlow()
+    // Keep the projection current while off-screen; never replay an unfiltered recent
+    // list when returning to history during an active capture.
+    val recentFiles = observeCaptureHistory(
+        _recentFiles,
+        combine(
+            com.example.layanalyzer.data.CaptureArtifactLifecycle.cleanupRevision,
+            com.example.layanalyzer.data.CellularRawRepository.revision,
+            com.example.layanalyzer.data.CaptureDisplayNames.revision
+        ) { _, _, _ -> Unit },
+        resolveDisplayName = { row -> if (row.cellularRaw == null) captureDisplayNames.read(File(row.localPath)) else null }
+    ) {
+        try { captureArtifactRepository.history() +
+            com.example.layanalyzer.data.CellularRawRepository(appContext).history()
+        } catch (_: java.io.IOException) { emptyList() }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _displayFilter = MutableStateFlow("")
     val displayFilter = _displayFilter.asStateFlow()
@@ -416,6 +451,9 @@ class PacketListViewModel(
     private val _communicationAnalysis = MutableStateFlow(CommunicationAnalysis())
     val communicationAnalysis = _communicationAnalysis.asStateFlow()
 
+    // Each panel owns its result, but there is only one shared job banner.
+    private var expertBanner: AnalysisJobState? = null
+    private var statisticsBanner: AnalysisJobState? = null
     private val _analysisJob = MutableStateFlow(AnalysisJobState(phase = AnalysisJobPhase.Completed))
     val analysisJob = _analysisJob.asStateFlow()
 
@@ -451,6 +489,24 @@ class PacketListViewModel(
     val agentFilterPreview = _agentFilterPreview.asStateFlow()
 
     val scenarioTemplates: List<ScenarioTemplate> = templateStore.load()
+    internal val timelineEvidence = com.example.layanalyzer.data.LocalTimelineEvidence(repository, sessionCoordinator)
+    internal val recipeComparison by lazy { LocalRecipeComparison(appContext, repository, sessionCoordinator, scenarioTemplates) }
+
+    /** Reopen through the normal, serial file-switch path. A remembered path alone never authorizes a jump. */
+    internal suspend fun locateRecipeFrame(side: Side, report: RecipeReport, frame: Long): Boolean {
+        if (recipeComparison.current(report, frame)) return true
+        val location = recipeComparison.location(side, report.fingerprint) ?: return false
+        val recent = recentFiles.value.firstOrNull { it.localPath == location.localPath } ?: return false
+        openRecentCapture(recent)
+        openJob?.join()
+        if (repository.currentFile()?.localPath != recent.localPath) return false
+        val generation = sessionCoordinator.state.value.sessionGeneration
+        withTimeoutOrNull(30_000L) {
+            sessionCoordinator.state.first { it.sessionGeneration != generation ||
+                it.fingerprintState != com.example.layanalyzer.data.CaptureFingerprintState.Preparing }
+        }
+        return recipeComparison.current(report, frame)
+    }
 
     val liveCaptureState = LiveCaptureStore.state.stateIn(
         viewModelScope,
@@ -536,35 +592,25 @@ class PacketListViewModel(
     }
 
     fun openCaptureUri(uri: Uri, fallbackName: String? = null, confirmedLargeFile: Boolean = false) {
-        if (!confirmedLargeFile) {
-            viewModelScope.launch {
-                val metadata = runCatching { withContext(Dispatchers.IO) { queryMetadata(uri, fallbackName) } }.getOrNull()
-                if (metadata != null && metadata.sizeBytes > LARGE_FILE_WARNING_BYTES) {
-                    _largeCaptureWarning.value = LargeCaptureWarning(uri, metadata.displayName, metadata.sizeBytes, fallbackName)
-                } else {
-                    openCaptureUri(uri, fallbackName, confirmedLargeFile = true)
-                }
-            }
-            return
-        }
         openJob?.cancel()
-        prepareForFileSwitch()
+        _largeCaptureWarning.value = null
         openJob = viewModelScope.launch {
             _openError.value = null
             _openProgress.value = OpenProgress(text(R.string.progress_preparing_file))
             try {
-                val prepared = withContext(Dispatchers.IO) {
-                    copyUriToPrivateStorage(uri, fallbackName)
+                val metadata = withContext(Dispatchers.IO) { queryMetadata(uri, fallbackName) }
+                if (!confirmedLargeFile && metadata.sizeBytes > LARGE_FILE_WARNING_BYTES) {
+                    _openProgress.value = null
+                    _largeCaptureWarning.value = LargeCaptureWarning(uri, metadata.displayName, metadata.sizeBytes, fallbackName)
+                    return@launch
                 }
-                try {
-                    openPreparedFile(prepared)
-                } catch (error: Throwable) {
-                    prepared.file.delete()
-                    throw error
-                }
+                prepareForFileSwitch()
+                copyUriToPrivateStorage(uri, metadata)
             } catch (e: CancellationException) {
-                _openProgress.value = null
+                if (isActive) _openProgress.value = null
+                throw e
             } catch (e: Exception) {
+                ensureActive() // a late provider failure belongs to the cancelled request
                 _openProgress.value = null
                 _openError.value = e.message ?: text(R.string.error_open_capture)
             }
@@ -588,11 +634,19 @@ class PacketListViewModel(
             _openError.value = null
             _openProgress.value = OpenProgress(text(R.string.progress_opening_file, recent.displayName))
             try {
+                val rawId = recent.cellularRaw?.captureId ?: com.example.layanalyzer.data.CellularRawRepository.captureIdForFile(File(recent.localPath))
+                if (rawId != null) {
+                    val job = currentCoroutineContext()
+                    val rawRepository = com.example.layanalyzer.data.CellularRawRepository(appContext)
+                    val file = withContext(Dispatchers.IO) { rawRepository.readable(rawId) { !job.isActive } }
+                    openPreparedFile(PreparedCapture(file, recent.displayName, file.length()))
+                    return@launch
+                }
                 val artifactId = withContext(Dispatchers.IO) {
                     captureArtifactRepository.captureIdForAnalysisFile(File(recent.localPath))
                 }
                 if (artifactId != null) {
-                    openArtifactCapture(artifactId)
+                    openArtifactCapture(artifactId, recent.displayName)
                     return@launch
                 }
                 openPreparedFile(
@@ -660,20 +714,36 @@ class PacketListViewModel(
         _workspacePage.value = page
     }
 
-    fun deleteRecentCapture(recent: RecentCapture) {
-        if (repository.currentFile()?.localPath == recent.localPath) {
-            _openError.value = text(R.string.error_close_before_delete)
-            return
-        }
+    suspend fun renameRecentCapture(capture: RecentCapture, name: String) = withContext(Dispatchers.IO) {
+        val raw = capture.cellularRaw
+        if (raw != null) com.example.layanalyzer.data.CellularRawRepository(appContext).rename(raw.captureId, name)
+        else captureDisplayNames.rename(File(capture.localPath), name)
+        Unit
+    }
+
+    fun deleteRecentCapture(capture: RecentCapture) {
         viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) { captureLifecycle.purgeFile(File(recent.localPath)) }
-                _recentFiles.value = loadRecentFiles()
-            } catch (error: com.example.layanalyzer.capture.tls.TlsAssetException) {
-                _openError.value = if (error.code == com.example.layanalyzer.capture.tls.TlsAssetErrorCode.IN_USE)
-                    text(R.string.error_close_before_delete) else text(R.string.error_delete_capture, recent.displayName)
-            } catch (_: java.io.IOException) {
-                _openError.value = text(R.string.error_delete_capture, recent.displayName)
+            deleteRecentCaptures(listOf(capture)).failures.firstOrNull()?.let { failure ->
+                _openError.value = if (failure.inUse) text(R.string.error_close_before_delete)
+                    else text(R.string.error_delete_capture, capture.displayName)
+            }
+        }
+    }
+
+    suspend fun deleteRecentCaptures(captures: List<RecentCapture>): com.example.layanalyzer.model.CaptureHistoryDeleteResult {
+        try {
+            return withContext(Dispatchers.IO) {
+                val rawRepository = com.example.layanalyzer.data.CellularRawRepository(appContext)
+                com.example.layanalyzer.data.deleteCaptureHistory(captures, { repository.currentFile()?.localPath }) { capture ->
+                    val raw = capture.cellularRaw
+                    if (raw != null) rawRepository.purge(raw.captureId)
+                    else captureLifecycle.purgeFile(File(capture.localPath))
+                }
+            }
+        } finally {
+            // Refresh even when the screen is recreated while a file is being removed.
+            withContext(kotlinx.coroutines.NonCancellable) {
+                _recentFiles.value = withContext(Dispatchers.IO) { loadRecentFiles() }
             }
         }
     }
@@ -726,8 +796,8 @@ class PacketListViewModel(
             error = null
         )
         if (cancelNative) repository.cancelLongRunningOperations()
-        expertJob?.cancel()
-        statisticsJob?.cancel()
+        expertUseCase.cancel()
+        statisticsUseCase.cancel()
         communicationJob?.cancel()
         httpObjectsJob?.cancel()
         packetContextJob?.cancel()
@@ -1022,10 +1092,16 @@ class PacketListViewModel(
     }
 
     fun updatePreferences(preferences: AnalyzerPreferences) {
-        preferencesJob?.cancel()
-        val requestGeneration = ++preferencesRequestGeneration
         val next = preferences.copy(defaultTreeExpansionDepth = preferences.defaultTreeExpansionDepth.coerceIn(0, 5))
         val previous = _preferences.value
+        // Entry visibility does not require native work. Leave any pending decoder update alone.
+        if (previous.offlineFeatures != next.offlineFeatures && previous.copy(offlineFeatures = next.offlineFeatures) == next) {
+            _preferences.value = next
+            saveAnalyzerPreferences(next)
+            return
+        }
+        preferencesJob?.cancel()
+        val requestGeneration = ++preferencesRequestGeneration
         val nameResolutionChanged =
             previous.nameResolutionEnabled != next.nameResolutionEnabled
         val heuristicChanged = RtpHeuristicPreferenceOps.changed(previous, next)
@@ -1076,8 +1152,8 @@ class PacketListViewModel(
                     }
                     if (!espResult.isSuccess) {
                         // fail-closed：原生拒绝了就回滚，内存与持久化都要回到旧值
-                        _preferences.value =
-                            EspDecryptionPreferenceOps.resolve(previous, next, espResult.error)
+                        _preferences.value = EspDecryptionPreferenceOps.resolve(previous, next, espResult.error)
+                            .copy(offlineFeatures = _preferences.value.offlineFeatures)
                         saveAnalyzerPreferences(_preferences.value)
                         _espDecryptionNotice.value = espResult.error
                         return@launch
@@ -1091,6 +1167,7 @@ class PacketListViewModel(
                     if (!result.isSuccess) {
                         // fail-closed：原生拒绝了就回滚，内存与持久化都要回到旧值
                         _preferences.value = RtpHeuristicPreferenceOps.resolve(previous, next, result.error)
+                            .copy(offlineFeatures = _preferences.value.offlineFeatures)
                         saveAnalyzerPreferences(_preferences.value)
                         _exportState.value = ExportUiState(error = result.error)
                         _rtpHeuristicApplyVersion.value += 1
@@ -1110,20 +1187,24 @@ class PacketListViewModel(
     }
 
     fun exportFilteredCaptureForShare() {
-        viewModelScope.launch {
-            beginAnalysisJob(currentScope(), text(R.string.job_exporting_capture), repository.getVisibleFrameCount().toLong())
-            _exportState.value = ExportUiState(isExporting = true)
+        val info = _currentFile.value ?: return
+        captureExportUsesNative = true
+        captureExportJob = viewModelScope.launch {
+            _exportState.value = ExportUiState(isExporting = true, canCancelCaptureExport = true)
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    val fileName = "filtered-${System.currentTimeMillis()}.pcap"
+                    val extension = if (info.cellularTimeline) "pcapng" else "pcap"
+                    val fileName = "filtered-${System.currentTimeMillis()}.$extension"
                     val file = createExportFile(fileName)
-                    repository.exportFilteredCapture(file)
-                    ExportResult(file.absolutePath, fileName, "application/vnd.tcpdump.pcap")
+                    exportUserFilteredCapture(file, info)
+                    val mime = if (info.cellularTimeline) com.example.layanalyzer.data.CellularTimeline.MIME
+                        else "application/vnd.tcpdump.pcap"
+                    ExportResult(file.absolutePath, fileName, mime)
                 }
             }
             _exportState.value = result.fold(
-                onSuccess = { _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Completed, message = text(R.string.job_export_ready)); ExportUiState(message = text(R.string.export_filtered_complete), shareResult = it) },
-                onFailure = { _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Failed, errorCode = "EXPORT_FAILED", message = it.message); ExportUiState(error = it.message ?: text(R.string.error_export_filtered_capture)) }
+                onSuccess = { ExportUiState(message = text(R.string.export_filtered_complete), shareResult = it) },
+                onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_filtered_capture)) }
             )
         }
     }
@@ -1148,9 +1229,10 @@ class PacketListViewModel(
         val request = pendingCaptureExport.also { pendingCaptureExport = null } ?: return
         if (destination == null) return
         captureExportJob?.cancel()
+        captureExportUsesNative = false
         captureExportJob = viewModelScope.launch {
             val owner = coroutineContext[Job]
-            _exportState.value = ExportUiState(isExporting = true)
+            _exportState.value = ExportUiState(isExporting = true, canCancelCaptureExport = true)
             try {
                 withContext(Dispatchers.IO) {
                     val work = coroutineContext
@@ -1216,7 +1298,13 @@ class PacketListViewModel(
         }
     }
 
-    fun cancelCaptureExport() { captureExportJob?.cancel() }
+    fun cancelCaptureExport() {
+        val job = captureExportJob?.takeIf { it.isActive } ?: return
+        job.cancel()
+        // Filtered exports can be blocked in a native traversal. Cancelling only
+        // the coroutine stops the copy/share step, not the traversal itself.
+        if (captureExportUsesNative) repository.cancelLongRunningOperations()
+    }
 
     fun importTlsCaptureBundle(uri: Uri) {
         openJob?.cancel()
@@ -1241,11 +1329,12 @@ class PacketListViewModel(
         }
     }
 
-    private suspend fun openArtifactCapture(captureId: String) {
+    private suspend fun openArtifactCapture(captureId: String, displayName: String? = null) {
         when (val resolution = resolveSavedCaptureOpen(captureArtifactRepository.legacyCaptureFile(captureId))) {
             is SavedCaptureOpenResolution.Open -> {
                 val plan = resolution.plan
-                openPreparedFile(PreparedCapture(plan.analysisFile, "$captureId.pcap", plan.byteLength), plan)
+                val name = displayName ?: withContext(Dispatchers.IO) { captureDisplayNames.read(plan.analysisFile) }
+                openPreparedFile(PreparedCapture(plan.analysisFile, name ?: "$captureId.pcap", plan.byteLength), plan)
             }
             else -> error("CAPTURE_CONTEXT_MISSING")
         }
@@ -1630,18 +1719,43 @@ class PacketListViewModel(
         updateWorkspace(current.copy(bookmarks = next))
     }
 
+    private suspend fun exportUserFilteredCapture(output: File, info: FileSessionInfo) {
+        if (info.cellularTimeline) {
+            val job = currentCoroutineContext()
+            repository.exportFilteredTimeline(output, info) { job.ensureActive() }
+        } else {
+            check(repository.currentFile() === info) { text(R.string.error_export_filtered_capture) }
+            repository.exportFilteredCapture(output)
+        }
+    }
+
     fun saveFilteredCapture(uri: Uri) {
         val info = _currentFile.value ?: return
-        viewModelScope.launch {
-            _exportState.value = ExportUiState(isExporting = true)
+        captureExportUsesNative = true
+        captureExportJob = viewModelScope.launch {
+            _exportState.value = ExportUiState(isExporting = true, canCancelCaptureExport = true)
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    val temporary = createExportFile(".${UUID.randomUUID()}.pcap")
+                    val extension = if (info.cellularTimeline) "pcapng" else "pcap"
+                    val temporary = createExportFile(".${UUID.randomUUID()}.$extension")
                     try {
-                        repository.exportFilteredCapture(temporary)
+                        exportUserFilteredCapture(temporary, info)
                         appContext.contentResolver.openOutputStream(uri, "w")?.use { output ->
-                            temporary.inputStream().use { input -> input.copyTo(output) }
+                            temporary.inputStream().use { input ->
+                                val buffer = ByteArray(65536)
+                                while (true) {
+                                    ensureActive()
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    output.write(buffer, 0, count)
+                                }
+                            }
                         } ?: throw IllegalStateException(text(R.string.error_write_destination))
+                    } catch (failure: Exception) {
+                        if (info.cellularTimeline) withContext(kotlinx.coroutines.NonCancellable) {
+                            runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, uri) }
+                        }
+                        throw failure
                     } finally {
                         temporary.delete()
                     }
@@ -2282,23 +2396,16 @@ class PacketListViewModel(
             _expertSummary.value = ExpertInfoSummary()
             return
         }
-        expertJob?.cancel()
-        val generation = analysisGeneration
-        val analysisRevision = repository.currentAnalysisRevision()
-        beginAnalysisJob(currentScope(), text(R.string.job_analyzing_expert), repository.getVisibleFrameCount().toLong())
-        _expertSummary.value = _expertSummary.value.copy(isLoading = true, error = null)
-        expertJob = viewModelScope.launch {
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    repository.getExpertInfoSummary()
-                }
-            }
-            if (result.exceptionOrNull() is CancellationException) return@launch
-            if ((generation != analysisGeneration || !repository.isAnalysisCurrent(analysisRevision))) return@launch
+        if (!repository.usesScopedReads()) expertBanner = null // Legacy registration can fail before onStart.
+        expertUseCase.refresh(Unit, onStart = {
+            beginAnalysisJob(currentScope(), text(R.string.job_analyzing_expert), sessionCoordinator.state.value.visibleFrameCount.toLong())
+            expertBanner = _analysisJob.value
+            _expertSummary.value = _expertSummary.value.copy(isLoading = true, error = null)
+        }) { result ->
             _expertSummary.value = result.fold(
                 onSuccess = {
                     val next = it.copy(isLoading = false, analyzed = true, error = null)
-                    _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Completed, processed = next.totalItems.toLong(), message = text(R.string.job_expert_ready))
+                    updateReadBanner(expertBanner) { copy(phase = AnalysisJobPhase.Completed, processed = next.totalItems.toLong(), message = text(R.string.job_expert_ready)) }
                     _statisticsState.value.statistics?.let { statistics ->
                         val file = _currentFile.value
                         if (file != null) _healthSummary.value = CaptureHealthAnalyzer.summarize(file, statistics, next, currentScope(), healthCardLabels())
@@ -2310,7 +2417,9 @@ class PacketListViewModel(
                         isLoading = false,
                         error = it.message ?: text(R.string.error_build_expert)
                     )
-                    _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Failed, errorCode = "EXPERT_FAILED", message = it.message)
+                    val code = (it as? com.example.layanalyzer.data.ExpertFailure)?.code ?: "EXPERT_FAILED"
+                    val phase = if (code == "CANCELLED") AnalysisJobPhase.Cancelled else AnalysisJobPhase.Failed
+                    updateReadBanner(expertBanner) { copy(phase = phase, errorCode = code, message = it.message) }
                     _expertSummary.value.copy(
                         isLoading = false,
                         analyzed = false,
@@ -2322,12 +2431,12 @@ class PacketListViewModel(
     }
 
     fun cancelExpertSummary() {
-        analysisGeneration++
-        expertJob?.cancel()
-        expertJob = null
-        repository.cancelLongRunningOperations()
+        val legacy = !repository.usesScopedReads()
+        if (legacy) analysisGeneration++
+        expertUseCase.cancel()
+        if (legacy) repository.cancelLongRunningOperations()
         _expertSummary.value = _expertSummary.value.copy(isLoading = false)
-        _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Cancelled, message = text(R.string.job_cancelled))
+        updateReadBanner(expertBanner) { copy(phase = AnalysisJobPhase.Cancelled, message = text(R.string.job_cancelled)) }
     }
 
     fun refreshStatistics() {
@@ -2336,28 +2445,23 @@ class PacketListViewModel(
             return
         }
         val bucketSeconds = _statisticsState.value.bucketSeconds
-        statisticsJob?.cancel()
-        val generation = analysisGeneration
-        val analysisRevision = repository.currentAnalysisRevision()
-        beginAnalysisJob(currentScope(), text(R.string.job_building_statistics), repository.getVisibleFrameCount().toLong())
-        _statisticsState.value = _statisticsState.value.copy(
-            isLoading = true,
-            error = null,
-            job = AnalysisJobState(phase = AnalysisJobPhase.Running, total = repository.getVisibleFrameCount().toLong(), scope = currentScope(), message = text(R.string.job_building_statistics))
-        )
-        statisticsJob = viewModelScope.launch {
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    repository.buildCaptureStatistics(bucketSeconds)
-                }
-            }
-            if (result.exceptionOrNull() is CancellationException) return@launch
-            if ((generation != analysisGeneration || !repository.isAnalysisCurrent(analysisRevision))) return@launch
+        if (!repository.usesScopedReads()) statisticsBanner = null
+        statisticsUseCase.refresh(bucketSeconds, onStart = {
+            val scope = currentScope()
+            val total = sessionCoordinator.state.value.visibleFrameCount.toLong()
+            val message = text(R.string.job_building_statistics)
+            beginAnalysisJob(scope, message, total)
+            statisticsBanner = _analysisJob.value
+            _statisticsState.value = _statisticsState.value.copy(
+                isLoading = true, error = null,
+                job = AnalysisJobState(phase = AnalysisJobPhase.Running, total = total, scope = scope, message = message)
+            )
+        }) { result ->
             _statisticsState.value = result.fold(
                 onSuccess = {
                     val next = StatisticsUiState(statistics = it, bucketSeconds = bucketSeconds)
-                    if ((generation == analysisGeneration && repository.isAnalysisCurrent(analysisRevision))) refreshHealthSummary(it)
-                    _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Completed, processed = it.packetCount.toLong(), message = text(R.string.job_statistics_ready))
+                    refreshHealthSummary(it)
+                    updateReadBanner(statisticsBanner) { copy(phase = AnalysisJobPhase.Completed, processed = it.packetCount.toLong(), message = text(R.string.job_statistics_ready)) }
                     next.copy(job = _statisticsState.value.job.copy(phase = AnalysisJobPhase.Completed, processed = it.packetCount.toLong(), message = text(R.string.job_statistics_ready)))
                 },
                 onFailure = {
@@ -2365,8 +2469,11 @@ class PacketListViewModel(
                         isLoading = false,
                         error = it.message ?: text(R.string.error_build_statistics)
                     )
-                    _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Failed, errorCode = "STATISTICS_FAILED", message = it.message)
-                    StatisticsUiState(error = it.message ?: text(R.string.error_build_statistics), bucketSeconds = bucketSeconds, job = AnalysisJobState(phase = AnalysisJobPhase.Failed, scope = currentScope(), errorCode = "STATISTICS_FAILED", message = it.message))
+                    val failure = it as? com.example.layanalyzer.data.StatisticsFailure
+                    val code = failure?.code ?: "STATISTICS_FAILED"
+                    val phase = if (code == "CANCELLED") AnalysisJobPhase.Cancelled else AnalysisJobPhase.Failed
+                    updateReadBanner(statisticsBanner) { copy(phase = phase, errorCode = code, message = it.message) }
+                    StatisticsUiState(error = it.message ?: text(R.string.error_build_statistics), bucketSeconds = bucketSeconds, job = AnalysisJobState(phase = phase, scope = currentScope(), errorCode = code, message = it.message))
                 }
             )
         }
@@ -2678,12 +2785,13 @@ class PacketListViewModel(
     }
 
     fun cancelStatistics() {
-        analysisGeneration++
-        statisticsJob?.cancel()
-        statisticsJob = null
-        repository.cancelLongRunningOperations()
+        // Explicit legacy UI cancellation is engine-wide even without a running job.
+        val legacy = !repository.usesScopedReads()
+        if (legacy) analysisGeneration++
+        statisticsUseCase.cancel()
+        if (legacy) repository.cancelLongRunningOperations()
         _statisticsState.value = _statisticsState.value.copy(isLoading = false, job = _statisticsState.value.job.copy(phase = AnalysisJobPhase.Cancelled, message = text(R.string.job_cancelled)))
-        _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Cancelled, message = text(R.string.job_cancelled))
+        updateReadBanner(statisticsBanner) { copy(phase = AnalysisJobPhase.Cancelled, message = text(R.string.job_cancelled)) }
     }
 
     fun refreshCommunicationAnalysis() {
@@ -2719,8 +2827,8 @@ class PacketListViewModel(
 
     fun cancelActiveAnalysis() {
         analysisGeneration++
-        filterJob?.cancel(); searchJob?.cancel(); expertJob?.cancel(); statisticsJob?.cancel(); communicationJob?.cancel()
-        filterJob = null; searchJob = null; expertJob = null; statisticsJob = null; communicationJob = null
+        filterJob?.cancel(); searchJob?.cancel(); expertUseCase.cancel(); statisticsUseCase.cancel(); communicationJob?.cancel()
+        filterJob = null; searchJob = null; communicationJob = null
         repository.cancelLongRunningOperations()
         _isFiltering.value = false
         _searchState.value = _searchState.value.copy(isSearching = false)
@@ -2737,7 +2845,8 @@ class PacketListViewModel(
      * after the file is open, and a failed or cancelled open deletes the derived merged
      * file it owns — never the original PCAP or a segment.
      */
-    private suspend fun openPreparedFile(prepared: PreparedCapture, plan: CaptureOpenPlan.Open? = null) {
+    private suspend fun openPreparedFile(prepared: PreparedCapture, plan: CaptureOpenPlan.Open? = null,
+                                         onNativeOpened: () -> Unit = {}) {
         val opening = currentCoroutineContext()
         if (!prepared.file.exists()) {
             plan?.derivedAnalysisFile?.delete()
@@ -2755,6 +2864,7 @@ class PacketListViewModel(
                     displayName = prepared.displayName,
                     sizeBytes = prepared.sizeBytes
                 ) { framesIndexed, bytesRead, totalBytes ->
+                    if (!opening.isActive) return@openFile false
                     _openProgress.value = OpenProgress(
                         message = text(R.string.progress_indexing_file, prepared.displayName),
                         framesIndexed = framesIndexed,
@@ -2762,7 +2872,7 @@ class PacketListViewModel(
                         totalBytes = totalBytes
                     )
                     opening.isActive
-                }
+                }.onSuccess { onNativeOpened() }
             }
 
             val info = result.getOrThrow()
@@ -2777,7 +2887,8 @@ class PacketListViewModel(
                 repository.setEspDecryptionMode(_preferences.value.espDecryptionMode)
             }.let { reportEspDecryptionOutcome(it) }
             _currentFile.value = info
-            activeArtifactId = plan?.takeIf { it.scope == CaptureOpenScope.WholeCapture }?.captureId
+            activeArtifactId = plan?.takeIf { it.scope == CaptureOpenScope.WholeCapture &&
+                it.captureMode != com.example.layanalyzer.model.CaptureMode.CellularSignaling }?.captureId
             _workspacePage.value = WorkspacePage.Packets
             _openProgress.value = null
             _displayFilter.value = ""
@@ -2802,6 +2913,10 @@ class PacketListViewModel(
             if (plan != null) {
                 _savedCaptureOpenInfo.value = describeOpenPlan(plan)
                 if (plan.requiresSecretLease) applyRetainedSecrets(plan)
+            }
+            if (com.example.layanalyzer.data.CellularRawRepository.captureIdForFile(prepared.file) != null) {
+                _workspace.value = null
+                return
             }
             viewModelScope.launch(Dispatchers.IO) {
                 val fingerprint = sessionCoordinator.prepareFingerprint(coordinatorToken, prepared.file)
@@ -2921,93 +3036,50 @@ class PacketListViewModel(
         _isFiltering.value = false
     }
 
-    private fun copyUriToPrivateStorage(uri: Uri, fallbackName: String?): PreparedCapture {
-        val metadata = queryMetadata(uri, fallbackName)
-        val capturesDir = File(appContext.filesDir, "captures").apply { mkdirs() }
-        cleanupPartialImports(capturesDir)
-        val requiredBytes = metadata.sizeBytes.coerceAtLeast(0L)
-        val availableBytes = StatFs(appContext.filesDir.absolutePath).availableBytes
-        check(requiredBytes == 0L || availableBytes >= requiredBytes + MIN_FREE_SPACE_BYTES) {
-            text(R.string.error_private_storage)
-        }
-        enforceCaptureQuota(requiredBytes)
-        val target = uniqueCaptureFile(capturesDir, metadata.displayName)
-        val temporary = File(capturesDir, ".${target.name}.${UUID.randomUUID()}.partial")
-        val totalBytes = metadata.sizeBytes
-        var copiedBytes = 0L
-
-        try {
-            appContext.contentResolver.openInputStream(uri)?.use { input ->
-                temporary.outputStream().use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    while (true) {
-                        if (openJob?.isActive == false) throw CancellationException()
-                        val read = input.read(buffer)
-                        if (read == -1) break
-                        output.write(buffer, 0, read)
-                        copiedBytes += read
-                        _openProgress.value = OpenProgress(
-                            message = text(R.string.progress_copying_file, metadata.displayName),
-                            bytesRead = copiedBytes,
-                            totalBytes = totalBytes
-                        )
+    private suspend fun copyUriToPrivateStorage(uri: Uri, metadata: PreparedMetadata) {
+        val message = text(R.string.progress_copying_file, metadata.displayName)
+        var lastProgress = -1L
+        OrdinaryCaptureImport(
+            directory = File(appContext.filesDir, "captures"),
+            remainingQuota = { captureLifecycle.remainingCaptureBytes(CAPTURE_QUOTA_BYTES) },
+            availableBytes = { StatFs(appContext.filesDir.absolutePath).availableBytes },
+            reserve = MIN_FREE_SPACE_BYTES,
+            quotaError = text(R.string.error_capture_quota), spaceError = text(R.string.error_private_storage),
+            formatError = text(R.string.error_unsupported_capture), publishError = text(R.string.error_finish_import)
+        ).copyAndOpen(metadata.displayName,
+            source = { checkNotNull(appContext.contentResolver.openInputStream(uri)) { text(R.string.error_read_selected_file) } },
+            progress = { copied ->
+                if (lastProgress < 0 || copied - lastProgress >= 1024 * 1024) {
+                    withContext(Dispatchers.Main.immediate) {
+                        _openProgress.value = OpenProgress(message, bytesRead = copied,
+                            totalBytes = metadata.sizeBytes.takeIf { it >= copied } ?: -1L)
                     }
+                    lastProgress = copied
                 }
-            } ?: throw IllegalStateException(text(R.string.error_read_selected_file))
-
-            validateCaptureHeader(temporary)
-            check(temporary.renameTo(target)) { text(R.string.error_finish_import) }
-        } finally {
-            temporary.delete()
-        }
-
-        return PreparedCapture(
-            file = target,
-            displayName = metadata.displayName,
-            sizeBytes = if (totalBytes > 0L) totalBytes else target.length()
-        )
-    }
-
-    private fun validateCaptureHeader(file: File) {
-        val header = ByteArray(4)
-        val read = file.inputStream().use { it.read(header) }
-        if (read < header.size || !CaptureFileValidator.isSupportedMagic(header)) {
-            throw IllegalArgumentException(
-                text(R.string.error_unsupported_capture)
-            )
+            }
+        ) { file, actualBytes, adopted ->
+            openPreparedFile(PreparedCapture(file, metadata.displayName, actualBytes), onNativeOpened = adopted)
         }
     }
 
     private fun queryMetadata(uri: Uri, fallbackName: String?): PreparedMetadata {
         var displayName = fallbackName ?: uri.lastPathSegment ?: "capture.pcap"
         var size = -1L
-        appContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-            if (cursor.moveToFirst()) {
-                if (nameIndex >= 0) displayName = cursor.getString(nameIndex) ?: displayName
-                if (sizeIndex >= 0) size = cursor.getLong(sizeIndex)
+        try {
+            appContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex >= 0) displayName = cursor.getString(nameIndex) ?: displayName
+                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIndex >= 0) size = OrdinaryCaptureImport.sizeHint(cursor.getString(sizeIndex))
+                }
             }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: RuntimeException) {
+            // Query support is optional. Opening the actual stream is authoritative.
         }
-        return PreparedMetadata(sanitizeFileName(displayName), size)
-    }
-
-    private fun uniqueCaptureFile(dir: File, displayName: String): File {
-        val base = displayName.substringBeforeLast('.', displayName)
-        val ext = displayName.substringAfterLast('.', "")
-        var index = 0
-        while (true) {
-            val name = if (index == 0) {
-                displayName
-            } else if (ext.isBlank()) {
-                "$base-$index"
-            } else {
-                "$base-$index.$ext"
-            }
-            val candidate = File(dir, name)
-            if (!candidate.exists()) return candidate
-            index++
-        }
+        return PreparedMetadata(sanitizeFileName(displayName).takeUnless { it == "." || it == ".." } ?: "capture.pcap", size)
     }
 
     private fun sanitizeFileName(name: String): String {
@@ -3044,24 +3116,16 @@ class PacketListViewModel(
         return if (text.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"${text.replace("\"", "\"\"")}\"" else text
     }
 
+    private inline fun updateReadBanner(start: AnalysisJobState?, update: AnalysisJobState.() -> AnalysisJobState) {
+        val current = _analysisJob.value
+        // A registration failure has no start banner. Never overwrite a different running job.
+        if (!repository.usesScopedReads() || current === start || (start == null && current.phase != AnalysisJobPhase.Running)) {
+            _analysisJob.value = current.update()
+        }
+    }
+
     private fun beginAnalysisJob(scope: AnalysisScope, message: String, total: Long) {
         _analysisJob.value = AnalysisJobState(phase = AnalysisJobPhase.Running, scope = scope, total = total, message = message)
-    }
-
-    private fun cleanupPartialImports(capturesDir: File) {
-        capturesDir.listFiles().orEmpty()
-            .filter { it.isFile && it.name.endsWith(".partial") }
-            .forEach { it.delete() }
-    }
-
-    private fun enforceCaptureQuota(requiredBytes: Long) {
-        val protectedFiles = buildList {
-            repository.currentFile()?.localPath?.let { add(File(it)) }
-            LiveCaptureStore.state.value.outputPath?.let { add(File(it)) }
-        }
-        check(captureLifecycle.enforceQuota(CAPTURE_QUOTA_BYTES, requiredBytes, protectedFiles)) {
-            text(R.string.error_capture_quota)
-        }
     }
 
     private fun loadAnalyzerPreferences(): AnalyzerPreferences {
@@ -3072,6 +3136,10 @@ class PacketListViewModel(
             }.getOrDefault(TimeDisplayFormat.Relative),
             nameResolutionEnabled = analyzerPrefs.getBoolean("nameResolutionEnabled", false),
             colorRulesEnabled = analyzerPrefs.getBoolean("colorRulesEnabled", true),
+            offlineFeatures = OfflineEvidenceFeatures(
+                recipe = analyzerPrefs.getBoolean("offlineRecipeEntry", true),
+                timeline = analyzerPrefs.getBoolean("offlineTimelineEntry", true)
+            ),
             defaultTreeExpansionDepth = analyzerPrefs.getInt("defaultTreeExpansionDepth", 1),
             rtpHeuristicEnabled = analyzerPrefs.getBoolean(RtpHeuristicPreferenceOps.PREFERENCE_KEY, false),
             espDecryptionMode = EspDecryptionPreferenceOps.parse(
@@ -3088,6 +3156,8 @@ class PacketListViewModel(
             .putString("timeDisplayFormat", preferences.timeDisplayFormat.name)
             .putBoolean("nameResolutionEnabled", preferences.nameResolutionEnabled)
             .putBoolean("colorRulesEnabled", preferences.colorRulesEnabled)
+            .putBoolean("offlineRecipeEntry", preferences.offlineFeatures.recipe)
+            .putBoolean("offlineTimelineEntry", preferences.offlineFeatures.timeline)
             .putInt("defaultTreeExpansionDepth", preferences.defaultTreeExpansionDepth)
             .putBoolean(RtpHeuristicPreferenceOps.PREFERENCE_KEY, preferences.rtpHeuristicEnabled)
             .putString(
@@ -3102,6 +3172,7 @@ class PacketListViewModel(
     }
 
     private fun rememberRecent(info: FileSessionInfo) {
+        if (com.example.layanalyzer.data.CellularRawRepository.captureIdForFile(File(info.localPath)) != null) return
         val previous = _recentFiles.value.firstOrNull { it.localPath == info.localPath }
         val next = listOf(
             RecentCapture(
@@ -3117,7 +3188,6 @@ class PacketListViewModel(
                 it.localPath != info.localPath && File(it.localPath).exists()
             }
         )
-            .take(10)
 
         _recentFiles.value = next
         persistRecentFiles(next)
@@ -3171,8 +3241,8 @@ class PacketListViewModel(
         filterJob?.cancel()
         filterValidationJob?.cancel()
         searchJob?.cancel()
-        expertJob?.cancel()
-        statisticsJob?.cancel()
+        expertUseCase.cancel()
+        statisticsUseCase.cancel()
         httpObjectsJob?.cancel()
         packetContextJob?.cancel()
         preferencesJob?.cancel()
@@ -3192,7 +3262,6 @@ class PacketListViewModel(
     )
 }
 
-private const val CAPTURE_QUOTA_BYTES = 1_024L * 1024L * 1024L
 private const val EXPORT_QUOTA_BYTES = 256L * 1024L * 1024L
 private const val LARGE_FILE_WARNING_BYTES = 500L * 1024L * 1024L
 private const val MIN_FREE_SPACE_BYTES = 16L * 1024L * 1024L

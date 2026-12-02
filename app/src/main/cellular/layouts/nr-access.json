@@ -1,0 +1,700 @@
+{
+  "schemaVersion": 1,
+  "layouts": [
+    {
+      "layoutId": "nr_mac_ul_tb_stats_reference",
+      "subscriptionIds": [
+        "nr.mac.ul_tb_stats"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "minor_u16le_major_u16le"
+      },
+      "versions": [
+        {
+          "major": 2,
+          "minor": 0
+        },
+        {
+          "major": 2,
+          "minor": 1
+        },
+        {
+          "major": 3,
+          "minor": 1
+        }
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "minor_version",
+          "offset": 0,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "major_version",
+          "offset": 2,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "record_count",
+          "offset": 15,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "records",
+          "offset": 20,
+          "encoding": "bytes",
+          "unit": null
+        },
+        {
+          "name": "new_tx_tb_bytes",
+          "offset": "row + 0",
+          "encoding": "u64le",
+          "unit": "bytes"
+        },
+        {
+          "name": "retx_tb_bytes",
+          "offset": "row + 8",
+          "encoding": "u64le",
+          "unit": "bytes"
+        },
+        {
+          "name": "new_tx_tb_count",
+          "offset": "row + 44 (2.0) / row + 48 (2.1)",
+          "encoding": "u32le",
+          "unit": "count"
+        }
+      ],
+      "lengths": [
+        "20-byte prefix, followed by record_count rows of 92 (2.0) or 96 (2.1) bytes.",
+        "3.1 (SM8650): exactly 92 body bytes, body[7] == 1; new/retx bytes u64 at 12/20 and counts u32 at 56/60. Other fields remain uninterpreted."
+      ],
+      "contentKinds": [
+        "statistics"
+      ],
+      "arrays": [
+        {
+          "countField": "record_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 92
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.nr_mac_ul_tb_stats.h",
+          "symbol": "NrMacUlTbStats_Fmt / Records_v2_0 / NrMacUlTbStatsRecord_v2_1"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularNrAccessTest.kt"
+        ],
+        "summary": "S09 合成字节夹具锁定已实现版本、字段、边界和回退，不代表真机观测。 2026-11-25 增加 SM8650 真机长采集的版本3边界检查和合成回归；新增字段是样本验证的子集，不属于旧 MobileInsight 参考布局，详见诊断文档。"
+      },
+      "gaps": [
+        "记录没有已核实的时间周期、载波 ID 或实际 TB 字节；未核实单位的字段保留原值。",
+        "版本3只支持观察到的统计/报告前缀；未解释字段保留原始字节，不宣称完整固件格式或完整空口PDU。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R12",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_mac_pdsch_stats_reference",
+      "subscriptionIds": [
+        "nr.mac.pdsch_stats"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "minor_u16le_major_u16le"
+      },
+      "versions": [
+        {
+          "major": 2,
+          "minor": 2
+        },
+        {
+          "major": 3,
+          "minor": 1
+        }
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "minor_version",
+          "offset": 0,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "major_version",
+          "offset": 2,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "record_count",
+          "offset": 15,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "records",
+          "offset": 28,
+          "encoding": "bytes",
+          "unit": null
+        },
+        {
+          "name": "carrier_id",
+          "offset": "record + 0",
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "slots_elapsed",
+          "offset": "record + 4",
+          "encoding": "u32le",
+          "unit": "slots"
+        },
+        {
+          "name": "crc_pass_tb_count",
+          "offset": "record + 12",
+          "encoding": "u32le",
+          "unit": "count"
+        },
+        {
+          "name": "crc_pass_tb_bytes",
+          "offset": "row + 32",
+          "encoding": "u64le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "28-byte prefix, followed by 72-byte rows per carrier; five u64 byte counters start at row + 32.",
+        "3.1 (SM8650): exactly 164 body bytes, body[7] == 1; two 72-byte blocks at 20/92 tagged 0x10000/0x10001. CRC counts at row+12/+16, pass bytes at row+32. Require total/pass/fail consistency; other fields remain uninterpreted."
+      ],
+      "contentKinds": [
+        "statistics"
+      ],
+      "arrays": [
+        {
+          "countField": "record_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 72
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.nr_mac_pdsch_stats.h",
+          "symbol": "NrMacPdschStats_Fmt / NrMacPdschStatsRecord_v2_2"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularNrAccessTest.kt"
+        ],
+        "summary": "S09 合成字节夹具锁定已实现版本、字段、边界和回退，不代表真机观测。 2026-11-25 增加 SM8650 真机长采集的版本3边界检查和合成回归；新增字段是样本验证的子集，不属于旧 MobileInsight 参考布局，详见诊断文档。"
+      },
+      "gaps": [
+        "周期保留为 slots_elapsed；没有 numerology 时不转换为秒。计数和 BLER 估计不代表完整 TB 或 HARQ 跟踪。",
+        "版本3只支持观察到的统计/报告前缀；未解释字段保留原始字节，不宣称完整固件格式或完整空口PDU。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R12",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_mac_ul_schedule_reference",
+      "subscriptionIds": [
+        "nr.mac.ul_schedule"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "minor_u16le_major_u16le"
+      },
+      "versions": [
+        {
+          "major": 2,
+          "minor": 8
+        },
+        {
+          "major": 2,
+          "minor": 11
+        },
+        {
+          "major": 3,
+          "minor": 26
+        }
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "minor_version",
+          "offset": 0,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "major_version",
+          "offset": 2,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "record_count",
+          "offset": 15,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "carrier_count",
+          "offset": "record + 4",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "phy_channel_word",
+          "offset": "carrier + 0",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "pucch_count",
+          "offset": "PUCCH block + 0 (2.11)",
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "16-byte prefix, then 8-byte time/record blocks, each followed by its 4-byte carrier blocks and channel-specific data.",
+        "2.8: carrier word flags 0x0080/0x0100/0x0200 => PUSCH 40 / PUCCH 20 / SRS 20 bytes, in that order.",
+        "2.11: carrier word bits 6..11 define the mask; bits 1/2/4 => PUSCH 40 / PUCCH 4 + 16*n / PRACH 8 bytes.",
+        "Unknown channel bits stop parsing at that carrier. Unsupported remainder is preserved, not scanned.",
+        "3.26 (SM8650): 8-byte prefix, 1..5 reports from body[7]. Each report has 44 bytes for type 0x10 or 60 for 0x08/0x20 at row+5. Expose slot and low 10 SFN bits only; channel payload stays opaque."
+      ],
+      "contentKinds": [
+        "statistics",
+        "configuration"
+      ],
+      "arrays": [
+        {
+          "countField": "record_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 8
+        },
+        {
+          "countField": "carrier_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        },
+        {
+          "countField": "pucch_count (2.11)",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 16
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.nr_mac_ul_physical_channel_schedule_report.h",
+          "symbol": "NrMacVersion_Fmt / NrMacUlSchedRecord_v2_8 / NrMacUlPhyChannelScheduleRecords_Fmt_v2_11"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularNrAccessTest.kt"
+        ],
+        "summary": "S09 合成字节夹具锁定已实现版本、字段、边界和回退，不代表真机观测。 2026-11-25 增加 SM8650 真机长采集的版本3边界检查和合成回归；新增字段是样本验证的子集，不属于旧 MobileInsight 参考布局，详见诊断文档。"
+      },
+      "gaps": [
+        "2.8 的 PUCCH/SRS 只投影调度上下文和字节范围；保留未验证位域、功率缩放、未知信道与厂商版本。无 TB 载荷。",
+        "版本3只支持观察到的统计/报告前缀；未解释字段保留原始字节，不宣称完整固件格式或完整空口PDU。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R12",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_mac_rach_trigger_reference",
+      "subscriptionIds": [
+        "nr.mac.rach.trigger"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "minor_u16le_major_u16le"
+      },
+      "versions": [
+        {
+          "major": 2,
+          "minor": 1
+        }
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "minor_version",
+          "offset": 0,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "major_version",
+          "offset": 2,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "sub_id",
+          "offset": 14,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "record_count",
+          "offset": 15,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "crnti",
+          "offset": 16,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "rach_reason",
+          "offset": 18,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "msg3_size",
+          "offset": 23,
+          "encoding": "u8",
+          "unit": "bytes"
+        },
+        {
+          "name": "msg3",
+          "offset": 24,
+          "encoding": "bytes",
+          "unit": null
+        },
+        {
+          "name": "carrier_id",
+          "offset": 19,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "first_active_ul_bwp",
+          "offset": 20,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "rach_contention_code",
+          "offset": 21,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "ra_id",
+          "offset": 22,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Version 2.1 uses the 24-byte fixed prefix and exactly 6 Msg3 storage bytes, not a variable array.",
+        "Msg3 projection is limited to min(reported_size, 6); storage is not proof of a complete MAC PDU."
+      ],
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.nr_mac_rach_trigger.h",
+          "symbol": "NrMacRachTriggerFmt / NrMacRachTriggerSubpkt_Fmt_v2_1"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularNrAccessTest.kt"
+        ],
+        "summary": "S09 合成字节夹具锁定已实现版本、字段、边界和回退，不代表真机观测。"
+      },
+      "gaps": [
+        "reported_record_count 和 sub_id 仅保留原值，不用作数组循环次数或设备卡槽。尚无真机样本确认完整 Msg3。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R13",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_mac_rach_attempt_unresolved",
+      "subscriptionIds": [
+        "nr.mac.rach.attempt"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "state_event",
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_MAC_RACH_ATTEMPT"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "SCAT 固定版本只登记 code，没有活动解析分派；v5 可请求并保存原始记录，正文和版本仍待 R13。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R13",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_rlc_dl_stats_reference",
+      "subscriptionIds": [
+        "nr.rlc.dl_stats"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        4
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "rb_count",
+          "offset": 4,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "reason_code",
+          "offset": 5,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "rb_mode_raw",
+          "offset": "row + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "rlc_data_bytes",
+          "offset": "row + 94",
+          "encoding": "u32le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "84-byte global prefix: 4-byte version, 54-byte global counters, four u32 flow-control counters and 10 remaining bytes.",
+        "Each of rb_count records has a 100-byte stride; RB mode at +1, RLC data bytes at +94."
+      ],
+      "contentKinds": [
+        "statistics"
+      ],
+      "arrays": [
+        {
+          "countField": "rb_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 100
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.nr_rlc_dl_stats.h",
+          "symbol": "NrRlcDlStats_Fmt / NrRlcDlStats_v4 / NrRlcDlStats_RBStats_v4"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularNrAccessTest.kt"
+        ],
+        "summary": "S09 合成字节夹具锁定已实现版本、字段、边界和回退，不代表真机观测。"
+      },
+      "gaps": [
+        "参考跳过 RB 标识字段，数组下标不是 RB ID；未报告计数周期及 Last RLF 单位。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R13",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_pdcp_ul_control_reference",
+      "subscriptionIds": [
+        "nr.pdcp.ul_control_pdu"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "pdu_count",
+          "offset": 4,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "packed_rb_context",
+          "offset": "pdu + 0",
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "sfn",
+          "offset": "row + 6",
+          "encoding": "u16le & 0x03ff",
+          "unit": null
+        },
+        {
+          "name": "first_missing_count",
+          "offset": "row + 9",
+          "encoding": "u32be",
+          "unit": null
+        },
+        {
+          "name": "pad_field",
+          "offset": "row + 13",
+          "encoding": "3 bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "8-byte prefix, then pdu_count rows of 16 bytes. Size (bits 13..22) and Pad Size (23..24) are metadata, not row strides.",
+        "A row contains control metadata, a big-endian FMC and a 3-byte pad field; captured wire-PDU length is zero."
+      ],
+      "contentKinds": [
+        "header_only"
+      ],
+      "arrays": [
+        {
+          "countField": "pdu_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 16
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.nr_pdcp_ul_control_pdu.h",
+          "symbol": "NrPdcpUlControlPdu_Fmt / ControlPDU_v1 / others_v1"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularNrAccessTest.kt"
+        ],
+        "summary": "S09 合成字节夹具锁定已实现版本、字段、边界和回退，不代表真机观测。"
+      },
+      "gaps": [
+        "只证明定长头字段，没有完整控制 PDU、安全上下文或可用于 Wireshark 的封装依据。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R13",
+        "CELL-S01-R28"
+      ]
+    }
+  ]
+}

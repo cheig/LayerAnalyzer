@@ -15,6 +15,7 @@ LayerAnalyzer 是一个基于 Wireshark 4.0.10 的 Android 网络抓包与分析
 - 通过 Android VPN 接口采集设备流量；启用时需要用户授予 VPN 权限。
 - [TLS 解密](docs/vpn_tls_decryption_usage.md)：为抓包导入匹配的 NSS 密钥日志，或手动开启本地 VPN 代理，分析获授权应用的 TLS 1.2/1.3 over TCP 流量。
 - 分析 SIP、RTP 和 RTCP，查看流统计与通话关系，播放或导出支持的音频与视频。
+- 蜂窝信令分析与采集：离线导入并分析 LTE/NR RRC、NAS、IMS/SIP 会话与多格式导出；支持在已 root 的 ARM64 设备上由用户手动发起实时蜂窝信令采集，并在统一历史中筛选、排序与管理会话。
 - 可选的 AI 辅助分析：配置自己的服务和 API 密钥，通过隐私模式控制发送给模型的数据；结论包含可核查的数据包证据。
 
 Android 8.0（API 26）及以上。正式安装包面向 ARM64；开发构建同时支持 x86_64 模拟器。

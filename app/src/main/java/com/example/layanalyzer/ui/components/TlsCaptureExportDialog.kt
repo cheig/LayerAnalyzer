@@ -31,28 +31,29 @@ import com.example.layanalyzer.data.TlsCaptureExportPlan
 internal fun TlsCaptureExportDialog(
     filtered: Boolean,
     onExport: (TlsCaptureExportKind, Boolean) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    selectedKind: TlsCaptureExportKind? = null,
+    enabled: Boolean = true
 ) {
-    var kind by remember { mutableStateOf(TlsCaptureExportPlan.defaultKind) }
-    var confirmed by remember { mutableStateOf(false) }
+    var choice by remember { mutableStateOf(TlsCaptureExportPlan.defaultKind) }
+    val kind = selectedKind ?: choice
+    var confirmed by remember(kind) { mutableStateOf(false) }
     val complete = kind == TlsCaptureExportKind.CompleteDecryptableSession
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.tls_capture_export_title)) },
+        title = { Text(stringResource(selectedKind?.label ?: R.string.tls_capture_export_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                TlsCaptureExportKind.entries.forEach { option ->
-                    val label = when (option) {
-                        TlsCaptureExportKind.OriginalCapture -> R.string.tls_capture_export_original
-                        TlsCaptureExportKind.CompleteDecryptableSession -> R.string.tls_capture_export_complete
-                        TlsCaptureExportKind.SelectedPlaintext -> R.string.tls_capture_export_plaintext
-                    }
-                    Row(Modifier.fillMaxWidth().selectable(kind == option, role = Role.RadioButton, onClick = {
-                        kind = option
-                        confirmed = false
-                    }).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = kind == option, onClick = null)
-                        Text(stringResource(label))
+                if (selectedKind == null) {
+                    TlsCaptureExportKind.entries.forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().selectable(kind == option, role = Role.RadioButton,
+                                onClick = { choice = option }).padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = kind == option, onClick = null)
+                            Text(stringResource(option.label))
+                        }
                     }
                 }
                 Text(stringResource(when (kind) {
@@ -70,7 +71,7 @@ internal fun TlsCaptureExportDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !complete || confirmed && !filtered, onClick = { onExport(kind, confirmed) }) {
+            TextButton(enabled = enabled && (!complete || confirmed && !filtered), onClick = { onExport(kind, confirmed) }) {
                 Text(stringResource(if (kind == TlsCaptureExportKind.SelectedPlaintext)
                     R.string.tls_capture_export_choose_content else R.string.tls_capture_export_save))
             }
@@ -78,3 +79,10 @@ internal fun TlsCaptureExportDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
+
+private val TlsCaptureExportKind.label: Int
+    get() = when (this) {
+        TlsCaptureExportKind.OriginalCapture -> R.string.tls_capture_export_original
+        TlsCaptureExportKind.CompleteDecryptableSession -> R.string.tls_capture_export_complete
+        TlsCaptureExportKind.SelectedPlaintext -> R.string.tls_capture_export_plaintext
+    }

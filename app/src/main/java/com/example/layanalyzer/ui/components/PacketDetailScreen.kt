@@ -495,7 +495,7 @@ private fun PacketDetailContent(
 }
 
 @Composable
-private fun PacketSummaryBand(summary: PacketSummary, severity: String, compact: Boolean = false) {
+internal fun PacketSummaryBand(summary: PacketSummary, severity: String, compact: Boolean = false) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -513,13 +513,21 @@ private fun PacketSummaryBand(summary: PacketSummary, severity: String, compact:
             Spacer(Modifier.width(10.dp))
             Text("${summary.length} B", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(
-            "${summary.endpoint(true)}  ->  ${summary.endpoint(false)}",
-            fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        summary.interfaceId?.let { interfaceId ->
+            val interfaceLabel = summary.interfaceLabel
+                ?: stringResource(R.string.capture_interface_index, interfaceId)
+            Text(interfaceLabel, style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        summary.endpointLabels()?.let { endpoints ->
+            Text(
+                "${endpoints.source}  ->  ${endpoints.destination}",
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         // The info line duplicates much of the dissection tree, so the compact
         // landscape band drops it to keep rows for the tree itself.
         if (!compact) {
@@ -898,13 +906,6 @@ private val HEX_BYTE_LABELS = Array(256) { it.toString(16).uppercase().padStart(
 private val ASCII_BYTE_LABELS = Array(256) { value -> if (value in 32..126) value.toChar().toString() else "." }
 
 private fun Int.toHexOffset(): String = toString(16).uppercase().padStart(8, '0')
-
-private fun PacketSummary.endpoint(sourceEndpoint: Boolean): String {
-    val address = if (sourceEndpoint) source else destination
-    val port = if (sourceEndpoint) sourcePort else destinationPort
-    val formattedAddress = if (port != null && ':' in address && !address.startsWith("[")) "[$address]" else address
-    return if (port == null) formattedAddress else "$formattedAddress:$port"
-}
 
 private fun ByteArray.selectedBytes(range: IntRange): List<Byte> {
     if (isEmpty()) return emptyList()

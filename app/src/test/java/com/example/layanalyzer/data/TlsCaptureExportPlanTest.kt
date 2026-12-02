@@ -10,6 +10,8 @@ import com.example.layanalyzer.model.CaptureSegmentRef
 import com.example.layanalyzer.model.CaptureTlsAssets
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -349,6 +351,40 @@ class TlsCaptureExportPlanTest {
             }
         }
         clean()
+    }
+
+    @Test fun providerReadFailureDuringImportCleansStagingAndPreservesSource() {
+        val bytes = exported()
+        val manifest = artifacts.manifestFile("source")
+        val originalManifest = manifest.readBytes()
+        val originalAsset = requireNotNull(secrets.currentAsset("source"))
+        val providerError = IOException("synthetic provider read failure")
+        val provider = object : InputStream() {
+            private val input = bytes.inputStream()
+
+            private fun checkStaging() {
+                if (work.walkTopDown().any { it.name == "packets-0001.pcap" && it.isFile && it.length() > 0 }) {
+                    throw providerError
+                }
+            }
+
+            override fun read(): Int { checkStaging(); return input.read() }
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                checkStaging()
+                return input.read(b, off, minOf(len, 8)) // Keep buffering from consuming the whole fixture up front.
+            }
+        }
+        assertSame(providerError, assertThrows(IOException::class.java) { bundle.importComplete(provider) })
+
+        clean()
+        assertEquals(setOf("source"), File(privateRoot, "capture-secrets").list()!!.toSet())
+        assertArrayEquals(pcap, File(artifacts.captureDirectory("source"), "segment.pcap").readBytes())
+        assertArrayEquals(originalManifest, manifest.readBytes())
+        assertEquals(originalAsset, secrets.currentAsset("source"))
+
+        val id = bundle.importComplete(bytes.inputStream())
+        assertNotEquals("source", id)
+        assertTrue((artifacts.read(id) as CaptureArtifactState.Present).isComplete)
     }
 
     @Test fun importCancellationAfterKeyExtractionCleansAllPlaintext() {

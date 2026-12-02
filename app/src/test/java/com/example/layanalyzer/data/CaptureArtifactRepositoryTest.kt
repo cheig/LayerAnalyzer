@@ -4,9 +4,12 @@
 
 package com.example.layanalyzer.data
 
+import com.example.layanalyzer.capture.cellular.CellularItem
 import com.example.layanalyzer.capture.tls.TlsAssetErrorCode
 import com.example.layanalyzer.capture.tls.TlsAssetException
 import com.example.layanalyzer.model.CaptureArtifactManifest
+import com.example.layanalyzer.model.CaptureMode
+import com.example.layanalyzer.model.PacketVantage
 import com.example.layanalyzer.model.CaptureRetentionPolicy
 import com.example.layanalyzer.model.CaptureSegmentRef
 import com.example.layanalyzer.model.CaptureTlsAssets
@@ -81,6 +84,75 @@ class CaptureArtifactRepositoryTest {
         } catch (error: TlsAssetException) {
             assertEquals(code, error.code)
         }
+    }
+
+    private fun installBaselineManifest(id: String, version: Int): File {
+        val dir = File(capturesRoot, id).apply { check(mkdirs()) }
+        val resource = "/compat/capture-v$version-28afa188.json"
+        requireNotNull(javaClass.getResourceAsStream(resource)) { resource }.use {
+            File(dir, "capture.json").writeBytes(it.readBytes())
+        }
+        return dir
+    }
+
+    @Test
+    fun baselineV1KeepsPhysicalFrameSequenceAndVerifiesSegmentBytes() {
+        val id = "fixture-vpn"
+        val dir = installBaselineManifest(id, 1)
+        File(dir, "first.pcap").writeText("red")
+        val second = File(dir, "next.pcap").apply { writeText("blue") }
+        fun read() = repository().read(id) as CaptureArtifactState.Present
+
+        val state = read()
+        val m = state.manifest
+        assertEquals(1, m.schemaVersion)
+        assertEquals(CaptureMode.VpnCapture, m.captureMode)
+        assertEquals(PacketVantage.TunInterface, m.packetVantage)
+        assertEquals(null, m.cellular)
+        assertFalse(m.decryptionIsComplete)
+        assertEquals(listOf(
+            segment("first.pcap", 1, 2, 3, sha256("red".toByteArray())),
+            segment("next.pcap", 3, 1, 4, sha256("blue".toByteArray()))
+        ), m.segments)
+        assertTrue(state.isComplete)
+
+        second.writeText("BLUE") // Same length: only the digest can distinguish it.
+        val changed = read()
+        assertEquals(listOf(CaptureSegmentIssue.SEGMENT_HASH_MISMATCH), changed.issues)
+        assertFalse(changed.isComplete)
+        second.writeText("blu")
+        val shortened = read()
+        assertEquals(setOf(CaptureSegmentIssue.SEGMENT_LENGTH_MISMATCH, CaptureSegmentIssue.SEGMENT_HASH_MISMATCH),
+            shortened.issues.toSet())
+        assertFalse(shortened.isComplete)
+    }
+
+    @Test
+    fun baselineV2ProjectsSavedCellularItemsIntoHistory() {
+        val id = "fixture-cell"
+        val dir = installBaselineManifest(id, 2)
+        File(dir, "$id.pcap").writeText("green")
+        val repo = repository()
+        val state = repo.read(id) as CaptureArtifactState.Present
+        val m = state.manifest
+        assertTrue(state.isComplete)
+        assertEquals(2, m.schemaVersion)
+        assertEquals(CaptureMode.CellularSignaling, m.captureMode)
+        assertEquals(PacketVantage.ModemDiag, m.packetVantage)
+        val info = requireNotNull(m.cellular)
+        assertEquals("lte_ims", info.profile)
+        assertEquals(listOf(0xB0C0, 0x156E), info.subscribedCodes)
+        assertTrue(info.summaryExport)
+        assertEquals(1L, info.counters?.get("persistedSip"))
+
+        val row = repo.cellularHistory().single()
+        assertEquals(3, row.frameCount)
+        assertEquals(5L, row.sizeBytes)
+        val history = requireNotNull(row.cellular)
+        assertEquals(mapOf(CellularItem.LteBroadcast to 2L, CellularItem.ImsCallEvent to 1L), history.savedBySelectedItem)
+        assertEquals(m.segments, history.segments)
+        assertTrue(history.complete)
+        assertFalse(history.interrupted)
     }
 
     @Test

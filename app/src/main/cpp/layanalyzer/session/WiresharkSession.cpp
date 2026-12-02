@@ -7,6 +7,7 @@
 #include "layanalyzer/internal/Common.h"
 #include "layanalyzer/internal/EngineState.h"
 #include "layanalyzer/session/WiresharkSession.h"
+#include "layanalyzer/projection/ProtocolProjection.h"
 #include "layanalyzer/tls/TlsDecryptionConfig.h"
 
 namespace {
@@ -70,7 +71,7 @@ void clear_http_objects(WiresharkSession *session) {
 size_t summary_cache_cost(const CachedPacketSummary &summary) {
   return sizeof(CachedPacketSummary) + summary.source.size() +
          summary.destination.size() + summary.protocol.size() +
-         summary.info.size();
+         summary.info.size() + summary.interface_name.size();
 }
 
 void invalidate_summary_cache(WiresharkSession *session) {
@@ -582,13 +583,16 @@ static bool dissect_frame_internal(WiresharkSession *session, int frameIdx,
   out.fd->visited = session->dissected_frames[frameIdx] ? 1 : 0;
   tvbuff_t *tvb = new_owned_tvb_from_buffer(&out.buf, out.fd->cap_len,
                                             out.fd->pkt_len);
-  out.edt = epan_dissect_new(session->epan, createTree, treeVisible);
+  const bool upperPduSummary = setupColumns &&
+      out.rec.rec_header.packet_header.pkt_encap == WTAP_ENCAP_WIRESHARK_UPPER_PDU;
+  out.edt = epan_dissect_new(session->epan, createTree || upperPduSummary, treeVisible);
   if (!out.edt) {
     return false;
   }
   if (primeFilter) {
     epan_dissect_prime_with_dfilter(out.edt, primeFilter);
   }
+  if (setupColumns && out.edt->tree) prime_summary_protocol_fields(out.edt);
   if (setupColumns) {
     setup_summary_columns(&out.cinfo, session->epan,
                           session->name_resolution_enabled);

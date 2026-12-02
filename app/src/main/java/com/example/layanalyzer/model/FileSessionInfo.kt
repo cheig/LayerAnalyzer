@@ -10,16 +10,20 @@ data class FileSessionInfo(
     val fileType: String,
     val frameCount: Int,
     val localPath: String,
-    val encapsulation: String = "unknown"
+    val encapsulation: String = "unknown",
+    val cellularTimeline: Boolean = false
 )
 
 data class RecentCapture(
     val displayName: String,
+    /** Logical bytes of the capture; for cellularRaw, every file in its owned session directory. */
     val sizeBytes: Long,
     val localPath: String,
     val openedAtMillis: Long,
     val frameCount: Int = 0,
-    val hasSavedWorkspace: Boolean = false
+    val hasSavedWorkspace: Boolean = false,
+    val cellular: CellularHistoryInfo? = null,
+    val cellularRaw: CellularRawHistoryInfo? = null
 )
 
 data class OpenProgress(

@@ -18,7 +18,19 @@ class EvidencePackageWriter {
         additionalEntries: Map<String, String> = emptyMap()
     ) {
         output.parentFile?.mkdirs()
-        ZipOutputStream(output.outputStream().buffered()).use { zip ->
+        write(output.outputStream(), manifestJson, reportMarkdown, framesJson, captureFile, additionalEntries)
+    }
+
+    /** Same archive format for a user-selected document, without a shareable temporary copy. */
+    fun write(
+        output: java.io.OutputStream,
+        manifestJson: String,
+        reportMarkdown: String,
+        framesJson: String,
+        captureFile: File? = null,
+        additionalEntries: Map<String, String> = emptyMap()
+    ) {
+        ZipOutputStream(output.buffered()).use { zip ->
             zip.writeText("report.json", manifestJson)
             zip.writeText("report.md", reportMarkdown)
             zip.writeText("frames.json", framesJson)

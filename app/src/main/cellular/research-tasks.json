@@ -1,0 +1,754 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "taskId": "CELL-S01-R01",
+      "title": "GSM L3/LAPDm 层级、MM/CC/SMS/SS 分类及 DSDS 上下文",
+      "ownerTask": "CELL-S06",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "gsm.rr.signaling",
+        "gsm.rr.signaling.dsds"
+      ],
+      "questions": [
+        "0x512F 的载荷在不同信道上是否为完整 L3、L2 RACH 或 LAPDm，避免凭名称构造 L2 头。",
+        "按协议鉴别符验证 RR/MM/CC/SMS/补充业务和 USSD；不为同一来源复制订阅。",
+        "0x5B2F 首字节 radio 的语义及卡槽映射须由后端/样本证明。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diaggsmlogparser.py",
+          "symbol": "parse_gsm_rr / parse_gsm_dsds_rr"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R02",
+      "title": "GPRS MAC、SM/GMM 与 PSI/DSDS PSI 格式",
+      "ownerTask": "CELL-S06",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "gprs.mac.signaling",
+        "gprs.nas.ota",
+        "gprs.rr.psi1",
+        "gprs.rr.psi2",
+        "gprs.rr.psi3",
+        "gprs.rr.psi1.dsds",
+        "gprs.rr.psi2.dsds",
+        "gprs.rr.psi3.dsds"
+      ],
+      "questions": [
+        "校验 PACCH/RRBP 与长度单位、控制块 padding；0x5230 的声明长度必须与实际载荷比对。",
+        "6 个 PSI 来源只有固定 code，查明完整广播位流/容器/配置字段及 DSDS radio 包装。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diaggsmlogparser.py",
+          "symbol": "parse_gprs_mac / parse_gprs_ota"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R03",
+      "title": "UMTS RRC/SIB/NAS 与广播扩展格式",
+      "ownerTask": "CELL-S06",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "umts.rrc.signaling",
+        "umts.rrc.sib",
+        "umts.nas.ota",
+        "umts.nas.ota.dsds"
+      ],
+      "questions": [
+        "0x412F 按 channel 9/10/0xFE/0xFF 处理 SIB 和容器，不能统一按普通 RRC PER 解析。",
+        "0x412B 查正文布局；UMTS NAS 的方向枚举须另核实，上游 SCAT 只保存 direction 而未解释其值。",
+        "NAS 长度为 u32，DSDS 多一字节；测试 MM/CC/GMM/SM/SMS 及截断/错误方向。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagwcdmalogparser.py",
+          "symbol": "parse_wcdma_rrc"
+        },
+        {
+          "referenceId": "scat.diagumtslogparser.py",
+          "symbol": "parse_umts_ue_ota"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R04",
+      "title": "WCDMA RLC 多 PDU、位长度与密文日志",
+      "ownerTask": "CELL-S06",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "umts.rlc.am.signaling.dl",
+        "umts.rlc.am.signaling.ul",
+        "umts.rlc.am.control.ul",
+        "umts.rlc.am.control.dl",
+        "umts.rlc.cipher.dl",
+        "umts.rlc.cipher.ul"
+      ],
+      "questions": [
+        "AM signaling 的 pdu_size 按位取 ceil(size/8)，control 的 pdu_size 上游按字节切片，必须分别确认。",
+        "UL signaling 调用 DL 提取函数的方向错误不能带入实现；从 code 定方向。",
+        "0x4168 上游返回原始字节，0x4169 是 pass；补版本、承载、SN 和密文边界。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagwcdmalogparser.py",
+          "symbol": "parse_wcdma_rlc_dl_am_signaling_pdu"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R05",
+      "title": "UMTS 状态与服务小区字段",
+      "ownerTask": "CELL-S06",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "umts.nas.gmm.state",
+        "umts.nas.mm.state",
+        "umts.nas.mm.registration",
+        "umts.rrc.state",
+        "umts.rrc.serving_cell"
+      ],
+      "questions": [
+        "锁定无显式版本的状态/注册记录边界，保留未知枚举值。",
+        "服务小区的 RRC/RAT 和时间范围不由设备组前缀推导。"
+      ],
+      "references": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "UmtsNasGmmStateFmt / UmtsNasMmStateFmt / UmtsNasMmRegStateFmt / WcdmaCellIdFmt"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R06",
+      "title": "LTE MAC 子包长度、TB 完整性与 RACH",
+      "ownerTask": "CELL-S08",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "lte.mac.rach.trigger",
+        "lte.mac.rach.attempt",
+        "lte.mac.dl_transport_block",
+        "lte.mac.ul_transport_block"
+      ],
+      "questions": [
+        "SCAT 和 MobileInsight 对 subpacket size 是否包含 4 字节头有不同步进实现，须按样本核实。",
+        "逐 sample 同时保存 dl_tbs/grant 与 header_len，不能把 MAC 头当作完整 TB。",
+        "DL 主版本 49/50 与 UL 主版本 1 分开适配；封装缺少 duplex/RNTI/CRC/carrier 时报告 missing_context。",
+        "RACH 子包的 Msg3 日志字节和事件字段分别输出。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_mac_subpkt_v1 / parse_lte_mac_subpkt_v49"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_mac_dl_transportblock_subpkt"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R07",
+      "title": "LTE RLC 配置/PDU/统计版本及上下文",
+      "ownerTask": "CELL-S08",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "lte.rlc.config.dl",
+        "lte.rlc.config.ul",
+        "lte.rlc.am.all_pdu.dl",
+        "lte.rlc.am.all_pdu.ul",
+        "lte.rlc.stats.dl",
+        "lte.rlc.stats.ul"
+      ],
+      "questions": [
+        "按 DL/UL 各自 Fmt 和分派冻结主/子版本，核实配置代际、RB 模式与 SN。",
+        "逐 PDU 的 pdu_bytes/log_bytes 及头字段覆盖范围，不能从 All PDU 名称断定完整载荷。",
+        "统计周期和单位、数组最大数量、配置失效和缺上下文夹具。"
+      ],
+      "references": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcDlConfigLogPacketFmt / LteRlcUlConfigLogPacketFmt / LteRlcDlAmAllPduFmt / LteRlcUlAmAllPduFmt"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R08",
+      "title": "LTE PDCP 配置、PDU、安全表示及统计",
+      "ownerTask": "CELL-S08",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "lte.pdcp.config.dl",
+        "lte.pdcp.config.ul",
+        "lte.pdcp.data_pdu.dl",
+        "lte.pdcp.data_pdu.ul",
+        "lte.pdcp.control_pdu.dl",
+        "lte.pdcp.control_pdu.ul",
+        "lte.pdcp.cipher_data_pdu.dl",
+        "lte.pdcp.cipher_data_pdu.ul",
+        "lte.pdcp.stats.dl",
+        "lte.pdcp.stats.ul",
+        "lte.pdcp.srb_integrity_pdu.dl",
+        "lte.pdcp.srb_integrity_pdu.ul"
+      ],
+      "questions": [
+        "SCAT 的配置/data/control 部分分派无实现，逐 code 核对 MobileInsight 布局而非共享推定正文。",
+        "保留 pdu_size/log_size、SRB/DRB、SN 长度、MAC-I、ciphering/integrity 状态和配置作用范围。",
+        "安全字段只解释实际日志，不将日志密文当明文、不跨卡重组；统计单独输出。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_pdcp_subpkt_v1"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpUlDataPdu_Fmt / LtePdcpDlStats_Fmt / LtePdcpUlStats_Fmt"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R09",
+      "title": "LTE MIB/服务小区/CA 配置表示",
+      "ownerTask": "CELL-S07",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "lte.rrc.mib",
+        "lte.rrc.serving_cell",
+        "lte.rrc.ca_combinations"
+      ],
+      "questions": [
+        "0xB0C1 已查版本是解码字段，不能宣称为原始 MIB 位流；原始位流来自 RRC OTA。",
+        "服务小区锁定版本和 EARFCN 宽度；0xB0CD 上游只十六进制输出，查 CA 数组布局。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_mib / parse_lte_rrc_cell_info / parse_lte_cacombos"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R10",
+      "title": "LTE ML1 测量与 Msg1–4 正文",
+      "ownerTask": "CELL-S11",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "lte.phy.serving_measurement",
+        "lte.phy.neighbor_measurement",
+        "lte.phy.serving_measurement_response",
+        "lte.phy.serving_cell",
+        "lte.phy.rach.msg1",
+        "lte.phy.rach.msg2",
+        "lte.phy.rach.msg3",
+        "lte.phy.rach.msg4"
+      ],
+      "questions": [
+        "B17F/B180/B197 与 B193 v36 的已查证字段已登记；继续核实 B193 聚合 RSRQ、RSSI/SNR/CINR、v48/v50/v60 位域和采样周期。",
+        "0xB167–0xB16A 仅 code 已解析；查消息事件、参数或位流，来源方向与真实记录内容分别登记。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_ml1_scell_meas / parse_lte_ml1_scell_meas_response"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R11",
+      "title": "NR MIB/服务小区/RRC 配置与 CA",
+      "ownerTask": "CELL-S07",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "nr.rrc.mib",
+        "nr.rrc.serving_cell",
+        "nr.rrc.configuration",
+        "nr.rrc.ca_combinations"
+      ],
+      "questions": [
+        "MIB 日志是字段结果；SCAT 版本 0.3/2.0 的 SFN/SCS 位布局分别登记。",
+        "服务小区版本 0.4/3.0/3.2/3.3/3.4 的额外前缀不能混用；RRC configuration 为 pass、CA 为 hex dump。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_mib_info / parse_nr_rrc_scell_info / parse_nr_rrc_conf_info / parse_nr_cacombos"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R12",
+      "title": "NR 测量、多载波/beam 与调度统计",
+      "ownerTask": "CELL-S09",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "nr.phy.measurement_database",
+        "nr.mac.ul_tb_stats",
+        "nr.mac.ul_schedule",
+        "nr.mac.pdsch_stats"
+      ],
+      "questions": [
+        "每种记录的主/次版本独立，测量数据库的 layer/cell/beam 数量逐层限制。",
+        "UL TB/PDSCH/UL Schedule 输出统计或配置，不能从 TB 字节计数构造 PDU；核实周期、单位和位域。",
+        "S09 已接入 B97F/B881/B883/B888 的登记版本。剩余验证包括真实周期、未命名位域、其它调度信道和不同固件的量纲/布局。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_ml1_meas_db_update"
+        },
+        {
+          "referenceId": "mobileinsight.nr_mac_ul_tb_stats.h",
+          "symbol": "NrMacUlTbStats_Fmt"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R13",
+      "title": "NR RACH/RLC stats/PDCP control 格式",
+      "ownerTask": "CELL-S09",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "nr.mac.rach.trigger",
+        "nr.mac.rach.attempt",
+        "nr.rlc.dl_stats",
+        "nr.pdcp.ul_control_pdu"
+      ],
+      "questions": [
+        "0xB88A 只有 SCAT 常量；查 RACH Attempt 正文、版本和上下文。",
+        "0xB889 的 Msg3 size/数组、0xB84D 的 RB 统计及 0xB861 的 Size/Pad Size 和实际控制字节分别验证。",
+        "S09 已接入 B889 v2.1、B84D v4 和 B861 v1。B88A 只有 code；Msg3 完整边界、RB 未知字段、PDCP 完整线缆字节和安全状态仍待证实。"
+      ],
+      "references": [
+        {
+          "referenceId": "mobileinsight.nr_pdcp_ul_control_pdu.h",
+          "symbol": "Meta_v1 / ControlPDU_v1 / _decode_nr_pdcp_ul_control_pdu_payload"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R14",
+      "title": "EPS/5GS protected NAS 与容器的消息族",
+      "ownerTask": "CELL-S07",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "lte.nas.esm.protected.dl",
+        "lte.nas.esm.protected.ul",
+        "lte.nas.emm.protected.dl",
+        "lte.nas.emm.protected.ul",
+        "nr.nas.protected.dl",
+        "nr.nas.protected.ul",
+        "nr.nas.mm.plain_container",
+        "nr.nas.mm.state"
+      ],
+      "questions": [
+        "0xB0E0/1 的 ESM 常量附 EMM 注释；按 PDU discriminator 与实际安全头核实。",
+        "0xB808/9 常量含 5GSM、注释含 5GMM，稳定 ID 使用 nas.protected，解码前不赋予消息族。",
+        "0xB814 的容器子消息与方向不是单独可订阅项；核实长度与 container 边界。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_5gnr.LOG_5GNR_NAS_5GSM_SEC_OTA_INCOMING_MESSAGE"
+        },
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_nas / parse_nr_mm_state"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R15",
+      "title": "IMS 事件/注册/通话统计的长度及单位",
+      "ownerTask": "CELL-S11",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "ims.volte.session_setup",
+        "ims.volte.session_end",
+        "ims.registration",
+        "ims.voice_call_stats"
+      ],
+      "questions": [
+        "setup v2 与 registration v1 的长度和 Call-ID 已接入；继续核实方向、类型、结果枚举及 setup_delay 单位。",
+        "0x1831/0x17F2 在固定 SCAT 中只有名称/code，补 end/stats 正文、时间单位及 Call-ID 关联。"
+      ],
+      "references": [
+        {
+          "referenceId": "scat.diag1xlogparser.py",
+          "symbol": "parse_ims_session_setup / parse_ims_registration"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R16",
+      "title": "CDMA/EV-DO 位流、事件、Partial RLP 与 pilot set",
+      "ownerTask": "CELL-S10",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "cdma.paging.message",
+        "evdo.control.broadcast",
+        "evdo.connection.attempt",
+        "evdo.connection.release",
+        "evdo.rlp.partial_packet",
+        "evdo.phy.connected_search",
+        "evdo.phy.multicarrier_pilot_sets",
+        "evdo.phy.hdr_pilot_sets"
+      ],
+      "questions": [
+        "寻呼及控制信道已核对公开离线日志的记录字节边界；空口有效位数、padding、尾部扩展及兼容 Wireshark 入口仍待验证。",
+        "Partial RLP 每包有固定 6 字节窗口；原长度字段的掩码/注释不一致且单位未核实，保留原值。",
+        "HDR Pilot Sets 0x12B6 在固定 consts.h 标 TODO，没有已解析布局；保持仅原始记录。"
+      ],
+      "references": [
+        {
+          "referenceId": "mobileinsight.cdma_paging_channel_msg.h",
+          "symbol": "CdmaPagingChannelMsg_Fmt"
+        },
+        {
+          "referenceId": "mobileinsight.1xev_rx_partial_multirlp_packet.h",
+          "symbol": "_1xEVRxPartialMultiRLPPacket_Packet"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R17",
+      "title": "NR MAC 完整 DL/UL PDU 来源",
+      "ownerTask": "CELL-S09",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "查明确 code 与设备后端及真正 TB 字节；B881/B888 的统计不是 PDU 来源。",
+        "记录 DL/UL、主/子版本、RNTI、duplex、carrier、CRC、声明/捕获长度，保留未证明的来源。",
+        "S09 未从固定参考证实独立的 DL/UL 完整 MAC PDU；B883 调度、B881/B888 计数和 B889 固定窗口不能替代。"
+      ],
+      "references": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_MAC_UL_TB_Stats / NR_MAC_PDSCH_Stats"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R18",
+      "title": "NR RLC DL/UL 配置与 PDU 来源",
+      "ownerTask": "CELL-S09",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "分别查 code、版本、承载/模式/SN 配置及 PDU 字节；B84D 是 DL 统计。",
+        "S09 未证实 DL/UL 配置或完整 PDU code、承载/模式/SN 与 PDU 边界；B84D v4 仅统计。"
+      ],
+      "references": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_RLC_DL_Stats"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R19",
+      "title": "NR PDCP DL/UL 配置与数据 PDU 来源",
+      "ownerTask": "CELL-S09",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "分别查数据/控制/密文/配置来源与完整性，B861 的 UL control 不证明 DL 或 data PDU 支持。",
+        "S09 确认 B861 v1 为定长 UL control 元数据；没有证据支持任何 DL、配置或完整数据 PDU 来源。"
+      ],
+      "references": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "NR_PDCP_UL_Control_Pdu"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R20",
+      "title": "NR SDAP 来源",
+      "ownerTask": "CELL-S09",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "查 code/版本/设备出处，QFI、direction、header presence 和 PDU 边界；3GPP TS 37.324 只定义协议字节。",
+        "S09 未找到可登记的 SDAP DIAG code 和布局；标准中的 QFI 字段不构成日志来源证据。"
+      ],
+      "references": [],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R21",
+      "title": "CDMA Access/Sync/Forward Traffic/Reverse Traffic 消息布局与物理信道",
+      "ownerTask": "CELL-S10",
+      "kind": "layout",
+      "status": "open",
+      "subscriptionIds": [
+        "cdma.access.message",
+        "cdma.reverse.message",
+        "cdma.sync.message",
+        "cdma.forward.message"
+      ],
+      "questions": [
+        "四个 DIAG code 和信道方向已登记；查证正文布局、消息边界和有效位数。",
+        "Forward/Reverse Traffic 不直接等同于特定 FCH 或 Supplemental Channel；独立物理信道映射仍待样本。"
+      ],
+      "references": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "CDMA_Paging_Channel_Message"
+        },
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_ACCESS_CHANNEL_MSG"
+        },
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_REV_CHANNEL_TRAFFIC_MSG"
+        },
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_SYNC_CHANNEL_MSG"
+        },
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_FWD_CHANNEL_TRAFFIC_MSG"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R22",
+      "title": "LTE/NR HARQ 额外来源",
+      "ownerTask": "CELL-S11",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "查独立 HARQ code/布局及周期；B888 中的 HARQ Failure 是统计字段，不代表完整 HARQ trace。"
+      ],
+      "references": [],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R23",
+      "title": "LTE/NR PUSCH/PUCCH 功率来源",
+      "ownerTask": "CELL-S11",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "按目标指标核实日志 code、PUSCH/PUCCH、dBm 量纲、缩放、采样时间与设备来源。"
+      ],
+      "references": [],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R24",
+      "title": "LTE/NR 额外 DL/UL 调度来源",
+      "ownerTask": "CELL-S11",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "查 LTE DL/UL 与 NR DL 专用调度 code/字段；NR UL 的 B883 已独立登记，不替代其他方向。"
+      ],
+      "references": [],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R25",
+      "title": "独立 PHY 传输块来源",
+      "ownerTask": "CELL-S11",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "查可取得的完整 PHY TB 字节/code/版本/CRC 与采样边界，区别 MAC header 和 TB 统计。"
+      ],
+      "references": [],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R26",
+      "title": "IQ 数据来源",
+      "ownerTask": "CELL-S11",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "查设备/后端是否提供 IQ、格式、采样率、带宽与资源预算；未证明前不分配来源 ID/code。"
+      ],
+      "references": [],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R27",
+      "title": "CBS 及 SMS/LPP 专用来源",
+      "ownerTask": "CELL-S06",
+      "kind": "source",
+      "status": "open",
+      "subscriptionIds": [],
+      "questions": [
+        "CBS 查明确独立来源及广播封装；NAS/SIP 内 SMS/LPP 优先复用已有外层 PDU，发现独立日志再登记。"
+      ],
+      "references": [],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    },
+    {
+      "taskId": "CELL-S01-R28",
+      "title": "新增来源 DCI processor 与设备可见性",
+      "ownerTask": "CELL-S03",
+      "kind": "backend",
+      "status": "open",
+      "subscriptionIds": [
+        "gsm.rr.signaling",
+        "gsm.rr.signaling.dsds",
+        "gprs.mac.signaling",
+        "gprs.nas.ota",
+        "gprs.rr.psi1",
+        "gprs.rr.psi2",
+        "gprs.rr.psi3",
+        "gprs.rr.psi1.dsds",
+        "gprs.rr.psi2.dsds",
+        "gprs.rr.psi3.dsds",
+        "umts.rrc.signaling",
+        "umts.rrc.sib",
+        "umts.nas.ota",
+        "umts.nas.ota.dsds",
+        "umts.rlc.am.signaling.dl",
+        "umts.rlc.am.signaling.ul",
+        "umts.rlc.am.control.ul",
+        "umts.rlc.am.control.dl",
+        "umts.rlc.cipher.dl",
+        "umts.rlc.cipher.ul",
+        "umts.nas.gmm.state",
+        "umts.nas.mm.state",
+        "umts.nas.mm.registration",
+        "umts.rrc.state",
+        "umts.rrc.serving_cell",
+        "lte.mac.rach.trigger",
+        "lte.mac.rach.attempt",
+        "lte.mac.dl_transport_block",
+        "lte.mac.ul_transport_block",
+        "lte.rlc.config.dl",
+        "lte.rlc.config.ul",
+        "lte.rlc.am.all_pdu.dl",
+        "lte.rlc.am.all_pdu.ul",
+        "lte.rlc.stats.dl",
+        "lte.rlc.stats.ul",
+        "lte.pdcp.config.dl",
+        "lte.pdcp.config.ul",
+        "lte.pdcp.data_pdu.dl",
+        "lte.pdcp.data_pdu.ul",
+        "lte.pdcp.control_pdu.dl",
+        "lte.pdcp.control_pdu.ul",
+        "lte.pdcp.cipher_data_pdu.dl",
+        "lte.pdcp.cipher_data_pdu.ul",
+        "lte.pdcp.stats.dl",
+        "lte.pdcp.stats.ul",
+        "lte.pdcp.srb_integrity_pdu.dl",
+        "lte.pdcp.srb_integrity_pdu.ul",
+        "lte.rrc.mib",
+        "lte.rrc.serving_cell",
+        "lte.rrc.ca_combinations",
+        "lte.phy.serving_measurement",
+        "lte.phy.neighbor_measurement",
+        "lte.phy.serving_measurement_response",
+        "lte.phy.serving_cell",
+        "lte.phy.rach.msg1",
+        "lte.phy.rach.msg2",
+        "lte.phy.rach.msg3",
+        "lte.phy.rach.msg4",
+        "nr.rrc.mib",
+        "nr.rrc.serving_cell",
+        "nr.rrc.configuration",
+        "nr.rrc.ca_combinations",
+        "nr.phy.measurement_database",
+        "nr.mac.ul_tb_stats",
+        "nr.mac.ul_schedule",
+        "nr.mac.pdsch_stats",
+        "nr.mac.rach.trigger",
+        "nr.mac.rach.attempt",
+        "nr.rlc.dl_stats",
+        "nr.pdcp.ul_control_pdu",
+        "lte.nas.esm.protected.dl",
+        "lte.nas.esm.protected.ul",
+        "lte.nas.emm.protected.dl",
+        "lte.nas.emm.protected.ul",
+        "nr.nas.protected.dl",
+        "nr.nas.protected.ul",
+        "nr.nas.mm.plain_container",
+        "nr.nas.mm.state",
+        "ims.volte.session_setup",
+        "ims.volte.session_end",
+        "ims.registration",
+        "ims.voice_call_stats",
+        "cdma.paging.message",
+        "evdo.control.broadcast",
+        "evdo.connection.attempt",
+        "evdo.connection.release",
+        "evdo.rlp.partial_packet",
+        "evdo.phy.connected_search",
+        "evdo.phy.multicarrier_pilot_sets",
+        "evdo.phy.hdr_pilot_sets",
+        "cdma.access.message",
+        "cdma.reverse.message",
+        "cdma.sync.message",
+        "cdma.forward.message"
+      ],
+      "questions": [
+        "当前 vendor.c 使用 modem mask=0x0002、proc=0；equipment group 与 DCI processor 是独立字段。",
+        "逐来源保留 support list、订阅返回与实收；未实收/缺制式不能转成格式不支持。"
+      ],
+      "references": [
+        {
+          "referenceId": "layeranalyzer.vendor.c",
+          "symbol": "backend_open / backend_full_config"
+        }
+      ],
+      "acceptance": "登记固定 code/版本/字段及长度依据，补独立预期夹具；缺设备时明确保留未观测状态。"
+    }
+  ]
+}

@@ -125,7 +125,7 @@ bool ensure_packet_summary_refs(JNIEnv *env) {
   jmethodID ctor = env->GetMethodID(
       local, "<init>",
       "(IDLjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/"
-      "String;)V");
+      "String;ILjava/lang/String;)V");
   if (!ctor) {
     env->DeleteLocalRef(local);
     LOGE("Failed to get PacketSummary constructor");
@@ -187,47 +187,38 @@ static void vreport_warning_cb(const char *msg_format, va_list ap) {
   __android_log_vprint(5, TAG, msg_format, ap);
 }
 
-static void report_open_failure_cb(const char *filename, int err,
-                                   gboolean for_writing) {
-  LOGE("Wireshark Open Failure: %s (error %d, writing %d)", filename, err,
-       (int)for_writing);
+// Typed reports omit filenames and err_info: both can contain user data.
+static void report_open_failure_cb(const char *, int err, gboolean for_writing) {
+  LOGE("Wireshark Open Failure (error %d, writing %d)", err, (int)for_writing);
 }
 
-static void report_read_failure_cb(const char *filename, int err) {
-  LOGE("Wireshark Read Failure: %s (error %d)", filename, err);
+static void report_read_failure_cb(const char *, int err) {
+  LOGE("Wireshark Read Failure (error %d)", err);
 }
 
-static void report_write_failure_cb(const char *filename, int err) {
-  LOGE("Wireshark Write Failure: %s (error %d)", filename, err);
+static void report_write_failure_cb(const char *, int err) {
+  LOGE("Wireshark Write Failure (error %d)", err);
 }
 
-static void report_cfile_open_failure_cb(const char *filename, int err,
-                                         gchar *err_info) {
-  LOGE("Wireshark Capture Open Failure: %s (error %d, info: %s)", filename, err,
-       err_info ? err_info : "none");
+static void report_cfile_open_failure_cb(const char *, int err, gchar *) {
+  LOGE("Wireshark Capture Open Failure (error %d)", err);
 }
 
-static void report_cfile_dump_open_failure_cb(const char *filename, int err,
-                                              gchar *err_info,
-                                              int file_type_subtype) {
-  LOGE("Wireshark Capture Dump Open Failure: %s (error %d)", filename, err);
+static void report_cfile_dump_open_failure_cb(const char *, int err, gchar *, int) {
+  LOGE("Wireshark Capture Dump Open Failure (error %d)", err);
 }
 
-static void report_cfile_read_failure_cb(const char *filename, int err,
-                                         gchar *err_info) {
-  LOGE("Wireshark Capture Read Failure: %s (error %d)", filename, err);
+static void report_cfile_read_failure_cb(const char *, int err, gchar *) {
+  LOGE("Wireshark Capture Read Failure (error %d)", err);
 }
 
-static void report_cfile_write_failure_cb(const char *in_filename,
-                                          const char *out_filename, int err,
-                                          gchar *err_info, uint32_t framenum,
-                                          int file_type_subtype) {
-  LOGE("Wireshark Capture Write Failure");
+static void report_cfile_write_failure_cb(const char *, const char *, int err,
+                                          gchar *, uint32_t, int) {
+  LOGE("Wireshark Capture Write Failure (error %d)", err);
 }
 
-static void report_cfile_close_failure_cb(const char *filename, int err,
-                                          gchar *err_info) {
-  LOGE("Wireshark Capture Close Failure: %s", filename);
+static void report_cfile_close_failure_cb(const char *, int err, gchar *) {
+  LOGE("Wireshark Capture Close Failure (error %d)", err);
 }
 
 static const report_message_routines layanalyzer_report_routines = {

@@ -98,6 +98,7 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
   // 运行（与 UI 中"先过滤再操作"的路径一致）。
   {
     std::unique_lock<std::shared_mutex> state_lock(session->state_mutex);
+    ++session->visible_revision;
     session->active_filter = filter_text;
     session->filter_error.clear();
     session->filtered_frames = filter_matches;
@@ -306,7 +307,7 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
       std::string mac_source = address_text(&pinfo->dl_src, false);
       std::string mac_destination = address_text(&pinfo->dl_dst, false);
       std::string protocol = resolve_protocol_label(
-          pinfo, safe_col_text(&frame.cinfo, COL_PROTOCOL));
+          pinfo, safe_col_text(&frame.cinfo, COL_PROTOCOL), frame.edt->tree);
       if (is_unusable_protocol_label(protocol)) protocol = "Unknown";
       // P2-1: same GBK hazard as the packet list column -- this text ends up in
     // the analysis snapshot / exported report, so decode it for display.
@@ -824,8 +825,7 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
   result["totalFrames"] = total_frames;
   result["visibleFramesTotal"] =
       static_cast<int>(snapshot_visible_frames(session).size());
-  LOGI("[PERF-export] exported %d files to %s",
-       static_cast<int>(result["files"].size()), output_dir.c_str());
+  LOGI("[PERF-export] exported %d files", static_cast<int>(result["files"].size()));
   return new_java_string(env, dump_json(result));
 }
 #endif  // !NDEBUG

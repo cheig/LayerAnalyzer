@@ -87,6 +87,21 @@ class ProtocolAgentViewModelTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
+    fun fullCellularSourceBlocksAnalysisBeforePreparingOrSending() = runBlocking {
+        harness().use { h ->
+            val path = java.io.File(temporaryFolder.root,
+                "cellular-sessions/cell-full-00000000-0000-0000-0000-000000000001/readable-decoded-0001.pcap")
+            h.source.switchSession(2, path)
+            h.coordinator.onSessionOpened(h.source.currentFile()!!)
+            val vm = viewModel(h, MockModelScriptLibrary.CAPTURE_OVERVIEW_SUCCESS)
+            vm.submitQuestion("Analyze this signaling")
+            assertEquals(AgentErrorCode.PRIVACY_BLOCKED, vm.uiState.value.transientError?.code)
+            assertTrue(vm.uiState.value.toolActivities.isEmpty())
+            assertNull(vm.uiState.value.runId)
+        }
+    }
+
+    @Test
     fun aSuccessfulRunEndsCompletedWithAReportAndToolActivities() = runBlocking {
         harness().use { harness ->
             val viewModel = viewModel(harness, MockModelScriptLibrary.CAPTURE_OVERVIEW_SUCCESS)

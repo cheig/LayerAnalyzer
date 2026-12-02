@@ -281,11 +281,26 @@ object NativeEngine {
     /** Builds all statistics in one native traversal. */
     external fun buildStatistics(sessionPtr: Long, bucketSeconds: Double): String
 
+    // V2 accepts only the current visible set (1), never an arbitrary filter query.
+    internal const val READ_VISIBLE = 1
+    external fun registerExpert(sessionPtr: Long, scope: Int, expectedFilter: String): Long
+    external fun getExpertInfoSummaryV2(sessionPtr: Long, id: Long, scope: Int): String
+    external fun cancelExpertOperation(sessionPtr: Long, id: Long)
+    external fun expertStatus(sessionPtr: Long, id: Long): Int
+    external fun finishExpertOperation(sessionPtr: Long, id: Long)
+
+    external fun registerStatistics(sessionPtr: Long, scope: Int, expectedFilter: String): Long
+    external fun buildStatisticsV2(sessionPtr: Long, id: Long, scope: Int, bucketSeconds: Double): String
+    external fun cancelStatisticsOperation(sessionPtr: Long, id: Long)
+    external fun statisticsStatus(sessionPtr: Long, id: Long): Int
+    external fun finishStatisticsOperation(sessionPtr: Long, id: Long)
+
     /** Builds SIP call-chain and RTP packet metrics for the visible scope. */
     external fun buildCommunicationAnalysis(sessionPtr: Long): String
 
     /** Exports visible frames and their reassembly dependencies in capture order. */
     external fun exportVisibleCapture(sessionPtr: Long, outputPath: String): String
+    external fun timelineExportIndices(sessionPtr: Long, maxFrames: Int): IntArray?
 
     external fun followStream(sessionPtr: Long, packetIndex: Int, protocol: String): String
 

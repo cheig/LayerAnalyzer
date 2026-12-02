@@ -73,6 +73,26 @@ gradle.projectsEvaluated {
                               .digest(file.bytes).encodeHex().toString()]
                      }]
                 }
+            // Record pre-strip inputs alongside this APK, not from a later checkout.
+            def abis = app.android.buildTypes.release.ndk.abiFilters.sort()
+            def pins = new JsonSlurper().parse(app.rootProject.file('native_build/native-deps.json'))
+            def nativeInputs = pins.files.keySet().findAll { abis.contains(it.split('/')[0]) }.sort().collectEntries { library ->
+                def sha = MessageDigest.getInstance('SHA-256')
+                app.file("src/main/cpp/libs/${library}").withInputStream { input ->
+                    byte[] buffer = new byte[1024 * 1024]
+                    int count
+                    while ((count = input.read(buffer)) != -1) sha.update(buffer, 0, count)
+                }
+                [(library): sha.digest().encodeHex().toString()]
+            }
+            // Read the configured values, without exporting properties or environment variables.
+            def fields = app.android.defaultConfig.buildConfigFields + app.android.buildTypes.release.buildConfigFields
+            def featureFlags = ['STATISTICS_V2', 'CELLULAR_CAPTURE_ENABLED', 'CELLULAR_IMS_ENABLED',
+                                'CELLULAR_VENDOR_ACCEPTANCE', 'CELLULAR_EPS_ACCEPTANCE'].collectEntries { key ->
+                def value = fields[key].value
+                if (!(value in ['true', 'false'])) throw new GradleException("Invalid Release flag: ${key}")
+                [(key): value == 'true']
+            }
             def output = app.rootProject.layout.buildDirectory
                 .file("license-audit/${name}.json").get().asFile
             output.parentFile.mkdirs()
@@ -82,9 +102,9 @@ gradle.projectsEvaluated {
                         versionName: app.android.defaultConfig.versionName,
                         versionCode: app.android.defaultConfig.versionCode,
                         ndkVersion: app.android.ndkVersion,
-                        abis: app.android.buildTypes.release.ndk.abiFilters.sort(),
-                        g729: (app.findProperty('layanalyzerEnableG729') ?: 'true').toBoolean(),
-                        ilbc: (app.findProperty('layanalyzerEnableIlbc') ?: 'false').toBoolean(),
+                        abis: abis, featureFlags: featureFlags, nativeInputs: nativeInputs,
+                        g729: strictFlag('layanalyzerEnableG729', 'true'),
+                        ilbc: strictFlag('layanalyzerEnableIlbc', 'false'),
                         tlsEnabled: tlsEnabled, tlsProbe: tlsProbe, tlsBridge: bridge,
                         apkSha256: hash(apk.bytes)]
             ])) + '\n', 'UTF-8')

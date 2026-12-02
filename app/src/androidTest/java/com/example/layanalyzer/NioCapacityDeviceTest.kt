@@ -52,7 +52,7 @@ import org.junit.runner.RunWith
  *
  * This drives the real production `DirectSocks5Server` NIO facade over loopback, but it is NOT the
  * full-VPN device matrix: no TUN/HEV path, no TLS gateway, no 5-minute-per-tier sweep up to 1024,
- * no 30-minute mixed soak. Those stay NOT_RUN in candidate device validation remains NOT_RUN
+ * no 30-minute mixed soak. Those stay NOT_RUN in docs/socks_nio_p5_evidence_2026-10-22.md.
  *
  * Opt-in: the 64-session hold costs `nio505HoldSeconds` (default 300s) and the restart test costs
  * `nio505Cycles` (default 20). Both are instrumentation arguments, so a plain

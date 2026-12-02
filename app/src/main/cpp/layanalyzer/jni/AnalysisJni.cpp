@@ -10,6 +10,7 @@
 #include "layanalyzer/projection/ProtocolProjection.h"
 #include "layanalyzer/projection/TextEncoding.h"
 #include "layanalyzer/analysis/StatisticsLegacy.h"
+#include "layanalyzer/jni/ScanTiming.h"
 
 static bool statistics_peer_before(const StatisticsPeer &left,
                                    const StatisticsPeer &right) {
@@ -66,15 +67,149 @@ void append_statistics_summary(json &array, int frame_number,
                    {"summary", summary.empty() ? protocol : summary}});
 }
 
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_example_layanalyzer_NativeEngine_getExpertInfoSummary(JNIEnv *env,
-                                                               jobject /* this */,
-                                                               jlong sessionPtr) {
+namespace {
+// A ticket pins no engine resources. Only synchronous JNI reads take SessionLease.
+// Keep cancel/retire independent of the lease/configuration barrier.
+constexpr jint kVisible = 1, kStale = -1, kUnsupported = -2,
+               kInvalidTicket = -3, kCancelled = -4, kReadFailed = -5;
+enum class Operation { Statistics, Expert };
+
+#if LA_SCAN_TIMING
+struct ScanReport : layanalyzer::diagnostics::ScanTiming<> {
+  explicit ScanReport(Operation op) : op(op) {}
+  Operation op;
+  jint result = kReadFailed;
+
+  ~ScanReport() {
+    using std::chrono::duration_cast;
+    using std::chrono::microseconds;
+    const char *outcome = "failed";
+    if (result == 0) outcome = attempted == completed ? "ok" : "partial";
+    else if (result == kCancelled) outcome = "cancelled";
+    else if (result == kStale) outcome = "stale";
+    __android_log_print(ANDROID_LOG_INFO, "LA-ScanNative",
+        "op=%s status=%s locks=%u attempted=%u completed=%u dissect_wait_us=%lld dissect_call_us=%lld",
+        op == Operation::Statistics ? "Statistics" : "Expert", outcome, locks, attempted, completed,
+        static_cast<long long>(duration_cast<microseconds>(wait).count()),
+        static_cast<long long>(duration_cast<microseconds>(call).count()));
+  }
+};
+#endif
+
+struct ReadTicket {
+  Operation operation;
+  jlong handle;
+  uint64_t cancel_epoch, visibility, dissection;
+  std::atomic<bool> cancelled{false}, started{false}, scanned_frame{false};
+};
+std::mutex ticket_mutex;
+std::map<jlong, std::shared_ptr<ReadTicket>> tickets;
+jlong next_ticket = 1;
+std::shared_ptr<ReadTicket> lookup(Operation operation, jlong handle, jlong id) {
+  std::lock_guard<std::mutex> lock(ticket_mutex);
+  auto it = tickets.find(id);
+  return it != tickets.end() && it->second->handle == handle &&
+         it->second->operation == operation ? it->second : nullptr;
+}
+jint status(WiresharkSession *session, const ReadTicket &ticket) {
+  if (!session || session->closed.load()) return kStale;
+  if (ticket.cancelled.load() || long_operation_cancelled(ticket.cancel_epoch)) return kCancelled;
+  return session->visible_revision.load() == ticket.visibility &&
+         session->dissection_generation.load() == ticket.dissection ? 0 : kStale;
+}
+jstring failure(JNIEnv *env, jint code) {
+  return new_java_string(env, dump_json({{"statisticsStatus", code}}));
+}
+jlong register_read(JNIEnv *env, Operation operation, jlong handle, jint scope, jstring filter) {
+  if (scope != kVisible || !filter) return kUnsupported;
+  const auto epoch = current_cancel_generation();
+  auto session = acquire_session(handle, true);
+  if (!session || session->closed.load()) return kStale;
+  std::shared_lock<std::shared_mutex> state(session->state_mutex, std::try_to_lock);
+  if (!state.owns_lock()) return kStale;
+  const char *text = env->GetStringUTFChars(filter, nullptr);
+  if (!text) return kReadFailed;
+  bool matches = session->active_filter == text;
+  env->ReleaseStringUTFChars(filter, text);
+  if (!matches) return kStale;
+  auto ticket = std::make_shared<ReadTicket>();
+  ticket->operation = operation;
+  ticket->handle = handle;
+  ticket->cancel_epoch = epoch;
+  ticket->visibility = session->visible_revision.load();
+  ticket->dissection = session->dissection_generation.load();
+  std::lock_guard<std::mutex> lock(ticket_mutex);
+  const auto id = next_ticket++;
+  tickets.emplace(id, std::move(ticket));
+  return id;
+}
+void cancel_read(Operation operation, jlong h, jlong id) {
+  if (auto ticket = lookup(operation, h, id)) ticket->cancelled.store(true);
+}
+void finish_read(Operation operation, jlong h, jlong id) {
+  std::lock_guard<std::mutex> lock(ticket_mutex);
+  auto it = tickets.find(id);
+  if (it != tickets.end() && it->second->handle == h && it->second->operation == operation) tickets.erase(it);
+}
+jint read_status(Operation operation, jlong h, jlong id) {
+  auto ticket = lookup(operation, h, id);
+  if (!ticket) return kInvalidTicket;
+  if (auto code = status(acquire_session(h), *ticket)) return code;
+  return ticket->scanned_frame.load() ? 1 : 0;
+}
+
+}  // namespace
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_example_layanalyzer_NativeEngine_registerStatistics(JNIEnv *env, jobject, jlong h, jint scope, jstring filter) {
+  return register_read(env, Operation::Statistics, h, scope, filter);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_cancelStatisticsOperation(JNIEnv *, jobject, jlong h, jlong id) {
+  cancel_read(Operation::Statistics, h, id);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_finishStatisticsOperation(JNIEnv *, jobject, jlong h, jlong id) {
+  finish_read(Operation::Statistics, h, id);
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_example_layanalyzer_NativeEngine_statisticsStatus(JNIEnv *, jobject, jlong h, jlong id) {
+  return read_status(Operation::Statistics, h, id);
+}
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_example_layanalyzer_NativeEngine_registerExpert(JNIEnv *env, jobject, jlong h, jint scope, jstring filter) {
+  return register_read(env, Operation::Expert, h, scope, filter);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_cancelExpertOperation(JNIEnv *, jobject, jlong h, jlong id) {
+  cancel_read(Operation::Expert, h, id);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_finishExpertOperation(JNIEnv *, jobject, jlong h, jlong id) {
+  finish_read(Operation::Expert, h, id);
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_example_layanalyzer_NativeEngine_expertStatus(JNIEnv *, jobject, jlong h, jlong id) {
+  return read_status(Operation::Expert, h, id);
+}
+
+static jstring expert_failure(JNIEnv *env, jint code) {
+  return new_java_string(env, dump_json({{"expertStatus", code}}));
+}
+
+static jstring expert_summary(JNIEnv *env, SessionLease session, ReadTicket *ticket) {
   PERF_SCAN_START();
-  auto session = acquire_session(sessionPtr);
+  SCAN_DIAG(ScanReport scan(Operation::Expert));
+  if (ticket) {
+    if (auto code = status(session, *ticket)) {
+      SCAN_DIAG(scan.result = code);
+      return expert_failure(env, code);
+    }
+  }
   json root;
   root["items"] = json::array();
   if (!session || !session->wth || !session->epan) {
+    if (ticket) return expert_failure(env, kReadFailed);
     root["warnings"] = 0;
     root["errors"] = 0;
     return new_java_string(env, dump_json(root));
@@ -86,16 +221,26 @@ Java_com_example_layanalyzer_NativeEngine_getExpertInfoSummary(JNIEnv *env,
   int total_items = 0;
   std::vector<int> visible_frames = snapshot_visible_frames(session);
   for (int frameIdx : visible_frames) {
-    if (long_operation_cancelled(cancel_generation)) {
+    if (ticket) {
+      if (auto code = status(session, *ticket)) {
+        SCAN_DIAG(scan.result = code);
+        return expert_failure(env, code);
+      }
+    } else if (long_operation_cancelled(cancel_generation)) {
       root["cancelled"] = true;
       break;
     }
     json items = json::array();
     std::string highest = "none";
     {
+      SCAN_DIAG(const auto wait_start = scan.now());
       std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
+      SCAN_DIAG(scan.acquired(wait_start, dissect_lock.owns_lock()));
       DissectedFrame frame;
-      if (!dissect_frame(session, frameIdx, TRUE, FALSE, nullptr, frame)) continue;
+      if (!SCAN_DISSECT(dissect_frame(session, frameIdx, TRUE, FALSE, nullptr, frame))) {
+        if (ticket) return expert_failure(env, kReadFailed);
+        continue;
+      }
       if (collect_expert_nodes(frame.edt->tree, items, highest)) {
         if (highest == "error") errors++; else if (highest == "warn") warnings++;
         for (auto &item : items) {
@@ -105,6 +250,7 @@ Java_com_example_layanalyzer_NativeEngine_getExpertInfoSummary(JNIEnv *env,
         }
       }
     }
+    if (ticket && !ticket->scanned_frame.load()) ticket->scanned_frame.store(true);
     yield_to_interactive_reads(session);
   }
   root["warnings"] = warnings;
@@ -115,16 +261,40 @@ Java_com_example_layanalyzer_NativeEngine_getExpertInfoSummary(JNIEnv *env,
                 static_cast<int>(visible_frames.size()), __perf_ms, total_items,
                 warnings, errors,
                 root.contains("cancelled") ? " cancelled=1" : "");
+  if (ticket) {
+    if (auto code = status(session, *ticket)) {
+      SCAN_DIAG(scan.result = code);
+      return expert_failure(env, code);
+    }
+  }
+  SCAN_DIAG(scan.result = root.contains("cancelled") ? kCancelled : 0);
   return new_java_string(env, dump_json(root));
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_example_layanalyzer_NativeEngine_buildStatistics(JNIEnv *env,
-                                                           jobject /* this */,
-                                                           jlong sessionPtr,
-                                                           jdouble bucketSeconds) {
+Java_com_example_layanalyzer_NativeEngine_getExpertInfoSummary(JNIEnv *env, jobject, jlong h) {
+  return expert_summary(env, acquire_session(h), nullptr);
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_getExpertInfoSummaryV2(JNIEnv *env, jobject, jlong h, jlong id, jint scope) {
+  if (scope != kVisible) return expert_failure(env, kUnsupported);
+  auto session = acquire_session(h);
+  if (!session) return expert_failure(env, kStale);
+  auto ticket = lookup(Operation::Expert, h, id);
+  if (!ticket || ticket->started.exchange(true)) return expert_failure(env, kInvalidTicket);
+  return expert_summary(env, std::move(session), ticket.get());
+}
+
+static jstring build_statistics(JNIEnv *env, SessionLease session, jdouble bucketSeconds,
+                                ReadTicket *ticket) {
   PERF_SCAN_START();
-  auto session = acquire_session(sessionPtr);
+  SCAN_DIAG(ScanReport scan(Operation::Statistics));
+  if (ticket) {
+    if (auto code = status(session, *ticket)) {
+      SCAN_DIAG(scan.result = code);
+      return failure(env, code);
+    }
+  }
   json root = {{"packetCount", 0},
                {"byteCount", 0},
                {"protocolHierarchy", json::array()},
@@ -242,7 +412,13 @@ Java_com_example_layanalyzer_NativeEngine_buildStatistics(JNIEnv *env,
 
   std::vector<int> visible_frames = snapshot_visible_frames(session);
   for (int frame_idx : visible_frames) {
-    if (long_operation_cancelled(cancel_generation)) {
+    if (ticket) {
+      if (auto code = status(session, *ticket)) {
+        SCAN_DIAG(scan.result = code);
+        return failure(env, code);
+      }
+    } else if (long_operation_cancelled(cancel_generation)) {
+      SCAN_DIAG(scan.result = kCancelled);
       root["cancelled"] = true;
       root["error"] = "Operation cancelled.";
       PERF_SCAN_LOG("buildStatistics frames=%d ms=%lld cancelled=1",
@@ -250,9 +426,14 @@ Java_com_example_layanalyzer_NativeEngine_buildStatistics(JNIEnv *env,
       return new_java_string(env, dump_json(root));
     }
     {
+      SCAN_DIAG(const auto wait_start = scan.now());
       std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
+      SCAN_DIAG(scan.acquired(wait_start, dissect_lock.owns_lock()));
       DissectedFrame frame;
-      if (!dissect_frame(session, frame_idx, TRUE, TRUE, nullptr, frame)) continue;
+      if (!SCAN_DISSECT(dissect_frame(session, frame_idx, TRUE, TRUE, nullptr, frame))) {
+        if (ticket) return failure(env, kReadFailed);
+        continue;
+      }
     FieldIndex field_index(frame.edt->tree);
 
     packet_info *pinfo = &frame.edt->pi;
@@ -269,7 +450,7 @@ Java_com_example_layanalyzer_NativeEngine_buildStatistics(JNIEnv *env,
     std::string mac_source = address_text(&pinfo->dl_src, false);
     std::string mac_destination = address_text(&pinfo->dl_dst, false);
     std::string protocol = resolve_protocol_label(
-        pinfo, safe_col_text(&frame.cinfo, COL_PROTOCOL));
+        pinfo, safe_col_text(&frame.cinfo, COL_PROTOCOL), frame.edt->tree);
     if (is_unusable_protocol_label(protocol)) protocol = "Unknown";
     // P2-1: same GBK hazard as the packet list column -- this text ends up in
     // the analysis snapshot / exported report, so decode it for display.
@@ -335,7 +516,7 @@ Java_com_example_layanalyzer_NativeEngine_buildStatistics(JNIEnv *env,
       increment_map(http_hosts, http_host_value);
     }
 
-    packet_count++;
+    if (++packet_count == 1 && ticket) ticket->scanned_frame.store(true);
     byte_count += length;
     captured_byte_count += captured_length;
     if (captured_length < length) truncated_packet_count++;
@@ -570,5 +751,27 @@ Java_com_example_layanalyzer_NativeEngine_buildStatistics(JNIEnv *env,
                 static_cast<int>(visible_frames.size()), __perf_ms, packet_count,
                 static_cast<int>(conversations.size()),
                 static_cast<int>(endpoints.size()));
+  if (ticket) {
+    if (auto code = status(session, *ticket)) {
+      SCAN_DIAG(scan.result = code);
+      return failure(env, code);
+    }
+  }
+  SCAN_DIAG(scan.result = 0);
   return new_java_string(env, dump_json(root));
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_buildStatistics(JNIEnv *env, jobject, jlong h, jdouble bucket) {
+  return build_statistics(env, acquire_session(h), bucket, nullptr);
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_buildStatisticsV2(JNIEnv *env, jobject, jlong h, jlong id,
+                                                           jint scope, jdouble bucket) {
+  if (scope != kVisible) return failure(env, kUnsupported);
+  auto session = acquire_session(h);
+  if (!session) return failure(env, kStale);
+  auto ticket = lookup(Operation::Statistics, h, id);
+  if (!ticket || ticket->started.exchange(true)) return failure(env, kInvalidTicket);
+  return build_statistics(env, std::move(session), bucket, ticket.get());
 }

@@ -1,0 +1,2119 @@
+{
+  "schemaVersion": 1,
+  "layouts": [
+    {
+      "layoutId": "lte_mac_dl_tb_v1_reference",
+      "subscriptionIds": [
+        "lte.mac.dl_transport_block"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x07",
+          "versions": [
+            2,
+            4
+          ],
+          "sampleFormats": "<HBBHHBHB / <BBHBBHHBHB"
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "sample_count",
+          "offset": "subpacket_body + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "sfn_subframe",
+          "offset": "sample + 0 (v2) / 2 (v4)",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "declared_tb_length",
+          "offset": "sample + 6 (v2) / 8 (v4)",
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "logged_header_length",
+          "offset": "sample + 11 (v2) / 13 (v4)",
+          "encoding": "u8",
+          "unit": "bytes"
+        },
+        {
+          "name": "mac_bytes",
+          "offset": "sample + 12 (v2) / 14 (v4)",
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "Sample array starts after one-byte count; advance by fixed sample header + logged_header_length.",
+        "DL TBS and UL grant are byte lengths; only an exact nonempty byte match is complete. No duplex, numeric RNTI or CRC assumed."
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        },
+        {
+          "countField": "sample_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 12
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_mac_subpkt_v1_dl_transport_block"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteMacDLTransportBlock_SubpktHeaderFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_mac_ul_tb_v1_reference",
+      "subscriptionIds": [
+        "lte.mac.ul_transport_block"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x08",
+          "versions": [
+            1,
+            2,
+            3,
+            5,
+            8
+          ],
+          "sampleFormats": "<BBHHBHBBB / <BBBBHHBHBBB"
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "sample_count",
+          "offset": "subpacket_body + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "sfn_subframe",
+          "offset": "sample + 2 (v1) / 4 (v2/3/5/8)",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "declared_grant",
+          "offset": "sample + 4 (v1) / 6 (v2/3/5/8)",
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "logged_header_length",
+          "offset": "sample + 11 (v1) / 13 (v2/3/5/8)",
+          "encoding": "u8",
+          "unit": "bytes"
+        },
+        {
+          "name": "mac_bytes",
+          "offset": "sample + 12 (v1) / 14 (v2/3/5/8)",
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "Sample array starts after one-byte count; advance by fixed sample header + logged_header_length.",
+        "DL TBS and UL grant are byte lengths; only an exact nonempty byte match is complete. No duplex, numeric RNTI or CRC assumed."
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        },
+        {
+          "countField": "sample_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 12
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_mac_subpkt_v1_ul_transport_block"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteMacULTransportBlock_SubpktHeaderFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_mac_dl_tb_v49_v50_reference",
+      "subscriptionIds": [
+        "lte.mac.dl_transport_block"
+      ],
+      "status": "reference_only",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        49,
+        50
+      ],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [
+        "parse_lte_mac_subpkt_v49 has a different multi-sample envelope; freeze its offsets separately"
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_mac_subpkt_v49"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "高版本字段、数组与长度按 R06 冻结。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_mac_rach_trigger_reference",
+      "subscriptionIds": [
+        "lte.mac.rach.trigger"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x03",
+          "versions": [
+            2
+          ]
+        },
+        {
+          "id": "0x05",
+          "versions": [
+            1,
+            2
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "03/v2: 25-byte configuration. 05/v1/v2: 15/17 bytes; v2 adds a 2-byte log identity prefix."
+      ],
+      "contentKinds": [
+        "state_event",
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_mac_rach_trigger"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteMacRachTrigger_RachReasonSubpktPayload"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_mac_rach_trigger_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_mac_rach_attempt_reference",
+      "subscriptionIds": [
+        "lte.mac.rach.attempt"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x06",
+          "versions": [
+            2,
+            3
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "06/v2/v3: 4/6-byte event prefix; 4-byte Msg1 and 7-byte Msg2 when present. Msg3 requires both preceding messages; 7-byte metadata then captured bytes bounded by grant + 1 and the 10-byte capture slot."
+      ],
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_mac_rach_response / parse_lte_mac_subpkt_v1_rach_attempt"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteMacRachAttempt_Subpkt_Msg3"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_mac_rach_attempt_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R06",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_rlc_dl_config_reference",
+      "subscriptionIds": [
+        "lte.rlc.config.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x40",
+          "versions": [
+            1,
+            2
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "2-byte fixed prefix ends in capacity u8; two counted arrays with capacity*1 and capacity*2 bytes respectively. Active count u8 followed by exact fixed rows (9/10 bytes, version order shown above).",
+        "Active indices are unique within the subpacket. Snapshot replaces previous state for the same verified radio, layer and direction."
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcDlConfigLogPacket_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_rlc_dl_config_log_packet_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_rlc_ul_config_reference",
+      "subscriptionIds": [
+        "lte.rlc.config.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x45",
+          "versions": [
+            1,
+            3
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "2-byte fixed prefix ends in capacity u8; two counted arrays with capacity*1 and capacity*2 bytes respectively. Active count u8 followed by exact fixed rows (14/15 bytes, version order shown above).",
+        "Active indices are unique within the subpacket. Snapshot replaces previous state for the same verified radio, layer and direction."
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcUlConfigLogPacket_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_rlc_ul_config_log_packet_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_rlc_dl_am_pdu_reference",
+      "subscriptionIds": [
+        "lte.rlc.am.all_pdu.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x41",
+          "versions": [
+            3,
+            4
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "rb_cfg_index",
+          "offset": "subpacket_body + 0 (v3)",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "rb_mode",
+          "offset": "subpacket_body + 1 (v3)",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "sn_length",
+          "offset": "subpacket_body + 2 (v3)",
+          "encoding": "u8",
+          "unit": "bits"
+        },
+        {
+          "name": "declared_pdu_bytes",
+          "offset": "pdu + 2 (v3)",
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "logged_pdu_bytes",
+          "offset": "pdu + 4 (v3)",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "16-byte subpacket prefix ending in count u16le; each sample is 7 metadata bytes plus logged_bytes octets (includes the first two RLC header octets).",
+        "Logged/declared lengths are independent; a complete RLC PDU is not equivalent to a reassembled RLC SDU."
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcDlAmAllPdu_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_rlc_dl_am_all_pdu_subpkt"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcDlAmAllPdu_SubpktPayload / LteRlcDlAmAllPdu_Subpkt_PDU_Basic"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_rlc_ul_am_pdu_reference",
+      "subscriptionIds": [
+        "lte.rlc.am.all_pdu.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x46",
+          "versions": [
+            3,
+            4
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "rb_cfg_index",
+          "offset": "subpacket_body + 0 (v3)",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "rb_mode",
+          "offset": "subpacket_body + 1 (v3)",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "sn_length",
+          "offset": "subpacket_body + 2 (v3)",
+          "encoding": "u8",
+          "unit": "bits"
+        },
+        {
+          "name": "declared_pdu_bytes",
+          "offset": "pdu + 2 (v3)",
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "logged_pdu_bytes",
+          "offset": "pdu + 4 (v3)",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "20-byte subpacket prefix ending in count u16le; each sample is 7 metadata bytes plus logged_bytes octets (includes the first two RLC header octets).",
+        "Logged/declared lengths are independent; a complete RLC PDU is not equivalent to a reassembled RLC SDU."
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcUlAmAllPdu_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_rlc_ul_am_all_pdu_subpkt"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcUlAmAllPdu_SubpktPayload / LteRlcUlAmAllPdu_Subpkt_PDU_Basic"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_rlc_dl_stats_reference",
+      "subscriptionIds": [
+        "lte.rlc.stats.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x42",
+          "versions": [
+            2,
+            3
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "9-byte prefix, 182/262-byte rows in version order; first prefix byte counts the rows. No inferred counter interval.",
+        "PDU and reset counts are u32le; widened u64le byte counters are serialized losslessly as decimal strings."
+      ],
+      "contentKinds": [
+        "statistics"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcDlStats_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_rlc_dl_stats_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_rlc_ul_stats_reference",
+      "subscriptionIds": [
+        "lte.rlc.stats.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x47",
+          "versions": [
+            1
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "5-byte prefix, 126-byte rows in version order; first prefix byte counts the rows. No inferred counter interval.",
+        "PDU and reset counts are u32le; widened u64le byte counters are serialized losslessly as decimal strings."
+      ],
+      "contentKinds": [
+        "statistics"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LteRlcUlStats_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_rlc_ul_stats_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R07",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_config_dl_reference",
+      "subscriptionIds": [
+        "lte.pdcp.config.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC0",
+          "versions": [
+            2,
+            4,
+            24
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "8-byte fixed prefix ends in capacity u8; two counted arrays with capacity*1 and capacity*2 bytes respectively. Active count u8 followed by exact fixed rows (13 bytes, version order shown above).",
+        "Active indices are unique within the subpacket. Snapshot replaces previous state for the same verified radio, layer and direction."
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpDlConfig_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_pdcp_dl_config_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_config_ul_reference",
+      "subscriptionIds": [
+        "lte.pdcp.config.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC1",
+          "versions": [
+            2,
+            3,
+            24
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "8-byte fixed prefix ends in capacity u8; two counted arrays with capacity*1 and capacity*2 bytes respectively. Active count u8 followed by exact fixed rows (14/20/20 bytes, version order shown above).",
+        "Active indices are unique within the subpacket. Snapshot replaces previous state for the same verified radio, layer and direction."
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpUlConfig_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_pdcp_ul_config_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_data_pdu_dl_reference",
+      "subscriptionIds": [
+        "lte.pdcp.data_pdu.dl"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [
+        "freeze each primary/subpacket version before decoding",
+        "pdu_size and log_size remain separate wherever provided"
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_pdcp_subpkt_v1"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "部分上游仅索引/无正文实现；R08 冻结逐 code 版本、偏移、上下文与完整性。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_data_pdu_ul_reference",
+      "subscriptionIds": [
+        "lte.pdcp.data_pdu.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC2",
+          "versions": [
+            1
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "C2 data v1 and control v24: count u16le after 3 prefix bytes, rows are 9 bytes. C2 control v1: count u8 and rows are 8 bytes.",
+        "Rows contain decoded fields and reported lengths, no raw PDU or synthesized header."
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpUlDataPdu_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_pdcp_ul_data_pdu_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_control_pdu_dl_reference",
+      "subscriptionIds": [
+        "lte.pdcp.control_pdu.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC2",
+          "versions": [
+            1,
+            24
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "C2 data v1 and control v24: count u16le after 3 prefix bytes, rows are 9 bytes. C2 control v1: count u8 and rows are 8 bytes.",
+        "Rows contain decoded fields and reported lengths, no raw PDU or synthesized header."
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpDlCtrlPdu_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_pdcp_dl_ctrl_pdu_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_control_pdu_ul_reference",
+      "subscriptionIds": [
+        "lte.pdcp.control_pdu.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC2",
+          "versions": [
+            1,
+            24
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "C2 data v1 and control v24: count u16le after 3 prefix bytes, rows are 9 bytes. C2 control v1: count u8 and rows are 8 bytes.",
+        "Rows contain decoded fields and reported lengths, no raw PDU or synthesized header."
+      ],
+      "contentKinds": [
+        "header_only",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpUlCtrlPdu_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_pdcp_ul_ctrl_pdu_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_cipher_data_pdu_dl_reference",
+      "subscriptionIds": [
+        "lte.pdcp.cipher_data_pdu.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC3",
+          "versions": [
+            24,
+            26
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "36-byte prefix: two opaque 16-byte fields skipped, two algorithm bytes, then count u16le. Fixed per-PDU metadata is 13 bytes; advance by its size plus log_size.",
+        "Captured bytes use protected representation even when lengths match; no security field bytes exported and no decryption."
+      ],
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_pdcp_subpkt_v1"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_cipher_data_pdu_ul_reference",
+      "subscriptionIds": [
+        "lte.pdcp.cipher_data_pdu.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC3",
+          "versions": [
+            24,
+            26
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "36-byte prefix: two opaque 16-byte fields skipped, two algorithm bytes, then count u16le. Fixed per-PDU metadata is 13 bytes; advance by its size plus log_size.",
+        "Captured bytes use protected representation even when lengths match; no security field bytes exported and no decryption."
+      ],
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_pdcp_subpkt_v1"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_stats_dl_reference",
+      "subscriptionIds": [
+        "lte.pdcp.stats.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC4",
+          "versions": [
+            2,
+            41
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "13/25-byte prefix, 167/175-byte rows in version order; first prefix byte counts the rows. No inferred counter interval.",
+        "PDU and reset counts are u32le; widened u64le byte counters are serialized losslessly as decimal strings."
+      ],
+      "contentKinds": [
+        "statistics"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpDlStats_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_pdcp_dl_stats_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_stats_ul_reference",
+      "subscriptionIds": [
+        "lte.pdcp.stats.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC5",
+          "versions": [
+            1,
+            2,
+            3,
+            24,
+            26
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_id",
+          "offset": "subpacket + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_version",
+          "offset": "subpacket + 1",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le",
+          "unit": "bytes"
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "5-byte prefix, 111/141/253/253/293-byte rows in version order; first prefix byte counts the rows. No inferred counter interval.",
+        "PDU and reset counts are u32le; widened u64le byte counters are serialized losslessly as decimal strings."
+      ],
+      "contentKinds": [
+        "statistics"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpUlStats_SubpktHeader"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_pdcp_ul_stats_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_srb_integrity_pdu_dl_reference",
+      "subscriptionIds": [
+        "lte.pdcp.srb_integrity_pdu.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC6",
+          "versions": [
+            1
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "36-byte prefix: two opaque 16-byte fields skipped, two algorithm bytes, then count u16le. Fixed per-PDU metadata is 20 bytes; advance by its size plus log_size.",
+        "Captured bytes use protected representation even when lengths match; no security field bytes exported and no decryption."
+      ],
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpDlSrbIntegrityDataPduFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [
+        "Newer SRB layouts disagree on version encoding in the reference and remain raw-only."
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_pdcp_srb_integrity_pdu_ul_reference",
+      "subscriptionIds": [
+        "lte.pdcp.srb_integrity_pdu.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0xC7",
+          "versions": [
+            1
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main v1: first subpacket at body[4]. Each size is u16le and includes the 4-byte subpacket header; no scan for a following header.",
+        "36-byte prefix: two opaque 16-byte fields skipped, two algorithm bytes, then count u16le. Fixed per-PDU metadata is 16 bytes; advance by its size plus log_size.",
+        "Captured bytes use protected representation even when lengths match; no security field bytes exported and no decryption."
+      ],
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No verified cross-callback assembly key; no reassembly."
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePdcpUlSrbIntegrityDataPduFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "Implemented against the pinned format tables. See cellular-s08-lte-access.md for synthetic validation and device gaps."
+      },
+      "gaps": [
+        "Newer SRB layouts disagree on version encoding in the reference and remain raw-only."
+      ],
+      "researchTasks": [
+        "CELL-S01-R08",
+        "CELL-S01-R28"
+      ]
+    }
+  ]
+}

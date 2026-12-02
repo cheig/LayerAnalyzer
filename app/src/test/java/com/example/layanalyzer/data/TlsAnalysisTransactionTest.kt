@@ -4,6 +4,7 @@ package com.example.layanalyzer.data
 import androidx.paging.PagingSource
 import com.example.layanalyzer.capture.tls.TlsAssetWatermark
 import com.example.layanalyzer.capture.tls.TlsSecretAssetRef
+import com.example.layanalyzer.model.CaptureStatistics
 import com.example.layanalyzer.model.DisplayFilterResult
 import com.example.layanalyzer.model.FileSessionInfo
 import com.example.layanalyzer.model.PacketSummary
@@ -199,6 +200,55 @@ class TlsAnalysisTransactionTest {
         } finally { releaseRead.countDown(); releaseWrite.countDown(); pool.shutdownNow() }
     }
 
+    @Test fun closeWaitsAtRepositoryGateEvenAfterScopedUiCancellation() = runBlocking {
+        Harness().use { h ->
+            val c = CaptureSessionCoordinator(h.sessionSource())
+            c.onSessionOpened(FileSessionInfo("a", 1, "pcap", 4, h.directory.path))
+            val entered = CompletableDeferred<Unit>()
+            val release = CountDownLatch(1)
+            val stats = fakeStatistics(c, scoped = true) {
+                withContext(Dispatchers.IO) {
+                    h.gate.read {
+                        entered.complete(Unit)
+                        check(release.await(5, TimeUnit.SECONDS))
+                        CaptureStatistics()
+                    }
+                }
+            }
+            stats.refresh(1.0) { error("closed scan committed") }
+            try {
+                withTimeout(5000) { entered.await() }
+                val snapshot = c.visibleReadSnapshot()!!
+                var admissions = 0
+                // UNDISPATCHED reaches the occupied lane before invalidation. Even a
+                // waiter that misses explicit Job.cancel must not register afterwards.
+                val queued = async(start = CoroutineStart.UNDISPATCHED) {
+                    runCatching { c.withVisibleScanSlot(snapshot) { admissions++ } }.exceptionOrNull()
+                }
+                assertFalse(queued.isCompleted)
+                c.invalidateSession()
+                assertNull(c.visibleReadSnapshot())
+                stats.cancel()
+                val closing = async(Dispatchers.IO) { h.transaction.close() }
+                // Observe the pending writer (not a sleep); it bars new reads but
+                // cannot reach closeSession while the original read holds the gate.
+                withTimeout(5000) {
+                    while (true) {
+                        try { h.gate.read {} } catch (_: StaleCaptureAnalysisException) { break }
+                        yield()
+                    }
+                }
+                assertFalse(closing.isCompleted)
+                assertTrue(h.gate.revisions.value.ready)
+                release.countDown()
+                withTimeout(5000) { closing.await() }
+                assertEquals(0L, h.gate.revisions.value.sessionHandle)
+                assertTrue(withTimeout(5000) { queued.await() } is StaleCaptureAnalysisException)
+                assertEquals(0, admissions)
+            } finally { release.countDown() }
+        }
+    }
+
     @Test fun oldPagingSourceCannotReturnPageAfterConfiguration() = runBlocking {
         Harness().use { h ->
             val reader = object : PacketPageReader {
@@ -317,22 +367,64 @@ class TlsAnalysisTransactionTest {
         assertTrue(h.activePath!!.endsWith("a"))
     }
 
+    private fun Harness.sessionSource() = object : CaptureSessionDataSource {
+        override fun currentSessionHandle() = handle
+        override fun currentFile(): FileSessionInfo? = null
+        override fun getFrameCount() = 4
+        override fun getVisibleFrameCount() = visible
+        override fun getAppliedDisplayFilter() = "http"
+        override fun applyDisplayFilter(filter: String, expectedSessionHandle: Long) = DisplayFilterResult(true, visible)
+        override fun validateDisplayFilter(filter: String) = Result.success(Unit)
+        override fun cancelLongRunningOperations() { }
+        override fun currentAnalysisRevision() = gate.revisions.value
+        override fun configureTlsAnalysis(lease: TlsAnalysisSecretLease?, expected: CaptureAnalysisRevision, filter: String,
+            checkCancelled: () -> Unit, progress: (Int, Int) -> Unit) =
+            transaction.configure(lease, expected, filter, checkCancelled, progress)
+    }
+
+    @Test fun rejectedReconfigurationPreservesReadableSnapshotButDropsPendingStatistics() = runBlocking {
+        for (scoped in listOf(false, true)) Harness().use { h ->
+            val source = h.sessionSource()
+            val coordinator = CaptureSessionCoordinator(source, nativeDispatcher = Dispatchers.Unconfined)
+            coordinator.onSessionOpened(FileSessionInfo("a", 1, "pcap", 4, h.directory.path))
+            val staleRevision = source.currentAnalysisRevision()
+            assertTrue(coordinator.applyUserFilter("http").success)
+            val ready = coordinator.configureTlsSecrets(h.lease("working"))
+            assertTrue(ready.success)
+            assertEquals(2, ready.visibleFrameCount)
+
+            val before = coordinator.state.value
+            val releaseResult = CompletableDeferred<Unit>()
+            val stats = fakeStatistics(coordinator, scoped) {
+                val value = h.gate.read { CaptureStatistics(packetCount = h.visible) }
+                releaseResult.await() // read finished; UI has not received the result yet
+                value
+            }
+            val commits = mutableListOf<Result<CaptureStatistics>>()
+            stats.refresh(1.0, commit = commits::add)
+            yield()
+            val rejected = coordinator.configureTlsSecrets(h.lease("rejected"), expectedAnalysis = staleRevision)
+            releaseResult.complete(Unit)
+            yield()
+
+            assertEquals("STALE_GENERATION", rejected.errorCode)
+            assertFalse(rejected.success)
+            assertFalse(rejected.reopenRequired)
+            assertEquals(ready.analysis, source.currentAnalysisRevision())
+            assertFalse(coordinator.isCurrent(before.token))
+            assertFalse(coordinator.state.value.analysisReconfiguring)
+            assertEquals(before.appliedDisplayFilter, coordinator.state.value.appliedDisplayFilter)
+            assertEquals(before.visibleFrameCount, coordinator.state.value.visibleFrameCount)
+            assertTrue(commits.isEmpty())
+            stats.refresh(1.0, commit = commits::add)
+            yield()
+            assertEquals(2, commits.single().getOrThrow().packetCount)
+        }
+    }
+
     @Test fun coordinatorCancelsAndWaitsForFilterLeaseBeforeNativeConfiguration() = runBlocking {
         Harness().use { h ->
-            val source = object : CaptureSessionDataSource {
-                override fun currentSessionHandle() = h.handle
-                override fun currentFile(): FileSessionInfo? = null
-                override fun getFrameCount() = 4
-                override fun getVisibleFrameCount() = h.visible
-                override fun getAppliedDisplayFilter() = "http"
-                override fun applyDisplayFilter(filter: String, expectedSessionHandle: Long) = DisplayFilterResult(true, h.visible)
-                override fun validateDisplayFilter(filter: String) = Result.success(Unit)
-                override fun cancelLongRunningOperations() { }
-                override fun currentAnalysisRevision() = h.gate.revisions.value
-                override fun configureTlsAnalysis(lease: TlsAnalysisSecretLease?, expected: CaptureAnalysisRevision, filter: String,
-                    checkCancelled: () -> Unit, progress: (Int, Int) -> Unit) =
-                    h.transaction.configure(lease, expected, filter, checkCancelled, progress)
-            }
+            val source = h.sessionSource()
             val coordinator = CaptureSessionCoordinator(source, nativeDispatcher = Dispatchers.Default)
             coordinator.onSessionOpened(FileSessionInfo("a", 1, "pcap", 4, h.directory.path))
             val oldToken = coordinator.currentToken()!!

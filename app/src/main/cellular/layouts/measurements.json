@@ -1,0 +1,687 @@
+{
+  "schemaVersion": 1,
+  "layouts": [
+    {
+      "layoutId": "lte_serving_measurement_reference",
+      "subscriptionIds": [
+        "lte.phy.serving_measurement"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        4,
+        5
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "rrc_release_raw",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "earfcn",
+          "offset": 4,
+          "encoding": "u16le (v4) / u32le (v5)",
+          "unit": null
+        },
+        {
+          "name": "pci_and_serving_priority",
+          "offset": "6 (v4) / 8 (v5)",
+          "encoding": "u16le: PCI [15:7], priority [6:0]",
+          "unit": null
+        },
+        {
+          "name": "rsrp_and_avg_rsrp",
+          "offset": "8 and 12 (v4) / 12 and 16 (v5)",
+          "encoding": "low u12 in each le32, raw/16 - 180",
+          "unit": "dBm"
+        },
+        {
+          "name": "rsrq_and_avg_rsrq",
+          "offset": "16 (v4) / 20 (v5)",
+          "encoding": "le32 bits [31:22] and [11:2], raw/16 - 30",
+          "unit": "dB"
+        },
+        {
+          "name": "rssi",
+          "offset": "20 (v4) / 24 (v5)",
+          "encoding": "le32 bits [21:11], raw/16 - 110",
+          "unit": "dBm"
+        },
+        {
+          "name": "rxlev_and_search",
+          "offset": "24 and 28 (v4) / 28 and 32 (v5)",
+          "encoding": "two u32le with raw bitfields",
+          "unit": null
+        },
+        {
+          "name": "rel9_extension",
+          "offset": "32 (v4) / 36 (v5)",
+          "encoding": "u32le when rrc_release_raw == 1",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "v4/v5: 32/36-byte fixed prefixes; add four required bytes for release flag 1. Additional bytes are an unsupported extension."
+      ],
+      "contentKinds": [
+        "measurement"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_ml1_scell_meas"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularPhyImsTest.kt"
+        ],
+        "summary": "CELL-S11 合成夹具；未验证实收或设备支持。"
+      },
+      "gaps": [
+        "未证实的功率门限、采样周期不换算。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_neighbor_measurement_reference",
+      "subscriptionIds": [
+        "lte.phy.neighbor_measurement"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        4,
+        5
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "rrc_release_raw",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "earfcn",
+          "offset": 4,
+          "encoding": "u16le (v4) / u32le (v5)",
+          "unit": null
+        },
+        {
+          "name": "cell_count_and_q_rxlevmin",
+          "offset": "6 (v4) / 8 (v5)",
+          "encoding": "u16le / u32le, count above bit 5",
+          "unit": null
+        },
+        {
+          "name": "pci_rssi_rsrp",
+          "offset": "cell + 0",
+          "encoding": "u32le: PCI [31:23], RSSI [22:12], RSRP [11:0]",
+          "unit": null
+        },
+        {
+          "name": "avg_rsrp",
+          "offset": "cell + 4",
+          "encoding": "u32le bits [23:12], raw/16 - 180",
+          "unit": "dBm"
+        },
+        {
+          "name": "rsrq",
+          "offset": "cell + 8",
+          "encoding": "u32le bits [21:12], raw/16 - 30",
+          "unit": "dB"
+        },
+        {
+          "name": "avg_rsrq_and_rxlev",
+          "offset": "cell + 12",
+          "encoding": "u32le: RSRQ [9:0] raw/16 - 30, S_rxlev [25:20]",
+          "unit": null
+        },
+        {
+          "name": "frequency_offset_raw",
+          "offset": "cell + 16",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "antenna_offsets",
+          "offset": "cell + 20 / 24",
+          "encoding": "u32le each: low 11 bits frame, remainder sample",
+          "unit": null
+        },
+        {
+          "name": "rel9_extension_raw",
+          "offset": "cell + 28",
+          "encoding": "u32le when rrc_release_raw == 1",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "v4/v5 header 8/12 bytes, then count x 32-byte cells; parse only whole cells. The callback limit permits at most 2047 rows even though v5 can encode larger counts. RSRP and RSSI scaling as for B17F."
+      ],
+      "contentKinds": [
+        "measurement"
+      ],
+      "arrays": [
+        {
+          "countField": "cell_count",
+          "maxEncodedCount": 1023,
+          "minEntryBytes": 32
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_ml1_ncell_meas"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularPhyImsTest.kt"
+        ],
+        "summary": "CELL-S11 合成夹具；未验证实收或设备支持。"
+      },
+      "gaps": [
+        "未证实的频偏、门限和采样周期保留原值。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_serving_measurement_response_reference",
+      "subscriptionIds": [
+        "lte.phy.serving_measurement_response"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [
+        {
+          "id": "0x19",
+          "versions": [
+            36,
+            48,
+            50
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_count",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "subpacket_size",
+          "offset": "subpacket + 2",
+          "encoding": "u16le including 4-byte header",
+          "unit": "bytes"
+        },
+        {
+          "name": "earfcn",
+          "offset": "subpacket_body + 0",
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "cell_count",
+          "offset": "subpacket_body + 4",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "valid_rx_raw",
+          "offset": "subpacket_body + 6",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "rx_map_raw",
+          "offset": "subpacket_body + 8",
+          "encoding": "u32le (v48/v50 only)",
+          "unit": null
+        },
+        {
+          "name": "cell_identity_and_frame",
+          "offset": "cell + 0 / 4",
+          "encoding": "v36 u16le: PCI [8:0], index [11:9], serving [12]; SFN [9:0], subframe [13:10]",
+          "unit": null
+        },
+        {
+          "name": "rsrp",
+          "offset": "cell + 16 / 20 / 32",
+          "encoding": "v36 u32le slices [21:10], [23:12], [11:0], raw/16 - 180",
+          "unit": "dBm"
+        },
+        {
+          "name": "rsrq",
+          "offset": "cell + 36",
+          "encoding": "v36 u32le slices [9:0] and [29:20], raw/16 - 30",
+          "unit": "dB"
+        },
+        {
+          "name": "rsrq_word_raw",
+          "offset": "cell + 44",
+          "encoding": "v36 u32le",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Main header 4 bytes; ID 0x19 subpacket body contains 8-byte (v36) or 12-byte (v48/v50) prefix, followed by 128/140 bytes per cell respectively. Rows never cross the declared subpacket boundary."
+      ],
+      "contentKinds": [
+        "measurement"
+      ],
+      "arrays": [
+        {
+          "countField": "subpacket_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 4
+        },
+        {
+          "countField": "cell_count",
+          "maxEncodedCount": 65535,
+          "minEntryBytes": 128
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_ml1_scell_meas_response"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "LtePhySubpktFmt_v1_Scmr_v36"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.cpp",
+          "symbol": "_decode_lte_phy_subpkt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularPhyImsTest.kt"
+        ],
+        "summary": "CELL-S11 合成夹具；未验证实收或设备支持。"
+      },
+      "gaps": [
+        "v36 指标位序以 MobileInsight 实际分派为准；聚合 RSRQ、RSSI/SNR/CINR 未核实。",
+        "v48/v50 仅前缀和分项原字，子项标记 unsupported_layout；v60 未查证。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_ml1_serving_cell_reference",
+      "subscriptionIds": [
+        "lte.phy.serving_cell"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1,
+        2,
+        3
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "dl_bandwidth_prbs",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": "PRB"
+        },
+        {
+          "name": "sfn",
+          "offset": 2,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "earfcn",
+          "offset": 4,
+          "encoding": "u16le (v1) / u32le (v2/v3)",
+          "unit": null
+        },
+        {
+          "name": "pci_pbch_phich",
+          "offset": "6 (v1) / 8 (v2/v3)",
+          "encoding": "low u16, PCI [15:7], PBCH [6], PHICH duration [5:3] and resource [2:0]",
+          "unit": null
+        },
+        {
+          "name": "pss_and_sss",
+          "offset": "8/12 (v1) / 12/16 (v2/v3)",
+          "encoding": "u32le each",
+          "unit": null
+        },
+        {
+          "name": "reference_time_raw",
+          "offset": "16 (v1) / 20 (v2/v3)",
+          "encoding": "u64le, exported as exact decimal text",
+          "unit": null
+        },
+        {
+          "name": "mib_word_raw",
+          "offset": "24 (v1) / 28 (v2/v3)",
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "frequency_offset_raw",
+          "offset": "28 (v1) / 32 (v2/v3)",
+          "encoding": "i16le",
+          "unit": null
+        },
+        {
+          "name": "antenna_count",
+          "offset": "30 (v1) / 34 (v2/v3)",
+          "encoding": "u16le",
+          "unit": "count"
+        }
+      ],
+      "lengths": [
+        "v1 32 bytes; v2/v3 36 bytes. Preserve unsupported trailing bytes separately."
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_ml1_cell_info"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularPhyImsTest.kt"
+        ],
+        "summary": "CELL-S11 合成夹具；未验证实收或设备支持。"
+      },
+      "gaps": [
+        "MIB 字保留原值，不生成空口 PDU；频偏和参考时间单位未知。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_ml1_rach_reports_unresolved",
+      "subscriptionIds": [
+        "lte.phy.rach.msg1",
+        "lte.phy.rach.msg2",
+        "lte.phy.rach.msg3",
+        "lte.phy.rach.msg4"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "state_event",
+        "configuration",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_lte.LOG_LTE_ML1_MAC_RAR_MSG1_REPORT"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "只有 code；Msg1–4 的正文、版本及内容表示待 R10。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R10",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_measurement_database_reference",
+      "subscriptionIds": [
+        "nr.phy.measurement_database"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "minor_u16le_major_u16le"
+      },
+      "versions": [
+        {
+          "major": 2,
+          "minor": 7
+        },
+        {
+          "major": 2,
+          "minor": 9
+        },
+        {
+          "major": 2,
+          "minor": 10
+        },
+        {
+          "major": 3,
+          "minor": 0
+        }
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "minor_version",
+          "offset": 0,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "major_version",
+          "offset": 2,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "layer_count",
+          "offset": "4 (2.7) / 8 (2.9/2.10/3.0)",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "nr_arfcn",
+          "offset": "layer + 0",
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "carrier_id",
+          "offset": "layer + 4 (3.0)",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "serving_pci",
+          "offset": "layer + 6",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "serving_rsrp",
+          "offset": "layer + 12, 16 [, 20, 24 in 3.0]",
+          "encoding": "u32le / Q7",
+          "unit": "dBm"
+        },
+        {
+          "name": "cell_rsrp",
+          "offset": "cell + 8",
+          "encoding": "u32le / Q7",
+          "unit": "dBm"
+        },
+        {
+          "name": "cell_rsrq",
+          "offset": "cell + 12",
+          "encoding": "u32le / Q7",
+          "unit": "dB"
+        },
+        {
+          "name": "ssb_index",
+          "offset": "beam + 0",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "nr2nr_filtered_rsrp",
+          "offset": "beam + 28 (short) / 68 (long)",
+          "encoding": "u32le / Q7",
+          "unit": "dBm"
+        }
+      ],
+      "lengths": [
+        "Header: 16 bytes in 2.7, 20 in 2.9/2.10/3.0. Layer: 32 bytes in 2.x, 40 in 3.0. Cell: 16 bytes.",
+        "Beam: 44 bytes in 2.7/2.9, 84 in 2.10/3.0. At cell counts 0/255 use the reference serving-index fallback (1..254 only).",
+        "For nonzero RSRP/RSRQ, SCAT negative-domain Q7 scale is (raw & 0x7fff)/128 - 256; preserve raw u32 too."
+      ],
+      "contentKinds": [
+        "measurement"
+      ],
+      "arrays": [
+        {
+          "countField": "layer_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 32
+        },
+        {
+          "countField": "cell_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 16
+        },
+        {
+          "countField": "beam_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 44
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_ml1_meas_db_update"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularNrAccessTest.kt"
+        ],
+        "summary": "S09 合成字节夹具锁定已实现版本、字段、边界和回退，不代表真机观测。"
+      },
+      "gaps": [
+        "未核实偏移/周期单位和长 beam 中间 40 字节的语义；全零测量仅展示原值。serving-index fallback 须用其他固件样本核对。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R12",
+        "CELL-S01-R28"
+      ]
+    }
+  ]
+}

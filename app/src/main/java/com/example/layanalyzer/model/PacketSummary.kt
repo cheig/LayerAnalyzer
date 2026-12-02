@@ -16,5 +16,10 @@ data class PacketSummary(
     val length: Int,
     val sourcePort: Int? = null,
     val destinationPort: Int? = null,
-    val info: String
-)
+    val info: String,
+    val interfaceId: Int? = null,
+    val interfaceName: String? = null
+) {
+    val interfaceLabel: String?
+        get() = interfaceName?.takeIf { it.isNotBlank() }
+}

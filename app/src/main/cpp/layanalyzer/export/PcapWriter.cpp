@@ -29,6 +29,7 @@ int link_type_for_encapsulation(int encapsulation) {
     case WTAP_ENCAP_NULL: return 0;       // LINKTYPE_NULL (BSD loopback)
     case WTAP_ENCAP_RAW_IP: return 101;   // LINKTYPE_RAW
     case WTAP_ENCAP_SLL: return 113;      // LINKTYPE_LINUX_SLL
+    case WTAP_ENCAP_WIRESHARK_UPPER_PDU: return 252;  // LINKTYPE_WIRESHARK_UPPER_PDU
 #ifdef WTAP_ENCAP_SLL2
     case WTAP_ENCAP_SLL2: return 276;     // LINKTYPE_LINUX_SLL2
 #endif

@@ -1,0 +1,1219 @@
+{
+  "schemaVersion": 1,
+  "layouts": [
+    {
+      "layoutId": "ims_session_setup_reference",
+      "subscriptionIds": [
+        "ims.volte.session_setup"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        2
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "dialed_string",
+          "offset": 1,
+          "encoding": "u8 length + bytes",
+          "unit": null
+        },
+        {
+          "name": "call_direction_raw",
+          "offset": "after dialed string",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "call_id",
+          "offset": "after direction",
+          "encoding": "u8 length + bytes",
+          "unit": null
+        },
+        {
+          "name": "call_type_raw",
+          "offset": "after Call-ID",
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "origin_uri",
+          "offset": "after call type",
+          "encoding": "u8 length + bytes",
+          "unit": null
+        },
+        {
+          "name": "destination_uri",
+          "offset": "after origin URI",
+          "encoding": "u8 length + bytes",
+          "unit": null
+        },
+        {
+          "name": "result_delay_trailer",
+          "offset": "after destination URI",
+          "encoding": "u16le + u32le + u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Consume each length prefix and indicated byte range, then require the complete 7-byte suffix and exact body size."
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diag1xlogparser.py",
+          "symbol": "parse_ims_session_setup"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularPhyImsTest.kt"
+        ],
+        "summary": "CELL-S11 合成夹具；未验证实收或设备支持。"
+      },
+      "gaps": [
+        "方向非无线 UL/DL；delay 单位和结果/类型枚举未核实。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R15",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "ims_registration_reference",
+      "subscriptionIds": [
+        "ims.registration"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "registration_type_raw",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "call_id",
+          "offset": 2,
+          "encoding": "u8 length + bytes",
+          "unit": null
+        },
+        {
+          "name": "request_uri",
+          "offset": "after Call-ID",
+          "encoding": "u8 length + bytes",
+          "unit": null
+        },
+        {
+          "name": "to",
+          "offset": "after Request-URI",
+          "encoding": "u8 length + bytes",
+          "unit": null
+        },
+        {
+          "name": "result_code",
+          "offset": "after To",
+          "encoding": "u16le",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Consume each length prefix and indicated byte range, then require exact body size including the result."
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diag1xlogparser.py",
+          "symbol": "parse_ims_registration"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularPhyImsTest.kt"
+        ],
+        "summary": "CELL-S11 合成夹具；未验证实收或设备支持。"
+      },
+      "gaps": [
+        "注册类型和结果枚举未核实。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R15",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "ims_session_end_stats_unresolved",
+      "subscriptionIds": [
+        "ims.volte.session_end",
+        "ims.voice_call_stats"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "state_event",
+        "statistics"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_1x.LOG_IMS_VOLTE_SESSION_END / LOG_IMS_VOICE_CALL_STATS"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "只有名称/code，结束事件和通话统计不能共享推定正文。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R15",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "cdma_paging_reference",
+      "subscriptionIds": [
+        "cdma.paging.message"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "message_length",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": "bytes"
+        },
+        {
+          "name": "message_id",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pilot_pn",
+          "offset": "payload bit 0",
+          "encoding": "be_bits9",
+          "unit": null
+        },
+        {
+          "name": "config_msg_seq",
+          "offset": "payload bit 9",
+          "encoding": "be_bits6",
+          "unit": null
+        },
+        {
+          "name": "sid",
+          "offset": "payload bit 15",
+          "encoding": "be_bits15",
+          "unit": null
+        },
+        {
+          "name": "nid",
+          "offset": "payload bit 30",
+          "encoding": "be_bits16",
+          "unit": null
+        },
+        {
+          "name": "base_id",
+          "offset": "payload bit 66",
+          "encoding": "be_bits16",
+          "unit": null
+        },
+        {
+          "name": "latitude",
+          "offset": "payload bit 105",
+          "encoding": "be_sbits22 / 14400",
+          "unit": "degrees"
+        },
+        {
+          "name": "longitude",
+          "offset": "payload bit 127",
+          "encoding": "be_sbits23 / 14400",
+          "unit": "degrees"
+        },
+        {
+          "name": "search_thresholds_raw",
+          "offset": "payload bit 194",
+          "encoding": "MSB-first widths 6/6/4/4",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Body[0] is the total logged byte length including itself. Body[1] is MSG_TYPE; packed payload is body[2:message_length].",
+        "MSG_TYPE 1 requires 28 payload bytes for the implemented System Parameters fields. Bit offsets are MSB-first from body[2]."
+      ],
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.cdma_paging_channel_msg.h",
+          "symbol": "CdmaPagingChannelMsg_Fmt / _decode_cdma_paging_channel_msg"
+        },
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DMLogItemPagingChannelMsg"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularCdmaEvdoTest.kt"
+        ],
+        "summary": "CELL-S10 合成夹具验证字段、边界与原始字节；设备支持仍未验证。"
+      },
+      "gaps": [
+        "R16 空口有效位数和 padding 未知；其他 MSG_TYPE 只分类及保留字节，不生成帧。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "evdo_control_broadcast_reference",
+      "subscriptionIds": [
+        "evdo.control.broadcast"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "band",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "channel_number",
+          "offset": 1,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "pilot_pn",
+          "offset": 3,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "hstr",
+          "offset": 5,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "protocol_type",
+          "offset": 11,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_id",
+          "offset": 12,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "country_code_bcd",
+          "offset": "payload bit 0",
+          "encoding": "be_bits12",
+          "unit": null
+        },
+        {
+          "name": "sector_id",
+          "offset": "payload bit 116",
+          "encoding": "be_bits24",
+          "unit": null
+        },
+        {
+          "name": "subnet_mask",
+          "offset": "payload bit 140",
+          "encoding": "be_bits8",
+          "unit": "bits"
+        },
+        {
+          "name": "sector_signature",
+          "offset": "payload bit 148",
+          "encoding": "be_bits16",
+          "unit": null
+        },
+        {
+          "name": "latitude",
+          "offset": "payload bit 164",
+          "encoding": "be_sbits22 / 14400",
+          "unit": "degrees"
+        },
+        {
+          "name": "longitude",
+          "offset": "payload bit 186",
+          "encoding": "be_sbits23 / 14400",
+          "unit": "degrees"
+        },
+        {
+          "name": "other_rat_count",
+          "offset": "payload bit 6 (ID 3)",
+          "encoding": "be_bits4",
+          "unit": "count"
+        }
+      ],
+      "lengths": [
+        "13-byte prefix; four opaque bytes at body[7:11]. Captured packed payload is body[13:end], not an independently delimited over-the-air PDU.",
+        "Protocol 15 / ID 1 requires 27 bytes for the supported Sector Parameters prefix. Other RAT list (ID 3): signature u6, count u4, then up to 15 (type u6, length u8, length octets) at unaligned bit positions."
+      ],
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "other_rat_count",
+          "maxEncodedCount": 15,
+          "minEntryBytes": null
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.1xev_signaling_control_channel_broadcast.h",
+          "symbol": "_1xEVSignalingFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularCdmaEvdoTest.kt"
+        ],
+        "summary": "CELL-S10 合成夹具验证字段、边界与原始字节；设备支持仍未验证。"
+      },
+      "gaps": [
+        "R16 有效位数、尾部扩展和 Other RAT 变长可选字段仍待核实。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "evdo_connection_attempt_reference",
+      "subscriptionIds": [
+        "evdo.connection.attempt"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "transaction_id",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_sequence",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "outcome",
+          "offset": 2,
+          "encoding": "u8 low nibble outcome / high nibble TCA/RTCACK status",
+          "unit": null
+        },
+        {
+          "name": "duration",
+          "offset": 3,
+          "encoding": "u16le",
+          "unit": "unknown"
+        },
+        {
+          "name": "success_count",
+          "offset": 5,
+          "encoding": "u32le",
+          "unit": "count"
+        },
+        {
+          "name": "failure_count",
+          "offset": 9,
+          "encoding": "u32le",
+          "unit": "count"
+        },
+        {
+          "name": "attempts_count",
+          "offset": 13,
+          "encoding": "u32le",
+          "unit": "count"
+        },
+        {
+          "name": "pilot_pn",
+          "offset": 17,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "sector_id",
+          "offset": 19,
+          "encoding": "u24le",
+          "unit": null
+        },
+        {
+          "name": "color_code",
+          "offset": 22,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "active_set_pilot_change_count",
+          "offset": 23,
+          "encoding": "u8",
+          "unit": "count"
+        }
+      ],
+      "lengths": [
+        "24-byte unversioned body; high nibble of body[2] is TCA/RTCACK status."
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.1xev_connection_attempt.h",
+          "symbol": "_1xEVConnectionAttempt_Fmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularCdmaEvdoTest.kt"
+        ],
+        "summary": "CELL-S10 合成夹具验证字段、边界与原始字节；设备支持仍未验证。"
+      },
+      "gaps": [
+        "R16 Duration 单位未核实，未知枚举保留数值。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "evdo_connection_release_reference",
+      "subscriptionIds": [
+        "evdo.connection.release"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "reason",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "1-byte unversioned body; 0 means AN Connection Close."
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.1xev_connection_release.h",
+          "symbol": "_1xEVConnectionRelease_Fmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularCdmaEvdoTest.kt"
+        ],
+        "summary": "CELL-S10 合成夹具验证字段、边界与原始字节；设备支持仍未验证。"
+      },
+      "gaps": [
+        "R16 其他原因枚举未确认。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "evdo_partial_rlp_reference",
+      "subscriptionIds": [
+        "evdo.rlp.partial_packet"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "packed_rlp_flow_sequence_length",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "header_length",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "partial_packet_count",
+          "offset": 2,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "packed_rate_length_channel",
+          "offset": "packet + 0",
+          "encoding": "u32le: rate[3:0], channel[4], payload length[16:5], RLP ID length[23:18], slot reference[31:25] per reference masks",
+          "unit": null
+        },
+        {
+          "name": "rlp_payload",
+          "offset": "packet + 4",
+          "encoding": "6_bytes",
+          "unit": null
+        },
+        {
+          "name": "opaque_trailer",
+          "offset": "body + 3 + count * 10",
+          "encoding": "count bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "3-byte prefix, count * 10-byte rows starting at body[3], then count opaque bytes skipped by reference.",
+        "Per row: u32le packed metadata and a 6-byte capture window; retain the entire packed word plus the reference masks. The captured window is never marked complete."
+      ],
+      "contentKinds": [
+        "partial_pdu",
+        "header_only"
+      ],
+      "arrays": [
+        {
+          "countField": "partial_packet_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 10
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.1xev_rx_partial_multirlp_packet.h",
+          "symbol": "_1xEVRxPartialMultiRLPPacket_Fmt / _1xEVRxPartialMultiRLPPacket_Packet"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularCdmaEvdoTest.kt"
+        ],
+        "summary": "CELL-S10 合成夹具验证字段、边界与原始字节；设备支持仍未验证。"
+      },
+      "gaps": [
+        "R16 参考正文的 payload length 使用 12 位掩码而注释为 13 位；长度单位、序列位数、尾部语义及完整有效位数未知。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "evdo_connected_search_reference",
+      "subscriptionIds": [
+        "evdo.phy.connected_search"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "counters_since_reset",
+          "offset": 1,
+          "encoding": "15 * u32le",
+          "unit": "count"
+        },
+        {
+          "name": "counters_since_last_call",
+          "offset": 61,
+          "encoding": "15 * u32le",
+          "unit": "count"
+        },
+        {
+          "name": "rssi",
+          "offset": 121,
+          "encoding": "-u8",
+          "unit": "dBm"
+        },
+        {
+          "name": "data_level_indicator_raw",
+          "offset": 122,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "v0: 123 bytes including version; 15 since-reset counters followed by 15 since-last-call counters, then RSSI and data level."
+      ],
+      "contentKinds": [
+        "measurement",
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.1xev_connected_state_search_info.h",
+          "symbol": "_1xEVConnectedStateSearchInfo_Fmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularCdmaEvdoTest.kt"
+        ],
+        "summary": "CELL-S10 合成夹具验证字段、边界与原始字节；设备支持仍未验证。"
+      },
+      "gaps": [
+        "R16 RSSI 符号遵循参考解码；计数没有采样周期，不推导速率。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "evdo_multicarrier_pilot_sets_reference",
+      "subscriptionIds": [
+        "evdo.phy.multicarrier_pilot_sets"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        2
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pilot_pn_increment",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "searcher_state",
+          "offset": 2,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "active_set_count",
+          "offset": 3,
+          "encoding": "u8",
+          "unit": "count"
+        },
+        {
+          "name": "active_set_window_raw",
+          "offset": 4,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "slot_count",
+          "offset": 5,
+          "encoding": "u16le",
+          "unit": "slots"
+        },
+        {
+          "name": "candidate_set_count",
+          "offset": 7,
+          "encoding": "u8",
+          "unit": "count"
+        },
+        {
+          "name": "candidate_set_window_raw",
+          "offset": 8,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "neighbor_set_count",
+          "offset": 9,
+          "encoding": "u8",
+          "unit": "count"
+        },
+        {
+          "name": "neighbor_set_window_raw",
+          "offset": 10,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "remaining_set_channel_raw",
+          "offset": 11,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "pilot_pn_offset_raw",
+          "offset": "pilot + 0",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "total_energy_raw",
+          "offset": "pilot + 2",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "ofs_condition_energy_raw",
+          "offset": "pilot + 4",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "pilot_group_id",
+          "offset": "pilot + 6",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pilot_channel",
+          "offset": "pilot + 7",
+          "encoding": "u16le bits 0..10 channel, 11..15 band class",
+          "unit": null
+        },
+        {
+          "name": "active_suffix",
+          "offset": "active pilot + 9",
+          "encoding": "link ID u8; carrier/flags u8; ASP/RPC u8; DRC/timer u8; forward u16le; reverse u16le; window u16le",
+          "unit": null
+        },
+        {
+          "name": "candidate_suffix",
+          "offset": "candidate pilot + 9",
+          "encoding": "timer bits u8; window center u16le",
+          "unit": null
+        },
+        {
+          "name": "neighbor_suffix",
+          "offset": "neighbor pilot + 9",
+          "encoding": "window size u16le; offset in low 3 bits of u8; age u16le",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "v2: 13-byte header, followed in order by active/candidate/neighbor sets with 19/12/14-byte rows.",
+        "All rows share a 9-byte prefix; subsequent fields follow the set-specific table."
+      ],
+      "contentKinds": [
+        "measurement",
+        "state_event"
+      ],
+      "arrays": [
+        {
+          "countField": "active_set_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 19
+        },
+        {
+          "countField": "candidate_set_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 12
+        },
+        {
+          "countField": "neighbor_set_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 14
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.1xevdo_multi_carrier_pilot_sets.h",
+          "symbol": "_1xEvdoMcps_Fmt / _1xEvdoMcps_Payload_v2"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularCdmaEvdoTest.kt"
+        ],
+        "summary": "CELL-S10 合成夹具验证字段、边界与原始字节；设备支持仍未验证。"
+      },
+      "gaps": [
+        "R16 能量、窗口及 sector age 的未核实单位只保留原值。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "evdo_hdr_pilot_sets_unresolved",
+      "subscriptionIds": [
+        "evdo.phy.hdr_pilot_sets"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "measurement",
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.consts.h",
+          "symbol": "HDR_Pilot_Sets"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "固定 consts.h 标 TODO；没有已解码布局。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "cdma_access_message_unresolved",
+      "subscriptionIds": [
+        "cdma.access.message"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_ACCESS_CHANNEL_MSG"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "未验证正文布局。"
+      },
+      "gaps": [
+        "离线样本正文 28 字节、首字节等于正文长度；尚不足以验证消息层级、有效位数及其他固件。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R21",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "cdma_reverse_message_unresolved",
+      "subscriptionIds": [
+        "cdma.reverse.message"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_REV_CHANNEL_TRAFFIC_MSG"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "未验证正文布局。"
+      },
+      "gaps": [
+        "代码表未指定独立物理承载或日志正文。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R21",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "cdma_sync_message_unresolved",
+      "subscriptionIds": [
+        "cdma.sync.message"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_SYNC_CHANNEL_MSG"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "未验证正文布局。"
+      },
+      "gaps": [
+        "离线样本正文 26 字节、首字节等于正文长度；尚不足以验证消息层级、有效位数及其他固件。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R21",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "cdma_forward_message_unresolved",
+      "subscriptionIds": [
+        "cdma.forward.message"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "modemmanager.log-items.h",
+          "symbol": "DM_LOG_ITEM_CDMA_FWD_CHANNEL_TRAFFIC_MSG"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "未验证正文布局。"
+      },
+      "gaps": [
+        "代码表未指定独立 FCH/补充信道或日志正文。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R21",
+        "CELL-S01-R28"
+      ]
+    }
+  ]
+}

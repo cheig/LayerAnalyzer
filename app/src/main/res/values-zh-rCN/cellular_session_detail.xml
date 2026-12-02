@@ -1,0 +1,19 @@
+<resources>
+    <string name="cell_session_detail">会话详情</string>
+    <string name="cell_session_actions">会话操作</string>
+    <string name="cell_session_records">原始记录</string>
+    <string name="cell_session_readable">可读消息</string>
+    <string name="cell_session_coverage">覆盖</string>
+    <string name="cell_session_expand">展开完整概览</string>
+    <string name="cell_session_collapse">收起概览</string>
+    <string name="cell_session_back">返回原始记录</string>
+    <string name="cell_session_incomplete">原始归档不完整</string>
+    <string name="cell_session_unknown">原始完整性未知</string>
+    <string name="cell_session_interrupted">采集已中断</string>
+    <string name="cell_session_cleanup">清理或 helper 退出未确认</string>
+    <string name="cell_session_readable_empty">暂无可读帧。已封存的会话可重新转换，以解析受支持的记录。</string>
+    <string name="cell_session_record_range">记录 ID %1$d–%2$d</string>
+    <string name="cell_session_fields_empty">此记录没有可展示的结构化字段，可查看原始字节。</string>
+    <string name="cell_session_conversion_failed">重新转换失败，保留上次已提交的结果。</string>
+    <string name="cell_session_conversion_cancelled">已取消重新转换，保留上次已提交的结果。</string>
+</resources>

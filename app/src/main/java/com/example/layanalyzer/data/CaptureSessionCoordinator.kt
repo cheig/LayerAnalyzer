@@ -64,6 +64,8 @@ interface CaptureSessionDataSource {
     fun validateDisplayFilter(filter: String): Result<Unit>
     fun cancelLongRunningOperations()
     fun currentAnalysisRevision(): CaptureAnalysisRevision = CaptureAnalysisRevision()
+    fun isAnalysisCurrent(expected: CaptureAnalysisRevision): Boolean =
+        expected.ready && expected == currentAnalysisRevision()
     fun configureTlsAnalysis(
         lease: TlsAnalysisSecretLease?, expected: CaptureAnalysisRevision, filter: String,
         checkCancelled: () -> Unit, progress: (Int, Int) -> Unit
@@ -151,6 +153,20 @@ data class ScopedPacketSummaryQuery(
     val cancelled: Boolean = false,
     val queryVersion: String = ""
 )
+
+internal data class VisibleReadSnapshot(
+    val session: CaptureSessionToken, val filterRevision: Long, val filter: String,
+    val analysis: CaptureAnalysisRevision
+)
+
+internal typealias StatisticsRead = VisibleRead<Double, CaptureStatistics>
+internal typealias ExpertRead = VisibleRead<Unit, ExpertInfoSummary>
+
+internal fun interface VisibleRead<P, R> {
+    suspend fun read(parameter: P): R
+    fun cancel() {}
+    fun finish() {}
+}
 
 /** Identity captured while an open operation is being completed. */
 data class CaptureSessionToken(
@@ -295,6 +311,10 @@ class CaptureSessionCoordinator(
 ) {
     private val stateGuard = Any()
     private val filterMutex = Mutex()
+    // Only the two scoped UI full scans enter this lane. Never take it in paging,
+    // detail, filter leases, close or configuration. Those have their own guards.
+    private var visibleScanLane = Mutex() // stateGuard; replaced only on open
+
     private val activeReads = ConcurrentHashMap.newKeySet<Job>()
     private val _state = MutableStateFlow(CaptureSessionState())
     val state: StateFlow<CaptureSessionState> = _state.asStateFlow()
@@ -374,6 +394,7 @@ class CaptureSessionCoordinator(
                 // bumpAnalysisConfigVersion, which only ever moves forward.
                 analysisConfigVersion = DEFAULT_ANALYSIS_CONFIG_VERSION
             )
+            visibleScanLane = Mutex()
             _state.value = next
             next.token
         }
@@ -426,6 +447,49 @@ class CaptureSessionCoordinator(
             )
         }
         return Result.success(value)
+    }
+
+    internal fun visibleReadSnapshot(): VisibleReadSnapshot? = synchronized(stateGuard) {
+        val state = _state.value
+        val analysis = dataSource.currentAnalysisRevision()
+        if (!isCurrentLocked(state.token) || !analysis.ready || analysis.sessionHandle != state.sessionHandle) null
+        else VisibleReadSnapshot(state.token, state.filterRevision, state.appliedDisplayFilter, analysis)
+    }
+
+    private fun isVisibleReadCurrentLocked(snapshot: VisibleReadSnapshot) =
+        isCurrentLocked(snapshot.session) && _state.value.filterRevision == snapshot.filterRevision &&
+            dataSource.isAnalysisCurrent(snapshot.analysis)
+
+    internal suspend fun <T> withVisibleScanSlot(
+        snapshot: VisibleReadSnapshot, probe: ScanQueueProbe? = null, scan: suspend () -> T
+    ): T {
+        val lane = synchronized(stateGuard) {
+            if (!isVisibleReadCurrentLocked(snapshot)) throw StaleCaptureAnalysisException()
+            visibleScanLane
+        }
+        val start = probe?.nowNs() ?: 0L
+        try {
+            lane.lock()
+        } catch (e: CancellationException) {
+            probe?.record(ScanQueueProbe.Status.cancelled_wait, probe.nowNs() - start)
+            throw e
+        }
+        try {
+            val waitNs = probe?.nowNs()?.minus(start) ?: 0L
+            val current = synchronized(stateGuard) { isVisibleReadCurrentLocked(snapshot) }
+            if (!current) {
+                probe?.record(ScanQueueProbe.Status.stale_wait, waitNs)
+                throw StaleCaptureAnalysisException()
+            }
+            probe?.record(ScanQueueProbe.Status.admitted, waitNs)
+            return scan() // Includes registration and retirement. Job.cancel() cannot unlock a synchronous read.
+        } finally {
+            lane.unlock()
+        }
+    }
+
+    internal fun commitVisibleRead(snapshot: VisibleReadSnapshot, publish: () -> Unit) = synchronized(stateGuard) {
+        if (isVisibleReadCurrentLocked(snapshot)) publish()
     }
 
     fun currentToken(): CaptureSessionToken? = state.value.takeIf { it.hasSession }?.token

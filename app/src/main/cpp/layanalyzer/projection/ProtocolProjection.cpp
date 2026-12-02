@@ -36,13 +36,57 @@ static std::string protocol_display_name_from_token(const std::string &token) {
   return trimmed;
 }
 
-static std::string last_protocol_token(const std::string &layers) {
-  std::string trimmed = trim_copy(layers);
-  if (trimmed.empty()) return "";
+static const char *const kDissectionErrorProtocols[] = {
+    "_ws.malformed", "_ws.short"};
 
-  size_t start = trimmed.find_last_of(":, >");
-  if (start == std::string::npos) return trimmed;
-  return trim_copy(trimmed.substr(start + 1));
+void prime_summary_protocol_fields(epan_dissect_t *edt) {
+  for (const char *name : kDissectionErrorProtocols) {
+    const int id = proto_get_id_by_filter_name(name);
+    if (id >= 0) epan_dissect_prime_with_hfid(edt, id);
+  }
+}
+
+static bool has_cellular_envelope(packet_info *pinfo) {
+  if (!pinfo || !pinfo->rec) return false;
+  if (pinfo->rec->rec_header.packet_header.pkt_encap == WTAP_ENCAP_WIRESHARK_UPPER_PDU) return true;
+  const int gsmtap = proto_get_id_by_filter_name("gsmtap");
+  return gsmtap >= 0 && pinfo->layers && wmem_list_find(pinfo->layers, GINT_TO_POINTER(gsmtap));
+}
+
+static bool has_cellular_dissection_error(packet_info *pinfo, proto_tree *tree) {
+  if (!pinfo || !pinfo->rec ||
+      pinfo->rec->rec_header.packet_header.caplen <
+          pinfo->rec->rec_header.packet_header.len) return true;
+  if (!tree) return false;
+  for (const char *name : kDissectionErrorProtocols) {
+    const int id = proto_get_id_by_filter_name(name);
+    GPtrArray *errors = id >= 0 ? proto_get_finfo_ptr_array(tree, id) : nullptr;
+    if (errors && errors->len > 0) return true;
+  }
+  return false;
+}
+
+static std::string encapsulated_protocol_label(packet_info *pinfo, proto_tree *tree) {
+  // A layer can be recorded before its dissector throws. Do not promote that
+  // attempted decode (or a truncated capture) to a known summary protocol.
+  if (!tree || !pinfo->layers || has_cellular_dissection_error(pinfo, tree)) return "Unknown";
+  // Use the protocols actually invoked by Wireshark, not the untrusted
+  // dissector-name TLV or Info text. LTE RRC channel dissectors can leave the
+  // protocol column empty and current_proto is restored after dissection.
+  for (auto *item = wmem_list_tail(pinfo->layers); item;
+       item = wmem_list_frame_prev(item)) {
+    const int id = GPOINTER_TO_INT(wmem_list_frame_data(item));
+    const char *filter = proto_get_protocol_filter_name(id);
+    if (!filter) continue;
+    // Reaching the envelope without a payload protocol is unknown. In
+    // particular, do not walk back into GSMTAP's synthetic IP/UDP transport.
+    if (strcmp(filter, "exported_pdu") == 0 || strcmp(filter, "gsmtap") == 0) break;
+    if (strcmp(filter, "frame") == 0 || strcmp(filter, "data") == 0 ||
+        strncmp(filter, "_ws.", 4) == 0) continue;
+    const char *name = proto_get_protocol_short_name(find_protocol_by_id(id));
+    if (name && !is_unusable_protocol_label(name)) return name;
+  }
+  return "Unknown";
 }
 
 bool is_unusable_protocol_label(const std::string &value) {
@@ -55,9 +99,25 @@ bool is_unusable_protocol_label(const std::string &value) {
 }
 
 std::string resolve_protocol_label(packet_info *pinfo,
-                                   const std::string &columnProtocol) {
+                                   const std::string &columnProtocol,
+                                   proto_tree *tree) {
   std::string column = trim_copy(columnProtocol);
-  if (!is_unusable_protocol_label(column)) {
+  const bool upperPdu = pinfo && pinfo->rec &&
+      pinfo->rec->rec_header.packet_header.pkt_encap == WTAP_ENCAP_WIRESHARK_UPPER_PDU;
+  if (has_cellular_envelope(pinfo)) {
+    if (tree && has_cellular_dissection_error(pinfo, tree)) return "Unknown";
+    // GSMTAP can preset COL_PROTOCOL to "LTE RRC DL_CCCH" / "LTE RRC BCCH_BCH"
+    // even when malformed; normalize GSMTAP summaries through the actual payload layers.
+    if (!upperPdu) return encapsulated_protocol_label(pinfo, tree);
+    if (!is_unusable_protocol_label(column) && column != "Exported PDU") {
+      return column;
+    }
+    return encapsulated_protocol_label(pinfo, tree);
+  }
+
+  // "Exported PDU" identifies the wrapper, not a decoded payload protocol.
+  if (!is_unusable_protocol_label(column) &&
+      !(upperPdu && column == "Exported PDU")) {
     return column;
   }
 
@@ -83,6 +143,13 @@ bool populate_packet_summary(WiresharkSession *session, int frameIdx,
   summary = CachedPacketSummary();
   if (frame.rec.presence_flags & WTAP_HAS_TS) {
     summary.timestamp = frame.rec.ts.secs + frame.rec.ts.nsecs / 1e9;
+  }
+  if (frameIdx < static_cast<int>(session->frame_interface_ids.size())) {
+    summary.interface_id = session->frame_interface_ids[frameIdx];
+    if (summary.interface_id >= 0 &&
+        static_cast<size_t>(summary.interface_id) < session->interface_names.size()) {
+      summary.interface_name = session->interface_names[summary.interface_id];
+    }
   }
   summary.length = frame.rec.rec_header.packet_header.len;
 
@@ -130,8 +197,9 @@ bool populate_packet_summary(WiresharkSession *session, int frameIdx,
     summary.destination = dst_buf;
   }
 
-  summary.protocol = resolve_protocol_label(pinfo, summary.protocol);
-  if (is_unusable_protocol_label(summary.protocol)) {
+  summary.protocol = resolve_protocol_label(pinfo, summary.protocol, frame.edt->tree);
+  if (is_unusable_protocol_label(summary.protocol) &&
+      !has_cellular_envelope(pinfo)) {
     std::string inferredProto = infer_protocol_from_packet(
         frame.rec.rec_header.packet_header.pkt_encap,
         &frame.buf,
@@ -146,11 +214,18 @@ bool populate_packet_summary(WiresharkSession *session, int frameIdx,
 
 static bool build_packet_summary(WiresharkSession *session, int frameIdx,
                                  CachedPacketSummary &summary) {
-  DissectedFrame frame;
-  if (!dissect_frame(session, frameIdx, FALSE, TRUE, nullptr, frame)) {
-    return false;
+  {
+    DissectedFrame frame;
+    if (!dissect_frame(session, frameIdx, FALSE, TRUE, nullptr, frame)) return false;
+    const bool needsTree = !frame.edt->tree && has_cellular_envelope(&frame.edt->pi);
+    if (!needsTree) return populate_packet_summary(session, frameIdx, frame, summary);
   }
-  return populate_packet_summary(session, frameIdx, frame, summary);
+  // Older archives carry RRC inside UDP/GSMTAP, discovered only after the
+  // first dissection. Build a sparse invisible tree only for their missing
+  // labels; ordinary network paging keeps its tree-free path.
+  DissectedFrame fallback;
+  if (!dissect_frame(session, frameIdx, TRUE, FALSE, TRUE, nullptr, fallback)) return false;
+  return populate_packet_summary(session, frameIdx, fallback, summary);
 }
 
 CachedPacketSummary get_or_build_packet_summary(
@@ -179,6 +254,8 @@ void append_packet_summary_json(json &items, int frameIdx,
   items.push_back({
       {"frameNumber", frameIdx + 1},
       {"time", summary.timestamp},
+      {"interfaceId", summary.interface_id},
+      {"interfaceName", summary.interface_name},
       {"source", summary.source},
       {"destination", summary.destination},
       {"protocol", summary.protocol},

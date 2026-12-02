@@ -7,9 +7,13 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
 from datetime import datetime, timezone
 from urllib.parse import quote
+
+if sys.flags.isolated:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_runtime_licenses import check as check_licenses
 from check_release_inventory import checked_build, checked_apk, BRIDGE
@@ -18,12 +22,16 @@ ROOT = Path(__file__).resolve().parents[1]
 SAFE_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]*\Z')
 
 
-def digest(path):
+def stream_digest(stream):
     checksum = hashlib.sha256()
-    with path.open('rb') as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-            checksum.update(chunk)
+    for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+        checksum.update(chunk)
     return checksum.hexdigest()
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return stream_digest(stream)
 
 
 def read_json(path):
@@ -114,6 +122,22 @@ def packaged_members(archive, kind, abis, libraries):
     return sorted(members)
 
 
+def native_materials():
+    deps = read_json(ROOT / 'native_build/native-deps.json')
+    sources = read_json(ROOT / 'native_build/native-sources.json')
+    provenance = read_json(ROOT / sources['verificationRecord'])
+    if (deps['sha256'] != sources['binaryArchiveSha256'] or
+            provenance['pinnedBinaryArchiveSha256'] != deps['sha256'] or
+            provenance['sourceArchiveSha256'] != sources['sha256']):
+        raise ValueError('Native source, binary and provenance archive linkage differs')
+    return deps, sources, provenance
+
+
+def cellular_probe_expected(build):
+    return (bool(build.get('featureFlags', {}).get('CELLULAR_CAPTURE_ENABLED'))
+            and 'arm64-v8a' in build.get('abis', []))
+
+
 def checked_apk_inputs(inventory_path, apk):
     """Read-only validation; never stages or bypasses create_apk's clean guard."""
     inventory = read_json(inventory_path)
@@ -126,13 +150,7 @@ def checked_apk_inputs(inventory_path, apk):
         raise ValueError('APK release requires one supported architecture')
     if not re.fullmatch(r'[0-9][A-Za-z0-9._-]*', build['versionName']):
         raise ValueError('APK version must be portable in a filename')
-    deps = read_json(ROOT / 'native_build/native-deps.json')
-    sources = read_json(ROOT / 'native_build/native-sources.json')
-    provenance = read_json(ROOT / sources['verificationRecord'])
-    if (deps['sha256'] != sources['binaryArchiveSha256'] or
-            provenance['pinnedBinaryArchiveSha256'] != deps['sha256'] or
-            provenance['sourceArchiveSha256'] != sources['sha256']):
-        raise ValueError('Native source, binary and provenance archive linkage differs')
+    deps, sources, provenance = native_materials()
     outputs = [name for component in provenance['components'] for name in component['outputs']]
     if (len(outputs) != len(set(outputs)) or
             {c['name'] for c in provenance['components']} != {c['name'] for c in sources['components']} or
@@ -142,9 +160,15 @@ def checked_apk_inputs(inventory_path, apk):
     libraries.update(runtime_native_libraries(inventory))
     if build['tlsEnabled']:
         libraries.add(BRIDGE)
+    if cellular_probe_expected(build):
+        libraries.add('libcellular_probe.so')
     with zipfile.ZipFile(apk) as archive:
         packaged_members(archive, 'apk', build['abis'], libraries)
     return build, libraries
+
+
+def apk_release_name(build):
+    return f'LayerAnalyzer-{build["abis"][0]}-{build["versionName"]}.apk'
 
 
 def create_apk(stage, inventory_path, apk):
@@ -154,7 +178,7 @@ def create_apk(stage, inventory_path, apk):
         raise ValueError('Commit reviewed changes before packaging; checkout must be clean')
     build, _ = checked_apk_inputs(inventory_path, apk)
     stage.mkdir(parents=True, exist_ok=True)
-    name = f'LayerAnalyzer-{build["abis"][0]}-{build["versionName"]}.apk'
+    name = apk_release_name(build)
     shutil.copyfile(apk, stage / name)
     write_checksums(stage)
     verify_apk(stage, 'v' + build['versionName'])
@@ -177,7 +201,7 @@ def checked_inventory(inventory, review):
     return reviewed
 
 
-def make_sbom(inventory, commit, source_name, stage, deps, sources, provenance):
+def make_sbom(inventory, commit, source_name, stage, deps, sources, provenance, *, candidate_apk=None):
     reviewed = checked_inventory(inventory, read_json(ROOT / 'docs/dependency-licenses.json'))
     packages, files, relationships = [], [], []
     maven_ids = {}
@@ -202,7 +226,8 @@ def make_sbom(inventory, commit, source_name, stage, deps, sources, provenance):
     app = package('SPDXRef-App', 'LayerAnalyzer', inventory['build']['versionName'],
                   'GPL-3.0-only', comment='Source commit: ' + commit)
     relation('SPDXRef-DOCUMENT', 'DESCRIBES', app)
-    file('SPDXRef-AppSource', './' + source_name, digest(stage / source_name), app)
+    if source_name is not None:
+        file('SPDXRef-AppSource', './' + source_name, digest(stage / source_name), app)
     for index, (coordinate, component) in enumerate(sorted(reviewed.items())):
         group, name, version = coordinate.split(':')
         identifier = package(f'SPDXRef-Maven-{index}', coordinate, version,
@@ -234,6 +259,8 @@ def make_sbom(inventory, commit, source_name, stage, deps, sources, provenance):
                 raise ValueError('Duplicate native output: ' + output)
             native_ids[output] = identifier
     for index, (name, sha) in enumerate(sorted(deps['files'].items())):
+        if candidate_apk is not None and name.split('/')[0] not in inventory['build']['abis']:
+            continue
         owner = native_ids[Path(name).name]
         file(f'SPDXRef-NativeInput-{index}', './native-inputs/' + name, sha, owner)
     if set(deps['files']) != {abi + '/' + name for abi in deps['abis'] for name in native_ids}:
@@ -256,8 +283,8 @@ def make_sbom(inventory, commit, source_name, stage, deps, sources, provenance):
         vendored.append(('libilbc', 'e99f6879f6ae1c8c53f9ce7024abb33ce3173795', 'BSD-3-Clause'))
     for name, version, license_id in vendored:
         identifier = package('SPDXRef-Vendored-' + name, name, version, license_id,
-                             comment='Build input; see THIRD_PARTY_NOTICES.md and license-materials.zip. '
-                             'NDK runtime comes from the toolchain; other source is in the application ZIP.')
+                             comment='Build input; see THIRD_PARTY_NOTICES.md and the corresponding source. '
+                             'NDK runtime comes from the toolchain.')
         relation(app, 'DEPENDS_ON', identifier)
 
     if inventory['build']['tlsEnabled']:
@@ -275,7 +302,11 @@ def make_sbom(inventory, commit, source_name, stage, deps, sources, provenance):
     known_libraries.update(runtime_libraries)
     if inventory['build']['tlsEnabled']:
         known_libraries.add(BRIDGE)
-    for archive_path in sorted(list(stage.glob('*.apk')) + list(stage.glob('*.aab'))):
+    if cellular_probe_expected(inventory['build']):
+        known_libraries.add('libcellular_probe.so')
+    archives = ([candidate_apk] if candidate_apk is not None else
+                sorted(list(stage.glob('*.apk')) + list(stage.glob('*.aab'))))
+    for archive_path in archives:
         kind = archive_path.suffix[1:]
         artifact_id = 'SPDXRef-' + kind
         file(artifact_id, './' + archive_path.name, digest(archive_path), app)
@@ -290,8 +321,8 @@ def make_sbom(inventory, commit, source_name, stage, deps, sources, provenance):
                 if basename in runtime_libraries:
                     owner = maven_ids[runtime_libraries[basename]]
                 identifier = f'SPDXRef-{kind}-Library-{index}'
-                file(identifier, './' + archive_path.name + '!/' + name,
-                     hashlib.sha256(archive.read(name)).hexdigest(), owner)
+                with archive.open(name) as member:
+                    file(identifier, './' + archive_path.name + '!/' + name, stream_digest(member), owner)
                 relation(artifact_id, 'CONTAINS', identifier)
 
     return {'spdxVersion': 'SPDX-2.3', 'dataLicense': 'CC0-1.0',
@@ -300,12 +331,89 @@ def make_sbom(inventory, commit, source_name, stage, deps, sources, provenance):
             + hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest(),
             'creationInfo': {'creators': ['Tool: LayerAnalyzer-stage-release'],
                              'created': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')},
-            'comment': 'Resolved Gradle inputs (including metadata), pinned native inputs for both ABIs, '
+            'comment': 'Resolved Gradle inputs (including metadata), pinned native inputs, '
             'enabled vendored components and actual packaged shared libraries when APK/AAB supplied. '
             'Not a DEX reachability analysis, vulnerability clearance or corresponding-source certification. '
             'Native license conclusions remain NOASSERTION; consult the supplied notices and source. '
             'Android system libraries and host/test/compiler dependencies are outside scope.',
             'packages': packages, 'files': files, 'relationships': relationships}
+
+
+def candidate_native_inputs(build, deps, sources, provenance):
+    """Distinguish the historical archive from the reviewed local replacement."""
+    abi = build['abis'][0]
+    inputs = dict(deps['files'])
+    kind = 'pinned-archive-inputs'
+    build_record_path = ROOT / sources['verificationRecord']
+    overlay = deps.get('requiredLocalRebuild') or deps.get('localRebuild')
+    if overlay:
+        kind = 'pinned-archive-plus-local-rebuild'
+        build_record_path = ROOT / 'native_build/provenance/wireshark-4.0.10-r3.json'
+        local = read_json(build_record_path)
+        if (local['baseBinaryArchiveSha256'] != deps['sha256'] or
+                local['baseSourceArchiveSha256'] != sources['sha256'] or
+                local['historicalVerificationRecordSha256'] != digest(ROOT / sources['verificationRecord']) or
+                local['buildRecord']['patchSha256'] != overlay['patchSha256'] or
+                digest(ROOT / overlay['patch']) != overlay['patchSha256'] or
+                overlay['files'] != {a + '/libwireshark.so': local['buildRecord']['builds'][a]['librarySha256']
+                                     for a in deps['abis']}):
+            raise ValueError('Local overlay differs from reviewed native build record')
+        inputs.update(overlay['files'])
+        provenance = local
+    expected = {k: v for k, v in inputs.items() if k.startswith(abi + '/')}
+    if build.get('nativeInputs') != expected:
+        raise ValueError('Resolved pre-strip native inputs differ from the candidate ABI pin/overlay')
+    native_build = provenance.get('buildRecord', {})
+    abi_build = native_build.get('builds', {}).get(abi, {})
+    if (type(abi_build.get('exitCode')) is not int or abi_build['exitCode'] != 0 or
+            not abi_build.get('command') or not abi_build.get('toolchain') or
+            abi_build.get('librarySha256') != expected[abi + '/libwireshark.so'] or
+            native_build.get('sourceArchiveSha256') != provenance.get('baseSourceArchiveSha256', sources['sha256'])):
+        raise ValueError('Missing or mismatched Wireshark ABI build record')
+    return inputs, {'inputMode': kind, 'buildRecordPath': build_record_path.relative_to(ROOT).as_posix(),
+                    'buildRecordFileSha256': digest(build_record_path), 'wiresharkBuildRecord': abi_build}
+
+
+def candidate_record(inventory_path, apk):
+    """Check one existing candidate as data; no packaging, git, signing or network."""
+    if apk.suffix != '.apk':
+        raise ValueError('Candidate must be an APK')
+    inventory_hash = digest(inventory_path)
+    build, _ = checked_apk_inputs(inventory_path, apk)
+    inventory = read_json(inventory_path)
+    if inventory['build'] != build or digest(inventory_path) != inventory_hash:
+        raise ValueError('Inventory changed during verification')
+    for flag in ('g729', 'ilbc'):
+        if type(build.get(flag)) is not bool:
+            raise ValueError('Missing/non-boolean inventory codec flag: ' + flag)
+    flags = build.get('featureFlags', {})
+    if any(type(flags.get(k)) is not bool for k in (
+            'STATISTICS_V2', 'CELLULAR_CAPTURE_ENABLED', 'CELLULAR_IMS_ENABLED',
+            'CELLULAR_VENDOR_ACCEPTANCE', 'CELLULAR_EPS_ACCEPTANCE')):
+        raise ValueError('Missing/non-boolean Release feature flags')
+
+    deps_path = ROOT / 'native_build/native-deps.json'
+    sources_path = ROOT / 'native_build/native-sources.json'
+    deps, sources, provenance = native_materials()
+    record_path = ROOT / sources['verificationRecord']
+    inputs, native = candidate_native_inputs(build, deps, sources, provenance)
+    sbom = make_sbom(inventory, 'NOASSERTION', None, None, dict(deps, files=inputs), sources,
+                     provenance, candidate_apk=apk)
+    with zipfile.ZipFile(apk) as archive:
+        licenses = {n: hashlib.sha256(archive.read(n)).hexdigest() for n in sorted(archive.namelist())
+                    if n in ('assets/THIRD_PARTY_NOTICES.txt', 'assets/wireshark-data/COPYING')
+                    or (n.startswith('assets/licenses/') and not n.endswith('/'))}
+    if digest(apk) != build['apkSha256']:
+        raise ValueError('APK changed during verification')
+    return {'schemaVersion': 1, 'apkSha256': build['apkSha256'], 'apkName': apk.name,
+            'inventorySha256': inventory_hash, 'build': build, 'packagedLicenseSha256': licenses,
+            'spdx': sbom, 'native': {
+                'binaryArchiveSha256': deps['sha256'], 'sourceArchiveSha256': sources['sha256'],
+                'binaryManifestSha256': digest(deps_path), 'sourceManifestSha256': digest(sources_path),
+                'verificationRecord': sources['verificationRecord'], 'verificationRecordSha256': digest(record_path),
+                **native},
+            'notVerifiedByThisCommand': ['signature', 'deviceAcceptance', 'cleanContainerRebuild',
+                                         'archiveBytes', 'anonymousArchiveAvailability', 'applicationSourceCommit']}
 
 
 def create(stage, inventory_path, apk=None, aab=None):
@@ -382,18 +490,30 @@ def create(stage, inventory_path, apk=None, aab=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['create', 'verify', 'create-apk', 'verify-apk'])
-    parser.add_argument('--staging', required=True, type=Path)
+    parser.add_argument('command', choices=['create', 'verify', 'create-apk', 'verify-apk', 'candidate-record'])
+    parser.add_argument('--staging', type=Path)
     parser.add_argument('--inventory', type=Path)
     parser.add_argument('--apk', type=Path)
     parser.add_argument('--aab', type=Path)
     parser.add_argument('--tag')
     args = parser.parse_args()
+    if args.command == 'candidate-record':
+        if (not args.inventory or bool(args.apk) == bool(args.staging) or args.aab or args.tag):
+            parser.error('candidate-record requires --inventory and exactly one of --apk or --staging')
+    elif not args.staging:
+        parser.error('--staging is required')
     if args.command in ('create', 'create-apk') and not args.inventory:
         parser.error('create requires --inventory')
     if args.command == 'create-apk' and (not args.apk or args.aab):
         parser.error('create-apk requires --apk and does not accept --aab')
     try:
+        if args.command == 'candidate-record':
+            apk = args.apk if args.apk else verify_apk(args.staging)
+            result = candidate_record(args.inventory, apk)
+            if args.staging and apk.name != apk_release_name(result['build']):
+                raise ValueError('Staged APK name differs from runtime inventory')
+            print(json.dumps(result, indent=2))
+            return
         stage = args.staging.resolve()
         if args.command == 'verify-apk':
             verify_apk(stage, args.tag)

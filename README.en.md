@@ -15,6 +15,7 @@ Original author and maintainer: [cheig](https://github.com/cheig). Upstream proj
 - Capture device traffic through Android's VPN interface with the user's VPN permission.
 - [Decrypt TLS](docs/vpn_tls_decryption_usage.md) using a matching NSS key log, or opt in to a local VPN proxy for authorized TLS 1.2/1.3 over TCP traffic. Active proxying is off by default.
 - Analyze SIP/RTP/RTCP streams and calls; play or export supported audio and video.
+- Cellular signaling analysis & capture: import and inspect offline LTE/NR RRC, NAS, and IMS/SIP sessions with multi-format exports; optionally start user-initiated root cellular capture on supported ARM64 devices and manage unified capture history with filtering and sorting.
 - Optionally use an AI service with your own API key. Privacy settings control the data sent to the provider, and analysis reports reference packet evidence.
 
 Requires Android 8.0 (API 26) or later. Release packages target ARM64; an x86_64 emulator variant is available for development.

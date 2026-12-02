@@ -296,7 +296,7 @@ object CaptureOpenPlanner {
             analysisFile = source.analysisFile,
             scope = if (source.singleSegment) CaptureOpenScope.SingleSegment else CaptureOpenScope.WholeCapture,
             secretAssetId = secretAssetId,
-            contextIncomplete = source.contextIncomplete,
+            contextIncomplete = source.contextIncomplete || (manifest?.cellular != null && !captureComplete),
             notices = notices.toList(),
             totalFrames = source.totalFrames,
             byteLength = source.byteLength,

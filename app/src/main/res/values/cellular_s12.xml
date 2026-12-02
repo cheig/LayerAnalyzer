@@ -1,0 +1,12 @@
+<resources>
+    <string name="cell_live_classification_counts">In preview: %1$,d classified · %2$,d unknown or pending</string>
+    <string name="cell_live_message_types">Message types</string>
+    <string name="cell_live_type_filters">Message type filters</string>
+    <string name="cell_live_search_types">Search types</string>
+    <string name="cell_live_filter_select_all">Select all</string>
+    <string name="cell_live_filter_select_none">Select none</string>
+    <string name="cell_live_filter_done">Done</string>
+    <string name="cell_live_unknown_source">Unknown source</string>
+    <string name="cell_live_unknown_message">Unknown message</string>
+    <string name="cell_live_entry_range">Entry %1$d · %2$s · offset %3$d · %4$d of %5$d bytes</string>
+</resources>

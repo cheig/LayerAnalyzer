@@ -45,6 +45,8 @@ class CaptureArtifactLifecycle internal constructor(
             .joinToString("") { "%02x".format(it.toInt() and 255) }
 
     fun exportDirectory(file: File): File {
+        if (CellularRawRepository.captureIdForFile(file) != null)
+            throw java.io.IOException("Full cellular content requires explicit export from its raw session.")
         val root = CaptureFiles.child(files, "exports")
         val directory = CaptureFiles.child(root, identityForFile(file))
         check(directory.mkdirs() || directory.isDirectory)
@@ -78,33 +80,38 @@ class CaptureArtifactLifecycle internal constructor(
 
     fun purge(captureId: String) = cleanup(captureId, CaptureCleanupReason.Deleted)
 
+    /** Non-destructive admission for ordinary URI imports. Zero is an exact fit; -1 is over quota. */
+    internal fun remainingCaptureBytes(maxBytes: Long): Long {
+        require(maxBytes >= 0)
+        var remaining = maxBytes
+        fun fits(directory: File): Boolean = CaptureFiles.children(directory).all { file ->
+            if (file.isDirectory) fits(file) else {
+                val size = file.length()
+                if (size > remaining) false else {
+                    remaining -= size
+                    true
+                }
+            }
+        }
+        return if (fits(captures) && fits(CaptureFiles.child(noBackup, "cellular-sessions"))) remaining else -1L
+    }
+
     internal fun enforceQuota(maxBytes: Long, requiredBytes: Long, protectedFiles: List<File>): Boolean {
         require(maxBytes >= 0 && requiredBytes >= 0)
         if (requiredBytes > maxBytes) return false
-        val availableBudget = maxBytes - requiredBytes
         val protectedPaths = protectedFiles.map { it.canonicalFile.toPath() }
-        fun storedBytes(file: File): Long = if (file.isDirectory) {
-            CaptureFiles.children(file).sumOf(::storedBytes)
-        } else {
-            file.length()
-        }
-        fun usageBytes(): Long = CaptureFiles.children(captures).sumOf(::storedBytes)
-
-        var totalBytes = usageBytes()
+        var remaining = remainingCaptureBytes(maxBytes)
         val candidates = CaptureFiles.children(captures)
-            .filter {
-                (it.isDirectory && artifacts.isValidCaptureId(it.name)) ||
-                    (it.isFile && it.extension.lowercase() in setOf("pcap", "pcapng"))
-            }
+            .filter { (it.isDirectory && artifacts.isValidCaptureId(it.name)) || isCaptureFile(it) }
             .sortedBy { it.lastModified() }
         for (file in candidates) {
-            if (totalBytes <= availableBudget) break
+            if (remaining >= requiredBytes) break
             if (!file.exists()) continue
-            val targets = if (file.isDirectory) {
-                listOf(file, artifacts.legacyCaptureFile(file.name))
-            } else {
-                listOf(file)
-            }
+            val id = if (file.isDirectory) file.name else identityForFile(file)
+            val exported = CaptureFiles.child(CaptureFiles.child(files, "exports"), id)
+            val sidecar = if (file.isFile) CaptureFiles.child(captures, "${file.name}.report.json") else null
+            // A hash-named sibling is a separate legacy capture, not part of this directory.
+            val targets = listOfNotNull(file, sidecar, exported)
             if (targets.any { target ->
                 val targetPath = target.canonicalFile.toPath()
                 protectedPaths.any { protected ->
@@ -116,9 +123,9 @@ class CaptureArtifactLifecycle internal constructor(
             } catch (_: java.io.IOException) {
                 continue
             }
-            totalBytes = usageBytes()
+            remaining = remainingCaptureBytes(maxBytes)
         }
-        return totalBytes <= availableBudget
+        return remaining >= requiredBytes
     }
 
     /** Called only after native close AND secret lease release, including file switches. */
@@ -126,35 +133,88 @@ class CaptureArtifactLifecycle internal constructor(
         val id = artifacts.captureIdForFile(file) ?: return
         val state = artifacts.read(id) as? CaptureArtifactState.Present ?: return
         if (state.manifest.retentionPolicy == CaptureRetentionPolicy.KeepCaptureTransientSecrets) {
+            checkCleanupBinding(id, artifacts.captureDirectory(id), null)
+            journalEvent(id, null)
             publish(id, CaptureCleanupReason.TransientSecretsExpired, false, null)
             CaptureFileAccess.retryWhenReleased { cleanup(id, CaptureCleanupReason.TransientSecretsExpired) }
         }
     }
 
+    private fun isCaptureFile(file: File): Boolean = file.isFile &&
+        file.extension.lowercase(java.util.Locale.ROOT) in CAPTURE_EXTENSIONS
+
+    private fun journalEvent(id: String, legacyName: String?): JSONObject? {
+        val eventFile = CaptureFiles.child(journal, "$id.json")
+        if (!eventFile.isFile) return null
+        val event = readEvent(eventFile)
+        val previousName = if (event.isNull("legacyName")) null else event.getString("legacyName")
+        if (previousName != legacyName) throw TlsAssetException(TlsAssetErrorCode.BINDING_MISMATCH)
+        return event
+    }
+
+    private fun checkCleanupBinding(id: String, directory: File, legacy: File?) {
+        // Exports, secrets and journal are keyed only by ID; reject ambiguous ownership in either direction.
+        val ambiguous = if (legacy != null) {
+            directory.exists() || legacy.isDirectory || identityForFile(legacy) != id
+        } else {
+            FILE_ID.matches(id) && CaptureFiles.children(captures).any { isCaptureFile(it) && identityForFile(it) == id }
+        }
+        if (ambiguous) throw TlsAssetException(TlsAssetErrorCode.BINDING_MISMATCH)
+    }
+
+    private fun unsharedFingerprints(selected: File, paths: List<File>, previous: Set<String>): Set<String> {
+        val calculator = CaptureFingerprintCalculator()
+        val bySize = paths.filter(::isCaptureFile).groupBy({ it.length() }) { calculator.calculate(it) }
+        val owned = bySize.values.flatten().toSet()
+        val remaining = (owned + previous).toMutableSet()
+        val unknownSizes = (previous - owned).toMutableSet()
+        if (remaining.isEmpty()) return remaining
+
+        fun excludeShared(file: File) {
+            if (remaining.isEmpty()) return
+            if (file.isDirectory) {
+                CaptureFiles.children(file).forEach(::excludeShared)
+            } else if (isCaptureFile(file) &&
+                (unknownSizes.isNotEmpty() || bySize[file.length()]?.any { it in remaining } == true)) {
+                val hash = calculator.calculate(file)
+                remaining.remove(hash)
+                unknownSizes.remove(hash)
+            }
+        }
+        // Workspaces are keyed by content, not path: another capture with identical bytes still owns that key.
+        CaptureFiles.children(captures).filter { it != selected &&
+            (isCaptureFile(it) || it.isDirectory && artifacts.isValidCaptureId(it.name)) }.forEach(::excludeShared)
+        return remaining
+    }
+
     private fun cleanup(id: String, reason: CaptureCleanupReason, legacyName: String? = null) {
         val directory = artifacts.captureDirectory(id)
         val legacy = legacyName?.let { CaptureFiles.child(captures, it) }
-            ?: artifacts.legacyCaptureFile(id)
-        if (legacyName != null && identityForFile(legacy) != id)
-            throw TlsAssetException(TlsAssetErrorCode.BINDING_MISMATCH)
         val exported = CaptureFiles.child(CaptureFiles.child(files, "exports"), id)
-        val report = CaptureFiles.child(captures, "${legacy.name}.report.json")
-        val targets = listOf(directory, legacy, report, exported)
+        val report = legacy?.let { CaptureFiles.child(captures, "${it.name}.report.json") }
+        // Null legacyName permanently selects the directory, even if a prior attempt already removed it.
+        val selected = legacy ?: directory
+        val names = if (reason == CaptureCleanupReason.Deleted)
+            CaptureDisplayNames(captures, noBackup).ownedFiles(id, legacyName) else emptyList()
+        val targets = listOfNotNull(selected, report, exported) + names
         CaptureFileAccess.idle(targets) {
+            checkCleanupBinding(id, directory, legacy)
+            val prior = journalEvent(id, legacyName)
             targets.forEach(CaptureFiles::checkTree)
+            var fingerprints: Set<String> = emptySet()
             // purgeCapture reserves the secrets directory through this entire transaction.
             secrets.purgeCapture(id, beforePurge = {
-                val paths = CaptureFiles.children(directory).filter { it.isFile } + legacy
-                val fingerprints = paths.filter { it.isFile && it.extension in setOf("pcap", "pcapng") }
-                    .map { CaptureFingerprintCalculator().calculate(it) }.toSet()
+                val paths = if (legacy != null) listOfNotNull(legacy.takeIf { it.isFile }, report?.takeIf { it.isFile })
+                    else directory.walkTopDown().filter { it.isFile }.toList()
+                fingerprints = unsharedFingerprints(selected, paths, prior?.let(::fingerprints).orEmpty())
                 publish(id, reason, false, legacyName, fingerprints)
                 clearRecords(paths, reason == CaptureCleanupReason.Deleted, fingerprints)
             }) {
                 CaptureFiles.deleteTree(exported)
                 if (reason == CaptureCleanupReason.Deleted) {
-                    CaptureFiles.deleteTree(directory)
-                    CaptureFiles.deleteTree(legacy)
-                    CaptureFiles.deleteTree(report)
+                    CaptureFiles.deleteTree(selected)
+                    report?.let(CaptureFiles::deleteTree)
+                    names.forEach(CaptureFiles::deleteTree)
                 } else {
                     val state = artifacts.read(id) as? CaptureArtifactState.Present
                     state?.manifest?.let { manifest ->
@@ -163,7 +223,7 @@ class CaptureArtifactLifecycle internal constructor(
                     }
                     CaptureFiles.deleteTree(artifacts.analysisFile(id))
                 }
-                publish(id, reason, true, legacyName)
+                publish(id, reason, true, legacyName, fingerprints)
             }
         }
     }
@@ -202,8 +262,9 @@ class CaptureArtifactLifecycle internal constructor(
                             tls = state.manifest.tls.copy(complete = false))
                         artifacts.storeRecovered(interrupted) // failure must still be visibly interrupted
                         val packets = artifacts.recoverPackets(interrupted)
-                        artifacts.storeRecovered(packets)
-                        if (packets.retentionPolicy == CaptureRetentionPolicy.KeepCaptureAndSecrets) {
+                        artifacts.storeRecovered(if (packets.cellular != null) packets.copy(finalized = true,
+                            finalizedAtMillis = System.currentTimeMillis()) else packets)
+                        if (packets.cellular == null && packets.retentionPolicy == CaptureRetentionPolicy.KeepCaptureAndSecrets) {
                             val ref = secrets.recoverCapture(id)
                             artifacts.storeRecovered(packets.copy(secretsPersistedSequence = ref?.watermark?.sequence ?: 0,
                                 tls = packets.tls.copy(secretsAssetId = ref?.assetId, complete = false)))
@@ -214,6 +275,12 @@ class CaptureArtifactLifecycle internal constructor(
                 if (state?.manifest?.retentionPolicy == CaptureRetentionPolicy.KeepCaptureTransientSecrets)
                     cleanup(id, CaptureCleanupReason.TransientSecretsExpired)
             }
+        }
+        CellularRawRepository(noBackup, captures).recoverAtStartup().forEach { (id, failure) ->
+            results += CaptureRecoveryResult(id, failure?.let {
+                if (it == com.example.layanalyzer.capture.cellular.RawFailure.InUse) TlsAssetErrorCode.IN_USE
+                else TlsAssetErrorCode.IO_ERROR
+            })
         }
         return results
     }
@@ -250,12 +317,11 @@ class CaptureArtifactLifecycle internal constructor(
                         captureFingerprints: Set<String> = emptySet()) {
         if (!journal.mkdirs() && !journal.isDirectory) throw TlsAssetException(TlsAssetErrorCode.IO_ERROR)
         val target = CaptureFiles.child(journal, "$id.json")
-        val allFingerprints = captureFingerprints + if (target.isFile) fingerprints(readEvent(target)) else emptySet()
         val temporary = File.createTempFile("event-", ".tmp", journal)
         try {
             val encoded = JSONObject().put("schemaVersion", 1).put("captureId", id)
                 .put("reason", reason.name).put("completed", completed)
-                .put("captureFingerprints", org.json.JSONArray(allFingerprints.sorted()))
+                .put("captureFingerprints", org.json.JSONArray(captureFingerprints.sorted()))
                 .put("legacyName", legacyName ?: JSONObject.NULL).toString().toByteArray(Charsets.UTF_8)
             if (encoded.size > MAX_EVENT_BYTES) throw TlsAssetException(TlsAssetErrorCode.CAPACITY_EXCEEDED)
             FileOutputStream(temporary).use { output ->
@@ -274,6 +340,8 @@ class CaptureArtifactLifecycle internal constructor(
 
     companion object {
         private const val MAX_EVENT_BYTES = 1024L * 1024 // same as the capture manifest metadata budget
+        private val FILE_ID = Regex("file-[0-9a-f]{64}")
+        private val CAPTURE_EXTENSIONS = setOf("pcap", "pcapng")
         private val LEGACY_PLAINTEXT_EXPORT = Regex("(?:tls-stream-.*\\.bin|packet-.*-(?:details\\.txt|bytes\\.hex\\.txt)|http-objects-.*\\.zip|[0-9]+-.*)")
         private val changes = MutableStateFlow(0L)
         val cleanupRevision = changes.asStateFlow()

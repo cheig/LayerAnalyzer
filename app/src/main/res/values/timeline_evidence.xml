@@ -1,0 +1,14 @@
+<resources>
+    <string name="timeline_title">Cross-layer evidence timeline</string>
+    <string name="timeline_window">%1$.3f – %2$.3f s</string>
+    <string name="timeline_scope">Drag the two handles to narrow the time window. Sources are existing capture summaries, not new decodes. Untimed events are omitted. Similar times alone do not imply a relationship.</string>
+    <string name="timeline_align">I verified all sources use aligned timestamps. Compare this window.</string>
+    <string name="timeline_unalign">Stop comparing aligned sources</string>
+    <string name="timeline_counts">%1$d events · %2$d temporal candidates (not causes)</string>
+    <string name="timeline_save">Save window evidence ZIP (metadata only)</string>
+    <string name="timeline_saved">Window evidence saved.</string>
+    <string name="timeline_error">Could not read or save this window. Check the capture and destination, then reopen the timeline.</string>
+    <string name="timeline_unknown">Timing uncertainty not specified</string>
+    <string name="timeline_clipped">Span continues outside this window; frame links withheld.</string>
+    <string name="timeline_mixed">Multiple observation points: only frame events are shown. These summaries do not identify a clock for each interface; cross-source comparison is unavailable.</string>
+</resources>

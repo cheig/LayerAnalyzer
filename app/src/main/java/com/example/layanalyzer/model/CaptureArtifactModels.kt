@@ -36,7 +36,8 @@ data class CaptureArtifactManifest(
     /** True only after an atomic commit replaced the manifest with a complete one. */
     val finalized: Boolean = false,
     /** Capture-level completeness: writers drained, nothing dropped, not interrupted. */
-    val complete: Boolean = false
+    val complete: Boolean = false,
+    val cellular: CellularManifestInfo? = null
 ) {
     /** No PCAP truncation, drop or interruption; independent of the secrets side. */
     val captureIsComplete: Boolean get() = finalized && complete && !interrupted
@@ -78,7 +79,7 @@ data class CaptureTlsAssets(
 /** How the packets were observed. Explicit wire strings; never Kotlin ordinals (C04). */
 enum class CaptureMode(val wireName: String) {
     VpnCapture("vpn_capture"),
-    ActiveTlsProxy("active_tls_proxy");
+    ActiveTlsProxy("active_tls_proxy"), CellularSignaling("cellular_signaling");
 
     companion object {
         fun fromWire(value: String?): CaptureMode? = entries.firstOrNull { it.wireName == value }
@@ -88,7 +89,7 @@ enum class CaptureMode(val wireName: String) {
 /** Where in the path the packets were captured. Explicit wire strings (C04). */
 enum class PacketVantage(val wireName: String) {
     TunInterface("tun_interface"),
-    AppToLocalProxy("app_to_local_proxy");
+    AppToLocalProxy("app_to_local_proxy"), ModemDiag("modem_diag");
 
     companion object {
         fun fromWire(value: String?): PacketVantage? = entries.firstOrNull { it.wireName == value }

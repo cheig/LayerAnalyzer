@@ -1,6 +1,48 @@
 {
   "schemaVersion": 1,
   "configuration": "releaseRuntimeClasspath",
+  "cellularFormatReferences": [
+    {
+      "project": "SCAT",
+      "revision": "17b3d495ac14ec64e59015beab309353d1a481a5",
+      "license": "GPL-2.0-or-later",
+      "use": "Independent LTE v30 layout and seven-channel mapping; no upstream source or reassembly code copied",
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/fgsect/scat/17b3d495ac14ec64e59015beab309353d1a481a5/src/scat/parsers/qualcomm/diagltelogparser.py",
+          "sha256": "32d22595ed47a1b4e52ed4086b1f7fd1ddc3d67438ed196d9331e44c6bc22b09"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/fgsect/scat/17b3d495ac14ec64e59015beab309353d1a481a5/README.md",
+          "sha256": "8ae090f1aac14ba90f4102e05929330638be971c93692890d7c6971230261e79"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/fgsect/scat/17b3d495ac14ec64e59015beab309353d1a481a5/COPYING",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        }
+      ]
+    },
+    {
+      "project": "QCSuper",
+      "revision": "65e14771804cec8fe70ffb55552da9d85721f0eb",
+      "license": "GPL-3.0",
+      "use": "Cross-check channel numbers and UL direction only; generic parser does not validate the v30 fragment header",
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/P1sec/QCSuper/65e14771804cec8fe70ffb55552da9d85721f0eb/src/qcsuper/modules/pcap_dump.py",
+          "sha256": "88697dc7fe11891865efe8466afd3fb1cae604cd0b3638fe1d49cfc47afcf7bc"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/P1sec/QCSuper/65e14771804cec8fe70ffb55552da9d85721f0eb/src/qcsuper/protocol/log_types.py",
+          "sha256": "0d2bc972164b1f2ad839733e7bd93298450f9a816c70c1af80b979bb5b0120d9"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/P1sec/QCSuper/65e14771804cec8fe70ffb55552da9d85721f0eb/LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+        }
+      ]
+    }
+  ],
   "components": [
     {
       "coordinate": "androidx.activity:activity-compose:1.9.3",
