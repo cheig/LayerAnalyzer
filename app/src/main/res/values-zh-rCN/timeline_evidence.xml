@@ -1,0 +1,14 @@
+<resources>
+    <string name="timeline_title">跨层证据时间线</string>
+    <string name="timeline_window">%1$.3f – %2$.3f 秒</string>
+    <string name="timeline_scope">拖动两端调整时间窗口。来源是抓包中已有的分析摘要，不代表新增解码能力。无帧时间的事件不显示；时间接近不能证明关联。</string>
+    <string name="timeline_align">我已核对所有来源的时间戳已对齐，比较此窗口</string>
+    <string name="timeline_unalign">停止比较已对齐的来源</string>
+    <string name="timeline_counts">%1$d 个事件 · %2$d 项时间候选（不代表因果）</string>
+    <string name="timeline_save">保存窗口证据 ZIP（仅元数据）</string>
+    <string name="timeline_saved">已保存窗口证据。</string>
+    <string name="timeline_error">无法读取或保存此窗口。请核对抓包和保存位置，再重新打开时间线。</string>
+    <string name="timeline_unknown">未注明时间不确定度</string>
+    <string name="timeline_clipped">事件延伸至窗口外，无法确认窗口内帧号，不提供跳转。</string>
+    <string name="timeline_mixed">多观测点文件仅显示逐帧事件。现有摘要没有逐接口时钟信息，不进行跨来源比较。</string>
+</resources>

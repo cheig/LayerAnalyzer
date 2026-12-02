@@ -43,7 +43,7 @@ import org.junit.Test
  * is represented only by the recorded NIO-505 baseline and its source revision.
  *
  * NOT a device test. The JVM loopback numbers say nothing about Android FD/PSS/PSS limits, API 26
- * or 5/30-minute device soak; see candidate device validation remains NOT_RUN for the NOT_RUN list.
+ * or 5/30-minute device soak; see docs/socks_nio_p5_evidence_2026-10-22.md for the NOT_RUN list.
  */
 class SocksNioCapacityMatrixTest {
     private val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))

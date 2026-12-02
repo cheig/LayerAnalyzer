@@ -34,7 +34,9 @@ object UnifiedNetworkTimelineBuilder {
     private const val MAX_TEMPORAL_CORRELATIONS = 2_000
 
     fun build(input: UnifiedTimelineInput): UnifiedNetworkTimeline {
-        val communication = enrichCommunication(input.communication)
+        val communication = if (input.frameEventsOnly) input.communication.copy(
+            calls = emptyList(), streams = emptyList(), rtcpStreams = emptyList(), coreProcedures = emptyList()
+        ) else enrichCommunication(input.communication)
         val events = mutableListOf<UnifiedTimelineEvent>()
         val clockRecords = linkedMapOf<String, UnifiedTimelineClock>()
         val configuredClocks = input.clocks.associateBy { it.source }
@@ -49,6 +51,7 @@ object UnifiedNetworkTimelineBuilder {
             val record = UnifiedTimelineClock(
                 source = source,
                 sourceClock = configured?.sourceClock ?: sourceClock,
+                alignmentReference = configured?.alignmentReference,
                 manualOffsetMillis = manualOffsetMillis + (configured?.manualOffsetMillis ?: 0L),
                 uncertaintyMillis = maxOf(uncertaintyMillis, configured?.uncertaintyMillis ?: 0L)
             )
@@ -77,7 +80,7 @@ object UnifiedNetworkTimelineBuilder {
             uncertaintyMillis: Long = 0L,
             details: Map<String, Any?> = emptyMap()
         ) {
-            if (!rawStart.isFinite() || !rawEnd.isFinite()) return
+            if (!rawStart.isFinite() || !rawEnd.isFinite() || (input.frameEventsOnly && sourceFrames.isEmpty())) return
             val clock = addClock(source, sourceClock, manualOffsetMillis, uncertaintyMillis)
             val offsetSeconds = clock.manualOffsetMillis / 1000.0
             val start = rawStart + offsetSeconds
@@ -191,7 +194,7 @@ object UnifiedNetworkTimelineBuilder {
         val ordered = events
             .distinctBy { listOf(it.id, it.startTime, it.endTime, it.type).joinToString("|") }
             .sortedWith(compareBy({ it.startTime }, { it.sourcePriority }, { it.sourceFrames.firstOrNull() ?: Long.MAX_VALUE }, { it.id }))
-        val correlations = temporalCorrelations(ordered)
+        val correlations = temporalCorrelations(ordered, clockRecords.values)
         val available = input.radio.dataAvailable
         val limitations = buildList {
             if (!available) {
@@ -361,10 +364,10 @@ object UnifiedNetworkTimelineBuilder {
         index: Int,
         stream: RtpStreamSummary
     ) {
-        val first = stream.packets.minByOrNull { it.time }
+        val first = stream.packets.minByOrNull { it.time } ?: return
         val last = stream.packets.maxByOrNull { it.time } ?: first
-        val start = first?.time ?: 0.0
-        val end = last?.time ?: start
+        val start = first.time
+        val end = last.time
         add(
             id = "rtp-stream-$index",
             track = UnifiedTimelineTrack.Media,
@@ -372,7 +375,7 @@ object UnifiedNetworkTimelineBuilder {
             rawStart = start,
             rawEnd = end,
             source = "capture.rtp",
-            sourceFrames = listOfNotNull(first?.frameNumber, last?.frameNumber),
+            sourceFrames = listOf(first.frameNumber, last.frameNumber),
             sourceClock = "epoch_seconds",
             manualOffsetMillis = 0L,
             uncertaintyMillis = 0L,
@@ -394,10 +397,10 @@ object UnifiedNetworkTimelineBuilder {
         index: Int,
         stream: RtcpStreamSummary
     ) {
-        val first = stream.reports.minByOrNull { it.time }
+        val first = stream.reports.minByOrNull { it.time } ?: return
         val last = stream.reports.maxByOrNull { it.time } ?: first
-        val start = first?.time ?: 0.0
-        val end = last?.time ?: start
+        val start = first.time
+        val end = last.time
         add(
             id = "rtcp-stream-$index",
             track = UnifiedTimelineTrack.Media,
@@ -405,7 +408,7 @@ object UnifiedNetworkTimelineBuilder {
             rawStart = start,
             rawEnd = end,
             source = "capture.rtcp",
-            sourceFrames = listOfNotNull(first?.frameNumber, last?.frameNumber),
+            sourceFrames = listOf(first.frameNumber, last.frameNumber),
             sourceClock = "epoch_seconds",
             manualOffsetMillis = 0L,
             uncertaintyMillis = 0L,
@@ -493,12 +496,11 @@ object UnifiedNetworkTimelineBuilder {
         expert: ExpertInfoSummary,
         statistics: CaptureStatistics?
     ) {
+        val times = statistics?.run { (tcpSummaries + tlsSummaries + dnsSummaries + httpSummaries)
+            .associate { it.frameNumber to it.time } }.orEmpty()
         expert.items.forEachIndexed { index, item ->
-            val time = statistics?.let { stats ->
-                (stats.tcpSummaries + stats.tlsSummaries + stats.dnsSummaries + stats.httpSummaries)
-                    .firstOrNull { it.frameNumber == item.frameNumber }
-                    ?.time
-            } ?: statistics?.startTime ?: 0.0
+            // A capture start is not a timestamp for this frame.
+            val time = times[item.frameNumber] ?: return@forEachIndexed
             add(
                 id = "transport-expert-${item.frameNumber}-$index",
                 track = UnifiedTimelineTrack.Transport,
@@ -526,24 +528,26 @@ object UnifiedNetworkTimelineBuilder {
         }
     }
 
-    private fun temporalCorrelations(events: List<UnifiedTimelineEvent>): List<TemporalCorrelation> {
-        if (events.size < 2) return emptyList()
+    internal fun temporalCorrelations(
+        ordered: List<UnifiedTimelineEvent>, clocks: Collection<UnifiedTimelineClock>
+    ): List<TemporalCorrelation> {
+        val references = clocks.filterNot { it.alignmentReference.isNullOrBlank() }
+            .associate { it.source to it.alignmentReference }
+        if (references.isEmpty()) return emptyList()
+        val events = ordered.filter { it.source in references && it.details["aggregate"] != true }
+        if (events.size < 2 || events.all { it.track == events.first().track }) return emptyList()
+        val maxUncertainty = events.maxOf { it.timeUncertaintyMillis } / 1000.0
         val result = mutableListOf<TemporalCorrelation>()
         for (leftIndex in events.indices) {
             val left = events[leftIndex]
             for (rightIndex in leftIndex + 1 until events.size) {
                 val right = events[rightIndex]
-                if (left.track == right.track) continue
-                val windowMillis = BASE_CORRELATION_WINDOW_MILLIS +
-                    left.timeUncertaintyMillis + right.timeUncertaintyMillis
-                val leftEnd = left.uncertaintyEndTime
-                val rightStart = right.uncertaintyStartTime
-                val gapMillis = when {
-                    leftEnd < rightStart -> ((rightStart - leftEnd) * 1000.0).toLong()
-                    right.uncertaintyEndTime < left.uncertaintyStartTime -> ((left.uncertaintyStartTime - right.uncertaintyEndTime) * 1000.0).toLong()
-                    else -> 0L
-                }
-                if (gapMillis > windowMillis) continue
+                if (right.startTime > left.uncertaintyEndTime + maxUncertainty + BASE_CORRELATION_WINDOW_MILLIS / 1000.0) break
+                if (left.track == right.track || references[left.source] != references[right.source]) continue
+                val windowMillis = (BASE_CORRELATION_WINDOW_MILLIS.toDouble() +
+                    left.timeUncertaintyMillis + right.timeUncertaintyMillis).toLong()
+                // The nominal gap is compared to the expanded window exactly once.
+                if (right.startTime - left.endTime > windowMillis / 1000.0) continue
                 val start = maxOf(left.uncertaintyStartTime, right.uncertaintyStartTime)
                 val end = minOf(left.uncertaintyEndTime, right.uncertaintyEndTime).coerceAtLeast(start)
                 result += TemporalCorrelation(

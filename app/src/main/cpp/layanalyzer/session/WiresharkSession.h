@@ -21,6 +21,8 @@ using layanalyzer::rtp::RtpScanSnapshot;
 struct CachedPacketSummary {
   bool valid = false;
   double timestamp = 0.0;
+  int interface_id = -1;
+  std::string interface_name;
   std::string source;
   std::string destination;
   std::string protocol;
@@ -47,6 +49,12 @@ struct WiresharkSession {
   std::atomic<bool> closed{false};
   int file_type = 0;
   int file_encap = WTAP_ENCAP_UNKNOWN;
+  // PCAPNG Interface Description Blocks, in file/interface-id order. These
+  // strings back Wireshark's frame.interface_name provider callback for the
+  // lifetime of the epan session.
+  std::vector<std::string> interface_names;
+  std::vector<std::string> interface_descriptions;
+  std::vector<int> frame_interface_ids;
   std::vector<int64_t> frame_offsets;
   // Frames that have already had a first-pass dissection, indexed like
   // frame_offsets.  Wireshark builds cross-frame state -- conversations,
@@ -91,6 +99,8 @@ struct WiresharkSession {
   static constexpr size_t kSummaryCacheMaxBytes = 16 * 1024 * 1024;
   std::vector<int> filtered_frames;
   std::string active_filter;
+  // Committed visible set (including temporary leases), not a filter request ID.
+  std::atomic<uint64_t> visible_revision{0};
   std::string filter_error;
   // One-entry scoped-query cache. Paging the same temporary display filter
   // must not re-dissect the complete capture for every requested page.

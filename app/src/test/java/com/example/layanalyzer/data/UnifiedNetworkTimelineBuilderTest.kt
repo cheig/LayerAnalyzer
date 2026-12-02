@@ -34,7 +34,8 @@ class UnifiedNetworkTimelineBuilderTest {
                 sipMessages = listOf(
                     SipMessage(frameNumber = 20, time = 101.0, source = "10.0.0.1", destination = "10.0.0.2", method = "INVITE")
                 )
-            )
+            ),
+            clocks = listOf("radio-log", "capture.sip").map { UnifiedTimelineClock(it, alignmentReference = "verified") }
         )
 
         val radio = timeline.events.first { it.track.wireName == "radio" }
@@ -60,7 +61,8 @@ class UnifiedNetworkTimelineBuilderTest {
                     SipMessage(frameNumber = 2, time = 2.1, source = "10.0.0.1", destination = "10.0.0.2", method = "BYE")
                 )
             ),
-            clocks = listOf(UnifiedTimelineClock(source = "capture.sip", uncertaintyMillis = 1_000L))
+            clocks = listOf(UnifiedTimelineClock(source = "capture.sip", uncertaintyMillis = 1_000L, alignmentReference = "verified"),
+                UnifiedTimelineClock("radio", alignmentReference = "verified"))
         )
 
         val correlation = timeline.temporalCorrelations.first()

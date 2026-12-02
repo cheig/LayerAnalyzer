@@ -15,6 +15,10 @@ import com.example.layanalyzer.model.FollowStreamResult
 import com.example.layanalyzer.model.PacketSearchMode
 import com.example.layanalyzer.model.PacketSummary
 import com.example.layanalyzer.model.ProtocolNode
+import androidx.paging.PagingSource
+import com.example.layanalyzer.viewmodel.CaptureStatisticsUseCase
+import com.example.layanalyzer.viewmodel.VisibleReadUseCase
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -31,8 +35,331 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.suspendCoroutine
+
+internal fun kotlinx.coroutines.CoroutineScope.fakeStatistics(
+    coordinator: CaptureSessionCoordinator, scoped: Boolean = false, read: suspend (Double) -> CaptureStatistics
+) = CaptureStatisticsUseCase(this, coordinator, { 0L }, { scoped }) { StatisticsRead(read) }
 
 class CaptureSessionCoordinatorTest {
+    @Test fun scopedWaitersMergeReplaceAndCancelWithoutTakingNativeTickets() = runBlocking {
+        readyHarness("udp").use { h ->
+            val entered = CompletableDeferred<Unit>()
+            val release = java.util.concurrent.CountDownLatch(1)
+            val events = mutableListOf<String>()
+            var nowNs = 0L // Only advanced on the owner event loop, never by the IO fake.
+            val lines = mutableListOf<String>()
+            fun probe(op: ScanQueueProbe.Operation) = ScanQueueProbe(op, { nowNs }, lines::add)
+            val expert = VisibleReadUseCase(this, h.coordinator, { 0L }, { true }, probe(ScanQueueProbe.Operation.Expert)) {
+                object : ExpertRead {
+                    override suspend fun read(parameter: Unit) = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                        entered.complete(Unit)
+                        check(release.await(5, java.util.concurrent.TimeUnit.SECONDS)) // synchronous, ignores Job.cancel
+                        ExpertInfoSummary()
+                    }
+                    override fun cancel() { events += "cancel expert" }
+                    override fun finish() { events += "finish expert" }
+                }
+            }
+            var uiGeneration = 0L
+            val stats = CaptureStatisticsUseCase(this, h.coordinator, { uiGeneration }, { true }, probe(ScanQueueProbe.Operation.Statistics)) {
+                events += "register stats"
+                StatisticsRead { bucket -> events += "scan $bucket"; CaptureStatistics() }
+            }
+            val committed = CompletableDeferred<Unit>()
+            try {
+                expert.refresh(Unit) { error("cancelled scan committed") }
+                withTimeout(5000) { entered.await() }
+                stats.refresh(0.5) { error("cancelled waiter committed") }
+                yield()
+                nowNs = 7_000
+                stats.cancel()
+                stats.refresh(1.0) { error("replaced waiter committed") }
+                yield()
+                nowNs = 18_000
+                stats.refresh(2.0) { error("older callback committed") }
+                yield()
+                stats.refresh(2.0, onStart = { error("duplicate restarted") }) {
+                    it.getOrThrow(); committed.complete(Unit)
+                }
+                uiGeneration++ // unrelated UI work, not a visible-scan dependency
+                expert.cancel()
+                val page = withTimeout(5000) { PacketPagingSource(h.source).load(PagingSource.LoadParams.Refresh(null, 1, false)) }
+                assertTrue(page is PagingSource.LoadResult.Page)
+                assertEquals(listOf("cancel expert"), events)
+                assertEquals(3, lines.size) // Two cancelled waiters; the merged waiter is still queued.
+                nowNs = 42_000
+            } finally { release.countDown() }
+            withTimeout(5000) { committed.await() }
+            assertEquals(listOf("cancel expert", "finish expert", "register stats", "scan 2.0"), events)
+            val id = Regex("op_id=[1-9][0-9]*")
+            assertEquals(4, lines.map { id.find(it)!!.value }.distinct().size)
+            assertEquals(listOf(
+                "op=Expert ID status=admitted queue_wait_us=0",
+                "op=Statistics ID status=cancelled_wait queue_wait_us=7",
+                "op=Statistics ID status=cancelled_wait queue_wait_us=11",
+                "op=Statistics ID status=admitted queue_wait_us=24"
+            ), lines.map { it.replace(id, "ID") })
+        }
+    }
+
+    @Test fun scopedWaiterRechecksRevisionBeforeRegistrationAndRunningScanBeforeCommit() = runBlocking {
+        for (switchFile in listOf(false, true)) readyHarness("udp").use { h ->
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val stats = CaptureStatisticsUseCase(this, h.coordinator, { 0L }, { true }) {
+                StatisticsRead { entered.complete(Unit); release.await(); CaptureStatistics() }
+            }
+            var registrations = 0
+            val lines = mutableListOf<String>()
+            val probe = ScanQueueProbe(ScanQueueProbe.Operation.Expert, { 0L }, lines::add)
+            val expert = VisibleReadUseCase(this, h.coordinator, { 0L }, { true }, probe) {
+                registrations++; ExpertRead { ExpertInfoSummary() }
+            }
+            stats.refresh(1.0) { error("old result committed") }
+            try {
+                withTimeout(5000) { entered.await() }
+                expert.refresh(Unit) { error("old waiter committed") }
+                yield()
+                if (switchFile) {
+                    h.coordinator.invalidateSession()
+                    h.coordinator.onSessionOpened(h.source.currentFile()!!) // same handle, new generation
+                } else {
+                    assertTrue(h.coordinator.applyUserFilter("").success)
+                    assertTrue(h.coordinator.applyUserFilter("udp").success)
+                }
+            } finally { release.complete(Unit) }
+            yield() // running read returns
+            yield() // old waiter takes the slot
+            assertEquals(0, registrations)
+            assertTrue(lines.single().matches(Regex("op=Expert op_id=[0-9]+ status=stale_wait queue_wait_us=0")))
+            val committed = CompletableDeferred<Unit>()
+            expert.refresh(Unit) { it.getOrThrow(); committed.complete(Unit) }
+            withTimeout(5000) { committed.await() }
+            assertEquals(1, registrations)
+        }
+    }
+
+    @Test fun repeatedDissectionChangesRejectRunningResultAndQueuedTicketOnTheSameCapture() = runBlocking {
+        withTimeout(5_000) {
+            readyHarness("udp").use { h ->
+                val original = checkNotNull(h.coordinator.visibleReadSnapshot())
+                val entered = CompletableDeferred<Unit>()
+                val reply = CompletableDeferred<CaptureStatistics>()
+                val stats = CaptureStatisticsUseCase(this, h.coordinator, { 0L }, { true }) {
+                    StatisticsRead { entered.complete(Unit); reply.await() }
+                }
+                val waiting = CompletableDeferred<Unit>()
+                val decision = CompletableDeferred<String>()
+                // The first clock read is just before lane.lock(). On this event loop the
+                // waiter suspends on the occupied lane before waiting.await() resumes.
+                val probe = ScanQueueProbe(ScanQueueProbe.Operation.Expert, { waiting.complete(Unit); 0L }) {
+                    decision.complete(it)
+                }
+                val tickets = mutableListOf<VisibleReadSnapshot>()
+                val value = ExpertInfoSummary(warningPackets = 1)
+                val expert = VisibleReadUseCase(this, h.coordinator, { 0L }, { true }, probe) { snapshot ->
+                    tickets += snapshot
+                    ExpertRead { value }
+                }
+
+                stats.refresh(1.0) { error("stale running result committed") }
+                entered.await()
+                expert.refresh(Unit) { error("stale waiter committed") }
+                waiting.await()
+                assertFalse(decision.isCompleted)
+
+                // Simulate two configuration changes; neither the session, filter nor ready bit moves.
+                repeat(2) { h.source.dissectionGeneration++ }
+                val current = original.copy(analysis = original.analysis.copy(
+                    dissectionGeneration = original.analysis.dissectionGeneration + 2
+                ))
+                assertEquals(current, h.coordinator.visibleReadSnapshot())
+                reply.complete(CaptureStatistics(packetCount = 4))
+                assertTrue(decision.await().contains(" status=stale_wait "))
+                assertTrue(tickets.isEmpty())
+
+                val committed = CompletableDeferred<ExpertInfoSummary>()
+                expert.refresh(Unit) { committed.complete(it.getOrThrow()) }
+                assertEquals(value, committed.await())
+                assertEquals(listOf(current), tickets)
+            }
+        }
+    }
+
+    @Test fun queueProbeReportsOnlyAdmissionEvenWhenTheReadThrows() = runBlocking {
+        val op = ScanQueueProbe.Operation.Statistics
+        assertEquals(com.example.layanalyzer.BuildConfig.SCAN_QUEUE_PROBE, ScanQueueProbe.forUi(op) != null)
+        readyHarness("private-filter").use { h ->
+            val lines = mutableListOf<String>()
+            var nowNs = 0L
+            val probe = ScanQueueProbe(op, { nowNs }, lines::add)
+            for (scoped in listOf(false, true)) {
+                val stats = CaptureStatisticsUseCase(this, h.coordinator, { 0L }, { scoped }, probe) {
+                    StatisticsRead { nowNs += 900_000; error("private backend error: ${h.file.path}") }
+                }
+                stats.refresh(1.0, onStart = { stats.cancel() }) { error("never started") }
+                stats.refresh(1.0) { assertTrue(it.isFailure) }
+                yield()
+                if (!scoped) assertTrue(lines.isEmpty()) // Even an enabled UI probe skips legacy.
+            }
+            assertTrue(lines.single().matches(Regex("op=Statistics op_id=[0-9]+ status=admitted queue_wait_us=0")))
+        }
+    }
+
+    @Test fun expertDropsCancelledAndRestoredFilterRepliesButCommitsCurrentEmptyResult() = runBlocking {
+        readyHarness(originalFilter = "udp").use { h ->
+            lateinit var reply: Continuation<ExpertInfoSummary>
+            val commits = mutableListOf<Result<ExpertInfoSummary>>()
+            val expert = com.example.layanalyzer.viewmodel.VisibleReadUseCase(this, h.coordinator, { 0L }) { snapshot ->
+                assertEquals("udp", snapshot.filter)
+                ExpertRead { suspendCoroutine { reply = it } }
+            }
+            val empty = Result.success(ExpertInfoSummary())
+            val failure = Result.failure<ExpertInfoSummary>(ExpertFailure(-4))
+            for (late in listOf(empty, failure)) {
+                expert.refresh(Unit, commit = commits::add)
+                yield()
+                expert.cancel()
+                reply.resumeWith(late)
+                yield()
+                expert.refresh(Unit, commit = commits::add)
+                yield()
+                assertTrue(h.coordinator.applyUserFilter("").success)
+                assertTrue(h.coordinator.applyUserFilter("udp").success)
+                reply.resumeWith(late)
+                yield()
+            }
+            assertTrue(commits.isEmpty())
+            for (current in listOf(empty, failure)) {
+                expert.refresh(Unit, commit = commits::add)
+                yield()
+                reply.resumeWith(current)
+                yield()
+            }
+            assertEquals(listOf(empty, failure), commits)
+        }
+    }
+
+    @Test fun cancellingOneVisibleReadOwnerLeavesTheOtherCommitIntact() = runBlocking {
+        readyHarness(originalFilter = "udp").use { h ->
+            val expertValue = ExpertInfoSummary(warningPackets = 1)
+            val statsValue = CaptureStatistics(packetCount = 4)
+            for (cancelExpert in listOf(true, false)) {
+                val release = CompletableDeferred<Unit>()
+                val expert = com.example.layanalyzer.viewmodel.VisibleReadUseCase(this, h.coordinator, { 0L }) {
+                    ExpertRead { release.await(); expertValue }
+                }
+                val stats = fakeStatistics(h.coordinator) { release.await(); statsValue }
+                val expertResults = mutableListOf<ExpertInfoSummary>()
+                val statsResults = mutableListOf<CaptureStatistics>()
+                expert.refresh(Unit) { expertResults += it.getOrThrow() }
+                stats.refresh(1.0) { statsResults += it.getOrThrow() }
+                yield()
+                if (cancelExpert) expert.cancel() else stats.cancel()
+                release.complete(Unit)
+                yield()
+                assertEquals(if (cancelExpert) emptyList() else listOf(expertValue), expertResults)
+                assertEquals(if (cancelExpert) listOf(statsValue) else emptyList(), statsResults)
+            }
+        }
+    }
+
+    @Test fun statisticsTicketsSurviveCancellationUntilReadReallyReturns() = runBlocking {
+        readyHarness(originalFilter = "udp").use { h ->
+            val events = mutableListOf<String>()
+            lateinit var returnFromRead: Continuation<CaptureStatistics>
+            val stats = CaptureStatisticsUseCase(this, h.coordinator, { 0L }) {
+                events += "registered"
+                object : StatisticsRead {
+                    override suspend fun read(bucketSeconds: Double): CaptureStatistics {
+                        events += "entered"
+                        return suspendCoroutine { returnFromRead = it }
+                    }
+                    override fun cancel() { events += "cancel" }
+                    override fun finish() { events += "retired" }
+                }
+            }
+            stats.refresh(1.0, onStart = { stats.cancel() }) { error("cancelled launch committed") }
+            yield()
+            assertEquals(listOf("registered", "cancel", "retired"), events)
+            events.clear()
+            stats.refresh(1.0) { error("cancelled read committed") }
+            yield()
+            stats.cancel()
+            assertEquals(listOf("registered", "entered", "cancel"), events)
+            returnFromRead.resumeWith(Result.success(CaptureStatistics()))
+            yield()
+            assertEquals(listOf("registered", "entered", "cancel", "retired"), events)
+        }
+    }
+
+    @Test fun visibleRevisionRejectsLateStatisticsEvenIfFilterTextIsRestored() = runBlocking {
+        readyHarness(originalFilter = "udp").use { h ->
+            val release = CompletableDeferred<Unit>()
+            val stats = fakeStatistics(h.coordinator) { release.await(); CaptureStatistics() }
+            stats.refresh(1.0) { error("stale visible set committed") }
+            yield()
+            assertTrue(h.coordinator.applyUserFilter("").success)
+            assertTrue(h.coordinator.applyUserFilter("udp").success)
+            release.complete(Unit)
+            yield()
+        }
+    }
+
+    @Test fun statisticsFromReplacedFileCannotCommitEvenWithReusedHandle() = runBlocking {
+        readyHarness(originalFilter = "udp").use { h ->
+            val captured = CompletableDeferred<Int>()
+            val release = CompletableDeferred<Unit>()
+            val stats = fakeStatistics(h.coordinator) { bucket ->
+                val value = h.source.buildCaptureStatistics(bucket)
+                captured.complete(value.packetCount)
+                release.await()
+                value
+            }
+            val commits = mutableListOf<Result<CaptureStatistics>>()
+            stats.refresh(1.0, commit = commits::add)
+            assertEquals(4, kotlinx.coroutines.withTimeout(5_000) { captured.await() })
+            h.coordinator.invalidateSession()
+            h.source.switchSession(h.token.sessionHandle, File(h.file.parentFile, "other.pcap"))
+            h.coordinator.onSessionOpened(h.source.currentFile()!!)
+            release.complete(Unit)
+            yield()
+            assertTrue(commits.isEmpty())
+            stats.refresh(1.0, commit = commits::add)
+            yield()
+            assertEquals(h.source.totalFrames, commits.single().getOrThrow().packetCount)
+        }
+    }
+
+    @Test fun cancelledStatisticsIgnoreLateSuccessAndFailureButForwardCurrentErrors() = runBlocking {
+        readyHarness(originalFilter = "udp").use { h ->
+            // Unlike a cancellable await, this delivers the backend reply even after Job.cancel().
+            lateinit var callback: Continuation<CaptureStatistics>
+            val buckets = mutableListOf<Double>()
+            val stats = fakeStatistics(h.coordinator) { bucket ->
+                buckets += bucket
+                suspendCoroutine { callback = it }
+            }
+            val commits = mutableListOf<Result<CaptureStatistics>>()
+            val failure = Result.failure<CaptureStatistics>(IllegalStateException("backend error"))
+            for (reply in listOf(Result.success(CaptureStatistics(packetCount = 4)), failure)) {
+                stats.refresh(0.5, commit = commits::add)
+                yield()
+                stats.cancel()
+                callback.resumeWith(reply)
+                yield()
+                assertTrue(commits.isEmpty())
+            }
+            stats.refresh(0.25, commit = commits::add)
+            yield()
+            callback.resumeWith(failure)
+            yield()
+            assertEquals(failure, commits.single())
+            assertEquals(listOf(0.5, 0.5, 0.25), buckets)
+        }
+    }
     @Test
     fun filterLeasesRestoreAfterTlsOrDecodeAsChangesTheConfigurationVersion() = runBlocking {
         for (deferred in listOf(false, true)) {
@@ -1002,8 +1329,9 @@ class CaptureSessionCoordinatorTest {
         }
     }
 
-    private class FakeCaptureDataSource : CaptureSessionDataSource, AgentReadSession {
+    private class FakeCaptureDataSource : CaptureSessionDataSource, AgentReadSession, PacketPageReader {
         var handle: Long = 0L
+        var dissectionGeneration: Long = 0L
         var totalFrames: Int = 10
         var visibleCount: Int = 10
         var activeFilter: String = ""
@@ -1022,6 +1350,9 @@ class CaptureSessionCoordinatorTest {
         var communicationAnalysisCalls: Int = 0
 
         override fun currentSessionHandle(): Long = handle
+        override fun currentAnalysisRevision() = CaptureAnalysisRevision(
+            sessionHandle = handle, dissectionGeneration = dissectionGeneration, ready = handle != 0L
+        )
 
         override fun currentFile(): FileSessionInfo? = fileInfo
 

@@ -1,0 +1,999 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "groupId": "gsm_circuit",
+      "name": "GSM circuit switched"
+    },
+    {
+      "groupId": "gprs_edge",
+      "name": "GPRS / EDGE"
+    },
+    {
+      "groupId": "umts_hspa",
+      "name": "UMTS / HSPA"
+    },
+    {
+      "groupId": "cdma2000",
+      "name": "CDMA2000"
+    },
+    {
+      "groupId": "evdo",
+      "name": "EV-DO"
+    },
+    {
+      "groupId": "lte_control",
+      "name": "LTE control plane"
+    },
+    {
+      "groupId": "lte_access",
+      "name": "LTE access layers"
+    },
+    {
+      "groupId": "nr_control",
+      "name": "NR control plane"
+    },
+    {
+      "groupId": "nr_access",
+      "name": "NR access layers"
+    },
+    {
+      "groupId": "phy_rf",
+      "name": "PHY / RF"
+    },
+    {
+      "groupId": "ims",
+      "name": "IMS"
+    },
+    {
+      "groupId": "associated",
+      "name": "Associated services"
+    },
+    {
+      "groupId": "extensions",
+      "name": "Source research extensions"
+    }
+  ],
+  "types": [
+    {
+      "typeId": "gsm.rr",
+      "groupId": "gsm_circuit",
+      "name": "RR",
+      "subscriptionIds": [
+        "gsm.rr.signaling",
+        "gsm.rr.signaling.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R01"
+      ],
+      "notes": "共享 L3/RR 来源，实际消息族与 L2/L3 边界在解析后确认。"
+    },
+    {
+      "typeId": "gsm.mm",
+      "groupId": "gsm_circuit",
+      "name": "MM",
+      "subscriptionIds": [
+        "gsm.rr.signaling",
+        "gsm.rr.signaling.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R01"
+      ],
+      "notes": "共享 L3/RR 来源，实际消息族与 L2/L3 边界在解析后确认。"
+    },
+    {
+      "typeId": "gsm.cc",
+      "groupId": "gsm_circuit",
+      "name": "CC",
+      "subscriptionIds": [
+        "gsm.rr.signaling",
+        "gsm.rr.signaling.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R01"
+      ],
+      "notes": "共享 L3/RR 来源，实际消息族与 L2/L3 边界在解析后确认。"
+    },
+    {
+      "typeId": "gsm.sms",
+      "groupId": "gsm_circuit",
+      "name": "SMS",
+      "subscriptionIds": [
+        "gsm.rr.signaling",
+        "gsm.rr.signaling.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R01"
+      ],
+      "notes": "共享 L3/RR 来源，实际消息族与 L2/L3 边界在解析后确认。"
+    },
+    {
+      "typeId": "gsm.ss_ussd",
+      "groupId": "gsm_circuit",
+      "name": "Supplementary services / USSD",
+      "subscriptionIds": [
+        "gsm.rr.signaling",
+        "gsm.rr.signaling.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R01"
+      ],
+      "notes": "共享 L3/RR 来源，实际消息族与 L2/L3 边界在解析后确认。"
+    },
+    {
+      "typeId": "gsm.lapdm",
+      "groupId": "gsm_circuit",
+      "name": "LAPDm bearer",
+      "subscriptionIds": [
+        "gsm.rr.signaling",
+        "gsm.rr.signaling.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R01"
+      ],
+      "notes": "共享 L3/RR 来源，实际消息族与 L2/L3 边界在解析后确认。"
+    },
+    {
+      "typeId": "gprs.gmm",
+      "groupId": "gprs_edge",
+      "name": "GMM",
+      "subscriptionIds": [
+        "gprs.nas.ota"
+      ],
+      "researchTasks": [
+        "CELL-S01-R02"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "gprs.sm",
+      "groupId": "gprs_edge",
+      "name": "SM",
+      "subscriptionIds": [
+        "gprs.nas.ota"
+      ],
+      "researchTasks": [
+        "CELL-S01-R02"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "gprs.rlc_mac",
+      "groupId": "gprs_edge",
+      "name": "RLC/MAC signaling",
+      "subscriptionIds": [
+        "gprs.mac.signaling"
+      ],
+      "researchTasks": [
+        "CELL-S01-R02"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "gprs.packet_system_information",
+      "groupId": "gprs_edge",
+      "name": "Packet System Information",
+      "subscriptionIds": [
+        "gprs.rr.psi1",
+        "gprs.rr.psi2",
+        "gprs.rr.psi3",
+        "gprs.rr.psi1.dsds",
+        "gprs.rr.psi2.dsds",
+        "gprs.rr.psi3.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R02"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "umts.rrc",
+      "groupId": "umts_hspa",
+      "name": "RRC",
+      "subscriptionIds": [
+        "umts.rrc.signaling"
+      ],
+      "researchTasks": [
+        "CELL-S01-R03"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "umts.nas.cc",
+      "groupId": "umts_hspa",
+      "name": "CC",
+      "subscriptionIds": [
+        "umts.nas.ota",
+        "umts.nas.ota.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R03"
+      ],
+      "notes": "同一 NAS 来源的消息分类，不额外订阅。"
+    },
+    {
+      "typeId": "umts.nas.mm",
+      "groupId": "umts_hspa",
+      "name": "MM",
+      "subscriptionIds": [
+        "umts.nas.ota",
+        "umts.nas.ota.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R03"
+      ],
+      "notes": "同一 NAS 来源的消息分类，不额外订阅。"
+    },
+    {
+      "typeId": "umts.nas.gmm",
+      "groupId": "umts_hspa",
+      "name": "GMM",
+      "subscriptionIds": [
+        "umts.nas.ota",
+        "umts.nas.ota.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R03"
+      ],
+      "notes": "同一 NAS 来源的消息分类，不额外订阅。"
+    },
+    {
+      "typeId": "umts.nas.sm",
+      "groupId": "umts_hspa",
+      "name": "SM",
+      "subscriptionIds": [
+        "umts.nas.ota",
+        "umts.nas.ota.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R03"
+      ],
+      "notes": "同一 NAS 来源的消息分类，不额外订阅。"
+    },
+    {
+      "typeId": "umts.nas.sms",
+      "groupId": "umts_hspa",
+      "name": "SMS",
+      "subscriptionIds": [
+        "umts.nas.ota",
+        "umts.nas.ota.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R03"
+      ],
+      "notes": "同一 NAS 来源的消息分类，不额外订阅。"
+    },
+    {
+      "typeId": "umts.system_information",
+      "groupId": "umts_hspa",
+      "name": "Broadcast / system information",
+      "subscriptionIds": [
+        "umts.rrc.signaling",
+        "umts.rrc.sib"
+      ],
+      "researchTasks": [
+        "CELL-S01-R03"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "umts.rlc",
+      "groupId": "umts_hspa",
+      "name": "RLC signaling / control / cipher",
+      "subscriptionIds": [
+        "umts.rlc.am.signaling.dl",
+        "umts.rlc.am.signaling.ul",
+        "umts.rlc.am.control.ul",
+        "umts.rlc.am.control.dl",
+        "umts.rlc.cipher.dl",
+        "umts.rlc.cipher.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R04"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "umts.state_configuration",
+      "groupId": "umts_hspa",
+      "name": "NAS / RRC states and serving cell",
+      "subscriptionIds": [
+        "umts.nas.gmm.state",
+        "umts.nas.mm.state",
+        "umts.nas.mm.registration",
+        "umts.rrc.state",
+        "umts.rrc.serving_cell"
+      ],
+      "researchTasks": [
+        "CELL-S01-R05"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "cdma.paging",
+      "groupId": "cdma2000",
+      "name": "Paging Channel",
+      "subscriptionIds": [
+        "cdma.paging.message"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "cdma.access",
+      "groupId": "cdma2000",
+      "name": "Access Channel",
+      "subscriptionIds": [
+        "cdma.access.message"
+      ],
+      "researchTasks": [
+        "CELL-S01-R21"
+      ],
+      "notes": "离线样本正文 28 字节、首字节等于正文长度；尚不足以验证消息层级、有效位数及其他固件。"
+    },
+    {
+      "typeId": "cdma.sync",
+      "groupId": "cdma2000",
+      "name": "Sync Channel",
+      "subscriptionIds": [
+        "cdma.sync.message"
+      ],
+      "researchTasks": [
+        "CELL-S01-R21"
+      ],
+      "notes": "离线样本正文 26 字节、首字节等于正文长度；尚不足以验证消息层级、有效位数及其他固件。"
+    },
+    {
+      "typeId": "cdma.forward",
+      "groupId": "cdma2000",
+      "name": "Forward Traffic Channel",
+      "subscriptionIds": [
+        "cdma.forward.message"
+      ],
+      "researchTasks": [
+        "CELL-S01-R21"
+      ],
+      "notes": "代码表未指定独立 FCH/补充信道或日志正文。"
+    },
+    {
+      "typeId": "cdma.reverse",
+      "groupId": "cdma2000",
+      "name": "Reverse Traffic Channel",
+      "subscriptionIds": [
+        "cdma.reverse.message"
+      ],
+      "researchTasks": [
+        "CELL-S01-R21"
+      ],
+      "notes": "代码表未指定独立物理承载或日志正文。"
+    },
+    {
+      "typeId": "evdo.control",
+      "groupId": "evdo",
+      "name": "Signaling control channel",
+      "subscriptionIds": [
+        "evdo.control.broadcast"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "evdo.connection",
+      "groupId": "evdo",
+      "name": "Connection attempt / release",
+      "subscriptionIds": [
+        "evdo.connection.attempt",
+        "evdo.connection.release"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "evdo.rlp",
+      "groupId": "evdo",
+      "name": "Partial RLP",
+      "subscriptionIds": [
+        "evdo.rlp.partial_packet"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "evdo.measurement",
+      "groupId": "evdo",
+      "name": "Connected search / pilot sets",
+      "subscriptionIds": [
+        "evdo.phy.connected_search",
+        "evdo.phy.multicarrier_pilot_sets",
+        "evdo.phy.hdr_pilot_sets"
+      ],
+      "researchTasks": [
+        "CELL-S01-R16"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.rrc",
+      "groupId": "lte_control",
+      "name": "RRC OTA",
+      "subscriptionIds": [
+        "lte.rrc.ota"
+      ],
+      "researchTasks": [],
+      "notes": "现有 v30；消息类型由 RRC 字段解析。"
+    },
+    {
+      "typeId": "lte.nas.emm",
+      "groupId": "lte_control",
+      "name": "EMM plain / protected NAS",
+      "subscriptionIds": [
+        "lte.nas.emm.plain.dl",
+        "lte.nas.emm.plain.ul",
+        "lte.nas.emm.protected.dl",
+        "lte.nas.emm.protected.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R14"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.nas.esm",
+      "groupId": "lte_control",
+      "name": "ESM plain / protected NAS",
+      "subscriptionIds": [
+        "lte.nas.esm.plain.dl",
+        "lte.nas.esm.plain.ul",
+        "lte.nas.esm.protected.dl",
+        "lte.nas.esm.protected.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R14"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.mib",
+      "groupId": "lte_control",
+      "name": "MIB bitstream / decoded information",
+      "subscriptionIds": [
+        "lte.rrc.ota",
+        "lte.rrc.mib"
+      ],
+      "researchTasks": [
+        "CELL-S01-R09"
+      ],
+      "notes": "OTA 的 BCCH-BCH 提供位流；专用 MIB 日志登记解码字段。"
+    },
+    {
+      "typeId": "lte.serving_configuration",
+      "groupId": "lte_control",
+      "name": "Serving cell / CA configuration",
+      "subscriptionIds": [
+        "lte.rrc.serving_cell",
+        "lte.rrc.ca_combinations"
+      ],
+      "researchTasks": [
+        "CELL-S01-R09"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.mac.transport_block",
+      "groupId": "lte_access",
+      "name": "MAC transport block / recorded header",
+      "subscriptionIds": [
+        "lte.mac.dl_transport_block",
+        "lte.mac.ul_transport_block"
+      ],
+      "researchTasks": [
+        "CELL-S01-R06"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.mac.rach",
+      "groupId": "lte_access",
+      "name": "MAC RACH",
+      "subscriptionIds": [
+        "lte.mac.rach.trigger",
+        "lte.mac.rach.attempt"
+      ],
+      "researchTasks": [
+        "CELL-S01-R06"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.rlc.configuration",
+      "groupId": "lte_access",
+      "name": "RLC configuration",
+      "subscriptionIds": [
+        "lte.rlc.config.dl",
+        "lte.rlc.config.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R07"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.rlc.pdu",
+      "groupId": "lte_access",
+      "name": "RLC AM PDU / recorded header",
+      "subscriptionIds": [
+        "lte.rlc.am.all_pdu.dl",
+        "lte.rlc.am.all_pdu.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R07"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.rlc.statistics",
+      "groupId": "lte_access",
+      "name": "RLC statistics",
+      "subscriptionIds": [
+        "lte.rlc.stats.dl",
+        "lte.rlc.stats.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R07"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.pdcp.configuration",
+      "groupId": "lte_access",
+      "name": "PDCP configuration",
+      "subscriptionIds": [
+        "lte.pdcp.config.dl",
+        "lte.pdcp.config.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R08"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.pdcp.pdu",
+      "groupId": "lte_access",
+      "name": "PDCP data / control / cipher / integrity PDU",
+      "subscriptionIds": [
+        "lte.pdcp.data_pdu.dl",
+        "lte.pdcp.data_pdu.ul",
+        "lte.pdcp.control_pdu.dl",
+        "lte.pdcp.control_pdu.ul",
+        "lte.pdcp.cipher_data_pdu.dl",
+        "lte.pdcp.cipher_data_pdu.ul",
+        "lte.pdcp.srb_integrity_pdu.dl",
+        "lte.pdcp.srb_integrity_pdu.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R08"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "lte.pdcp.statistics",
+      "groupId": "lte_access",
+      "name": "PDCP statistics",
+      "subscriptionIds": [
+        "lte.pdcp.stats.dl",
+        "lte.pdcp.stats.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R08"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.rrc",
+      "groupId": "nr_control",
+      "name": "NR RRC OTA",
+      "subscriptionIds": [
+        "nr.rrc.ota"
+      ],
+      "researchTasks": [],
+      "notes": "现有 v23；消息类型由 RRC 字段解析。"
+    },
+    {
+      "typeId": "nr.nas.mm",
+      "groupId": "nr_control",
+      "name": "5GMM plain / state / container",
+      "subscriptionIds": [
+        "nr.nas.mm.plain.dl",
+        "nr.nas.mm.plain.ul",
+        "nr.nas.mm.state",
+        "nr.nas.mm.plain_container"
+      ],
+      "researchTasks": [
+        "CELL-S01-R14"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.nas.sm",
+      "groupId": "nr_control",
+      "name": "5GSM plain NAS",
+      "subscriptionIds": [
+        "nr.nas.sm.plain.dl",
+        "nr.nas.sm.plain.ul"
+      ],
+      "researchTasks": [],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.nas.protected",
+      "groupId": "nr_control",
+      "name": "5GS protected NAS (family to verify)",
+      "subscriptionIds": [
+        "nr.nas.protected.dl",
+        "nr.nas.protected.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R14"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.mib",
+      "groupId": "nr_control",
+      "name": "NR MIB bitstream / decoded information",
+      "subscriptionIds": [
+        "nr.rrc.ota",
+        "nr.rrc.mib"
+      ],
+      "researchTasks": [
+        "CELL-S01-R11"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.serving_configuration",
+      "groupId": "nr_control",
+      "name": "NR serving cell / RRC configuration / CA",
+      "subscriptionIds": [
+        "nr.rrc.serving_cell",
+        "nr.rrc.configuration",
+        "nr.rrc.ca_combinations"
+      ],
+      "researchTasks": [
+        "CELL-S01-R11"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.mac.rach",
+      "groupId": "nr_access",
+      "name": "NR MAC RACH",
+      "subscriptionIds": [
+        "nr.mac.rach.trigger",
+        "nr.mac.rach.attempt"
+      ],
+      "researchTasks": [
+        "CELL-S01-R13"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.mac.schedule",
+      "groupId": "nr_access",
+      "name": "NR MAC UL schedule",
+      "subscriptionIds": [
+        "nr.mac.ul_schedule"
+      ],
+      "researchTasks": [
+        "CELL-S01-R12"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.mac.statistics",
+      "groupId": "nr_access",
+      "name": "NR MAC UL TB / PDSCH statistics",
+      "subscriptionIds": [
+        "nr.mac.ul_tb_stats",
+        "nr.mac.pdsch_stats"
+      ],
+      "researchTasks": [
+        "CELL-S01-R12"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.rlc.statistics",
+      "groupId": "nr_access",
+      "name": "NR RLC DL statistics",
+      "subscriptionIds": [
+        "nr.rlc.dl_stats"
+      ],
+      "researchTasks": [
+        "CELL-S01-R13"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.pdcp.control_pdu",
+      "groupId": "nr_access",
+      "name": "NR PDCP UL Control PDU",
+      "subscriptionIds": [
+        "nr.pdcp.ul_control_pdu"
+      ],
+      "researchTasks": [
+        "CELL-S01-R13"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.mac.complete_pdu",
+      "groupId": "nr_access",
+      "name": "NR MAC complete DL/UL PDU",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R17"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.rlc.configuration_pdu",
+      "groupId": "nr_access",
+      "name": "NR RLC DL/UL configuration and PDU",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R18"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.pdcp.configuration_data_pdu",
+      "groupId": "nr_access",
+      "name": "NR PDCP DL/UL configuration and data PDU",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R19"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "nr.sdap",
+      "groupId": "extensions",
+      "name": "SDAP",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R20"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "phy.lte.serving_neighbor",
+      "groupId": "phy_rf",
+      "name": "LTE serving / neighbor measurements",
+      "subscriptionIds": [
+        "lte.phy.serving_measurement",
+        "lte.phy.neighbor_measurement",
+        "lte.phy.serving_measurement_response",
+        "lte.phy.serving_cell"
+      ],
+      "researchTasks": [
+        "CELL-S01-R10"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "phy.nr.serving_neighbor_beam",
+      "groupId": "phy_rf",
+      "name": "NR carrier / cell / beam measurements",
+      "subscriptionIds": [
+        "nr.phy.measurement_database"
+      ],
+      "researchTasks": [
+        "CELL-S01-R12"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "phy.lte.rach",
+      "groupId": "phy_rf",
+      "name": "LTE ML1 RACH Msg1–4",
+      "subscriptionIds": [
+        "lte.phy.rach.msg1",
+        "lte.phy.rach.msg2",
+        "lte.phy.rach.msg3",
+        "lte.phy.rach.msg4"
+      ],
+      "researchTasks": [
+        "CELL-S01-R10"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "phy.harq",
+      "groupId": "phy_rf",
+      "name": "HARQ",
+      "subscriptionIds": [
+        "nr.mac.pdsch_stats"
+      ],
+      "researchTasks": [
+        "CELL-S01-R22"
+      ],
+      "notes": "已知日志提供统计字段；独立 HARQ 来源继续查证。"
+    },
+    {
+      "typeId": "phy.pusch_power",
+      "groupId": "phy_rf",
+      "name": "PUSCH power",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R23"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "phy.pucch_power",
+      "groupId": "phy_rf",
+      "name": "PUCCH power",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R23"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "phy.scheduling",
+      "groupId": "phy_rf",
+      "name": "DL/UL scheduling",
+      "subscriptionIds": [
+        "nr.mac.ul_schedule"
+      ],
+      "researchTasks": [
+        "CELL-S01-R24"
+      ],
+      "notes": "已登记 NR UL；其他制式/方向需要独立来源。"
+    },
+    {
+      "typeId": "phy.transport_block",
+      "groupId": "extensions",
+      "name": "Independent PHY transport block",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R25"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "phy.iq",
+      "groupId": "extensions",
+      "name": "IQ samples",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R26"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "ims.sip",
+      "groupId": "ims",
+      "name": "SIP original text",
+      "subscriptionIds": [
+        "ims.sip.message"
+      ],
+      "researchTasks": [],
+      "notes": ""
+    },
+    {
+      "typeId": "ims.sdp",
+      "groupId": "ims",
+      "name": "SDP in SIP",
+      "subscriptionIds": [
+        "ims.sip.message"
+      ],
+      "researchTasks": [],
+      "notes": "共享 SIP 来源。"
+    },
+    {
+      "typeId": "ims.registration",
+      "groupId": "ims",
+      "name": "IMS registration / SIP REGISTER",
+      "subscriptionIds": [
+        "ims.sip.message",
+        "ims.registration"
+      ],
+      "researchTasks": [
+        "CELL-S01-R15"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "ims.volte",
+      "groupId": "ims",
+      "name": "VoLTE session setup / end",
+      "subscriptionIds": [
+        "ims.sip.message",
+        "ims.volte.session_setup",
+        "ims.volte.session_end"
+      ],
+      "researchTasks": [
+        "CELL-S01-R15"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "ims.call_statistics",
+      "groupId": "ims",
+      "name": "IMS call statistics",
+      "subscriptionIds": [
+        "ims.voice_call_stats"
+      ],
+      "researchTasks": [
+        "CELL-S01-R15"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "associated.nas_sms",
+      "groupId": "associated",
+      "name": "SMS inside NAS",
+      "subscriptionIds": [
+        "lte.rrc.ota",
+        "nr.rrc.ota",
+        "lte.nas.emm.plain.dl",
+        "lte.nas.emm.plain.ul",
+        "nr.nas.mm.plain.dl",
+        "nr.nas.mm.plain.ul",
+        "umts.nas.ota",
+        "umts.nas.ota.dsds"
+      ],
+      "researchTasks": [
+        "CELL-S01-R27"
+      ],
+      "notes": "按实际外层/容器解析 SMS，不把消息过滤项当订阅来源。"
+    },
+    {
+      "typeId": "associated.lpp",
+      "groupId": "associated",
+      "name": "LPP inside NAS",
+      "subscriptionIds": [
+        "lte.rrc.ota",
+        "nr.rrc.ota",
+        "lte.nas.emm.plain.dl",
+        "lte.nas.emm.plain.ul",
+        "nr.nas.mm.plain.dl",
+        "nr.nas.mm.plain.ul"
+      ],
+      "researchTasks": [
+        "CELL-S01-R27"
+      ],
+      "notes": ""
+    },
+    {
+      "typeId": "associated.sip_message_sms",
+      "groupId": "associated",
+      "name": "SIP MESSAGE / SMS",
+      "subscriptionIds": [
+        "ims.sip.message"
+      ],
+      "researchTasks": [],
+      "notes": ""
+    },
+    {
+      "typeId": "associated.cbs",
+      "groupId": "associated",
+      "name": "Cell Broadcast Service",
+      "subscriptionIds": [],
+      "researchTasks": [
+        "CELL-S01-R27"
+      ],
+      "notes": ""
+    }
+  ]
+}

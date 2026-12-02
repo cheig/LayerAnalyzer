@@ -53,6 +53,23 @@ static bool include_reassembly_dependencies(WiresharkSession *session,
   return true;
 }
 
+// Timeline export keeps the original PCAPNG block bytes and metadata on the
+// Kotlin side. Return the same ordered selection used by classic export.
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_example_layanalyzer_NativeEngine_timelineExportIndices(
+    JNIEnv *env, jobject /* this */, jlong sessionPtr, jint maxFrames) {
+  auto session = acquire_session(sessionPtr);
+  if (!session || !session->wth || maxFrames <= 0 ||
+      session->frame_offsets.size() > static_cast<size_t>(maxFrames)) return nullptr;
+  auto frames = snapshot_visible_frames(session);
+  std::string error;
+  if (frames.empty() || !include_reassembly_dependencies(
+          session, frames, current_cancel_generation(), error)) return nullptr;
+  auto array = env->NewIntArray(static_cast<jsize>(frames.size()));
+  if (array) env->SetIntArrayRegion(array, 0, static_cast<jsize>(frames.size()), frames.data());
+  return array;
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_example_layanalyzer_NativeEngine_exportVisibleCapture(
     JNIEnv *env, jobject /* this */, jlong sessionPtr, jstring jOutputPath) {

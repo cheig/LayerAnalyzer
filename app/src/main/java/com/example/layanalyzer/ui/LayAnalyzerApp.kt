@@ -205,8 +205,27 @@ fun LayAnalyzerApp(
         }
     }
 
+    val features = preferences.offlineFeatures
+    var showTimeline by remember(features.timeline, currentFile, displayFilterUiState.appliedExpression) { mutableStateOf(false) }
+    currentFile?.let { file ->
+        if (features.timeline && showTimeline) com.example.layanalyzer.ui.components.TimelineEvidenceDialog(
+            listViewModel.timelineEvidence, file,
+            open = { frame -> showTimeline = false; detailViewModel.loadPacketDetail(frame) },
+            close = { showTimeline = false }
+        )
+    }
+    var showRecipe by rememberSaveable(features.recipe) { mutableStateOf(false) }
+    if (features.recipe && showRecipe) com.example.layanalyzer.ui.components.RecipeDialog(
+        listViewModel.recipeComparison, currentFile,
+        locate = listViewModel::locateRecipeFrame,
+        open = { frame -> showRecipe = false; detailViewModel.loadPacketDetail(frame) },
+        close = { showRecipe = false }
+    )
+
     if (selectedPacket == null && !isDetailLoading) {
         PacketListScreen(
+            onShowTimeline = { showTimeline = true },
+            onShowRecipe = { showRecipe = true },
             packetItems = packetItems,
             currentFile = currentFile,
             tls = PacketListTlsInputs(
@@ -401,7 +420,8 @@ fun LayAnalyzerApp(
             onWorkspacePageChange = listViewModel::selectWorkspacePage,
             onOpenCapture = { listViewModel.openCaptureUri(it) },
             onOpenRecent = { listViewModel.openRecentCapture(it) },
-            onDeleteRecent = { listViewModel.deleteRecentCapture(it) },
+            onRenameRecent = listViewModel::renameRecentCapture,
+            onDeleteCaptures = listViewModel::deleteRecentCaptures,
             onCloseFile = { listViewModel.closeFile() },
             onCancelOpen = { listViewModel.cancelOpen() },
             onDismissError = { listViewModel.clearOpenError() },

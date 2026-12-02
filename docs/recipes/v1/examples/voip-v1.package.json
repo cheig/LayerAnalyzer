@@ -1,0 +1,7 @@
+{
+  "kind": "layeranalyzer.recipe-package",
+  "packageVersion": 1,
+  "recipeSchemaVersion": 1,
+  "recipeId": "voip-establishment-v1",
+  "recipeSha256": "5676f591af01a962aa3723ca7237fa25632ca0c7bb9047f75eeb44b728e53d87"
+}

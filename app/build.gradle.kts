@@ -34,6 +34,18 @@ val enableIlbc = (project.findProperty("layanalyzerEnableIlbc") as String?)?.toB
 // P0 experiments only; production builds never compile or package the probe.
 val enableTlsProbe = providers.gradleProperty("layanalyzerTlsProbe").orElse("false").get().toBooleanStrict()
 val enableTls = providers.gradleProperty("layanalyzerEnableTls").get().toBooleanStrict()
+val enableCellularCapture = providers.gradleProperty("layanalyzerEnableCellularCapture")
+    .orElse("true").get().toBooleanStrict()
+val enableCellularIms = providers.gradleProperty("layanalyzerEnableCellularIms").orElse("true").get().toBooleanStrict()
+val vendorAcceptance = providers.gradleProperty("layanalyzerCellularVendorAcceptance")
+    .orElse("true").get().toBooleanStrict()
+// Shorten (never extend) a supervised LTE-only acceptance window in the helper itself.
+val shortFullWindow = providers.gradleProperty("layanalyzerCellularShortWindow").orElse("false").get().toBooleanStrict()
+require(!shortFullWindow || (vendorAcceptance && enableCellularCapture))
+val epsAcceptance = providers.gradleProperty("layanalyzerCellularEpsAcceptance").orElse("false").get().toBooleanStrict()
+require(!epsAcceptance || (enableCellularCapture && vendorAcceptance)) {
+    "EPS acceptance requires the debug cellular helper and vendor acceptance"
+}
 // NIO is the only implementation. Reject an obsolete launch request instead of ignoring it.
 require(!providers.gradleProperty("layanalyzerSocksMode").isPresent) {
     "layanalyzerSocksMode has been removed; NIO is the only implementation and BLOCKING is unsupported"
@@ -55,10 +67,54 @@ val tlsProbeLibDir = rootProject.file(
     providers.gradleProperty("layanalyzerTlsProbeLibDir").orElse("build/tls-003").get()
 )
 
+// CELL-S02: generated sources are reviewed in Git. Builds reject stale copies;
+// regenerate explicitly with generateCellularSubscriptionCatalog after catalog edits.
+val cellularPythonExecutable = providers.gradleProperty("layanalyzerCellularPython").orElse(
+    if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+)
+// Windows Python installations may expose a .bat shim instead of a python.exe.
+val cellularPythonCommand = if (System.getProperty("os.name").startsWith("Windows")) {
+    listOf("cmd", "/d", "/c", cellularPythonExecutable.get())
+} else listOf(cellularPythonExecutable.get())
+val cellularCatalogInputs = rootProject.fileTree("app/src/main/cellular") { include("**/*.json") }
+val cellularCatalogGenerator = rootProject.file("tools/generate_cellular_subscriptions.py")
+val cellularCatalogChecker = rootProject.file("tools/check_cellular_subscriptions.py")
+val cellularCatalogOutputs = listOf(
+    file("src/main/java/com/example/layanalyzer/capture/cellular/GeneratedCellularSubscriptions.kt"),
+    file("src/main/cpp/cellular/subscription_catalog.generated.h"),
+    file("src/main/cpp/cellular/subscription_catalog.generated.c")
+)
+val generateCellularSubscriptionCatalog = tasks.register<Exec>("generateCellularSubscriptionCatalog") {
+    inputs.files(cellularCatalogInputs, cellularCatalogGenerator, cellularCatalogChecker)
+    inputs.property("pythonExecutable", cellularPythonExecutable)
+    outputs.files(cellularCatalogOutputs)
+    commandLine(*(cellularPythonCommand + cellularCatalogGenerator.absolutePath).toTypedArray())
+}
+val checkCellularSubscriptionCatalog = tasks.register<Exec>("checkCellularSubscriptionCatalog") {
+    // If generation was explicitly requested in this invocation, check its completed outputs.
+    // Ordering does not regenerate sources during an ordinary check/build.
+    mustRunAfter(generateCellularSubscriptionCatalog)
+    inputs.files(cellularCatalogInputs, cellularCatalogGenerator, cellularCatalogChecker, cellularCatalogOutputs)
+    inputs.property("pythonExecutable", cellularPythonExecutable)
+    // No output marker: verify the actual source bytes on every build, including incremental builds.
+    commandLine(*(cellularPythonCommand + listOf(cellularCatalogGenerator.absolutePath, "--check")).toTypedArray())
+}
+tasks.configureEach {
+    if (name == "preBuild" || name.startsWith("configureCMake") || name.startsWith("buildCMake")) {
+        dependsOn(checkCellularSubscriptionCatalog)
+    }
+}
+
 android {
     namespace = "com.example.layanalyzer"
     // 降级 compileSdk 到 34，与 AGP 8.4.1 保持更好的兼容性
     compileSdk = 34
+
+    // Synthetic cellular IPC fixtures are shared by JVM and on-device offline export tests only.
+    sourceSets.getByName("test").java.srcDir("src/sharedTest/java")
+    sourceSets.getByName("androidTest").java.srcDir("src/sharedTest/java")
+    // The device-side offline recipe check reads the very same synthetic A/B inputs as the CLI.
+    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("docs/recipes/v1/examples"))
 
     testBuildType = providers.gradleProperty("layanalyzerTestBuildType").orElse("debug").get().also {
         require(it == "debug" || it == "emulator") { "Device tests require debug or emulator" }
@@ -71,12 +127,17 @@ android {
         minSdk = 26
         multiDexEnabled = true
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.1.0"
+        versionCode = 6
+        versionName = "1.2.0"
         ndkVersion = "27.0.12077973"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "STATISTICS_V2", providers.gradleProperty("layanalyzerStatisticsV2").orNull.toBoolean().toString())
         buildConfigField("boolean", "TLS_ENABLED", enableTls.toString())
+        buildConfigField("boolean", "CELLULAR_CAPTURE_ENABLED", enableCellularCapture.toString())
+        buildConfigField("boolean", "CELLULAR_IMS_ENABLED", enableCellularIms.toString())
+        buildConfigField("boolean", "CELLULAR_VENDOR_ACCEPTANCE", vendorAcceptance.toString())
+        buildConfigField("boolean", "CELLULAR_EPS_ACCEPTANCE", epsAcceptance.toString())
         buildConfigField("int", "SOCKS_TCP_LIMIT", socksTcpLimit.toString())
         buildConfigField("int", "SOCKS_UDP_LIMIT", socksUdpLimit.toString())
         buildConfigField("int", "SOCKS_AUTH_LIMIT", socksAuthLimit.toString())
@@ -126,8 +187,12 @@ android {
             // release app instead of colliding with it (different signing keys
             // would otherwise fail with INSTALL_FAILED_UPDATE_INCOMPATIBLE).
             applicationIdSuffix = ".debug"
+            buildConfigField("boolean", "SCAN_QUEUE_PROBE", providers.gradleProperty("layanalyzerScanQueueProbe").orNull.toBoolean().toString())
             buildConfigField("boolean", "TLS_PROBE_ENABLED", enableTlsProbe.toString())
             externalNativeBuild.cmake.arguments("-DLAYANALYZER_TLS_PROBE=${if (enableTlsProbe) "ON" else "OFF"}")
+            if (providers.gradleProperty("layanalyzerScanTiming").orNull.toBoolean()) {
+                externalNativeBuild.cmake.arguments("-DLAYANALYZER_SCAN_TIMING=ON")
+            }
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             isJniDebuggable = true
@@ -147,8 +212,9 @@ android {
             }
         }
         release {
+            buildConfigField("boolean", "SCAN_QUEUE_PROBE", "false")
             buildConfigField("boolean", "TLS_PROBE_ENABLED", "false")
-            externalNativeBuild.cmake.arguments("-DLAYANALYZER_TLS_PROBE=OFF")
+            externalNativeBuild.cmake.arguments("-DLAYANALYZER_TLS_PROBE=OFF", "-DLAYANALYZER_SCAN_TIMING=OFF")
             isMinifyEnabled = true
             ndk { abiFilters += listOf("arm64-v8a") }
             proguardFiles(
@@ -191,6 +257,60 @@ android {
             // 移除 useLegacyPackaging，使用现代对齐方式
             useLegacyPackaging = false
         }
+    }
+}
+
+// CELL-02 is an ARM64 helper PIE, not an app JNI library.
+// Give the PIE a lib*.so ZIP entry so AGP stores and aligns it for linker64.
+if (enableCellularCapture) {
+    val source = file("src/main/cpp/cellular/probe.c")
+    val epsSource = file("src/androidTest/cpp/eps_acceptance.c")
+    mapOf("debug" to false, "release" to true).forEach { (variant, isRelease) ->
+        val suffix = variant.replaceFirstChar { it.uppercase() }
+        val generated = layout.buildDirectory.dir("generated/cellularProbe/$variant")
+        val binary = generated.map { it.file("arm64-v8a/libcellular_probe.so") }
+        val variantShortWindow = !isRelease && shortFullWindow
+        val variantEpsAcceptance = !isRelease && epsAcceptance
+        val buildProbe = tasks.register<Exec>("build${suffix}CellularProbe") {
+            dependsOn(checkCellularSubscriptionCatalog)
+            inputs.files(fileTree(source.parentFile) { include("*.c", "*.h") })
+            inputs.property("isRelease", isRelease)
+            inputs.property("vendorAcceptance", vendorAcceptance)
+            inputs.property("shortFullWindow", variantShortWindow)
+            inputs.property("epsAcceptance", variantEpsAcceptance)
+            if (variantEpsAcceptance) inputs.file(epsSource)
+            inputs.property("enableIms", enableCellularIms)
+            inputs.property("ndkVersion", android.ndkVersion)
+            outputs.file(binary)
+            doFirst {
+                val host = System.getProperty("os.name")
+                val tool = when {
+                    host.startsWith("Windows") -> "windows-x86_64/bin/clang.exe"
+                    host.startsWith("Mac") -> "darwin-x86_64/bin/clang"
+                    else -> "linux-x86_64/bin/clang"
+                }
+                val output = binary.get().asFile
+                output.parentFile.mkdirs()
+                commandLine(android.ndkDirectory.resolve("toolchains/llvm/prebuilt/$tool"),
+                    "--target=aarch64-linux-android26", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                    "-DCELLULAR_SHORT_FULL_WINDOW=" + (if (variantShortWindow) "1" else "0"),
+                    "-DCELLULAR_DISABLE_IMS=" + (if (enableCellularIms) "0" else "1"),
+                    "-DCELLULAR_VENDOR_ACCEPTANCE=" + (if (vendorAcceptance) "1" else "0"),
+                    "-DCELLULAR_EPS_ACCEPTANCE=" + (if (variantEpsAcceptance) "1" else "0"),
+                    "-I${source.parentFile}",
+                    "-fPIE", "-pie", "-Wl,-soname,libcellular_probe.so",
+                    "-Wl,-z,max-page-size=16384", "-Wl,-z,now")
+                if (isRelease) args("-Wl,-s")
+                args(source,
+                    source.resolveSibling("session.c"), source.resolveSibling("full_session.c"), source.resolveSibling("full_session_v5.c"),
+                    source.resolveSibling("vendor.c"),
+                    source.resolveSibling("subscription_catalog.generated.c"), source.resolveSibling("subscription_selection.c"))
+                if (variantEpsAcceptance) args(epsSource)
+                args("-ldl", "-o", output)
+            }
+        }
+        android.sourceSets.getByName(variant).jniLibs.srcDir(generated)
+        tasks.configureEach { if (name == "merge${suffix}JniLibFolders") dependsOn(buildProbe) }
     }
 }
 
@@ -324,6 +444,16 @@ dependencies {
 
 // NIO-505 capacity matrix: make the per-tier transfer duration configurable from the command
 // line (-Pnio505TierSeconds=<seconds>, default 30) without changing any default behaviour.
+val includeOptionalCellularTests = providers.gradleProperty("layanalyzerIncludeOptionalCellularTests")
+    .orElse("false").get().toBooleanStrict()
 tasks.withType<Test>().configureEach {
     systemProperty("nio505.tierSeconds", providers.gradleProperty("nio505TierSeconds").getOrElse("30"))
+    if (!includeOptionalCellularTests) {
+        useJUnit {
+            excludeCategories("com.example.layanalyzer.capture.cellular.OptionalExternalCellularTest")
+        }
+        // CellularS15LoadTest only contains optional load tests; exclude the class so JUnit
+        // does not emit an empty 0-test suite rejected by tools/run_required_tests.py.
+        exclude("**/CellularS15LoadTest.class")
+    }
 }

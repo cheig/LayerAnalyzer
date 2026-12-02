@@ -1,0 +1,12 @@
+<resources>
+    <string name="cell_live_classification_counts">预览中：已分类 %1$,d 条 · 未知或待分类 %2$,d 条</string>
+    <string name="cell_live_message_types">消息类型</string>
+    <string name="cell_live_type_filters">消息类型筛选</string>
+    <string name="cell_live_search_types">搜索类型</string>
+    <string name="cell_live_filter_select_all">全选</string>
+    <string name="cell_live_filter_select_none">全不选</string>
+    <string name="cell_live_filter_done">完成</string>
+    <string name="cell_live_unknown_source">未知来源</string>
+    <string name="cell_live_unknown_message">未知消息</string>
+    <string name="cell_live_entry_range">子记录 %1$d · %2$s · 偏移 %3$d · 实收 %4$d / 声明 %5$d 字节</string>
+</resources>

@@ -7,10 +7,44 @@
 // provider functions shared with every epan session.
 #include "layanalyzer/internal/Common.h"
 #include "layanalyzer/internal/EngineState.h"
+#include <epan/dissectors/packet-rlc-lte.h>
+#include <epan/proto_data.h>
 #include <epan/timestamp.h>
 #include "layanalyzer/session/WiresharkSession.h"
 
 static const char *kNativeBuildMarker = "core-correlation-20260804-01";
+
+// Upper PDU adapter for the LTE AM/SRB context retained in CELL-S08 archives.
+static int dissect_layanalyzer_rlc_lte_am_srb(tvbuff_t *tvb, packet_info *pinfo,
+                                             proto_tree *tree, void *) {
+  constexpr int header_bytes = 5;
+  const guint length = tvb_captured_length(tvb);
+  if (length < header_bytes + 2 || tvb_reported_length(tvb) != length ||
+      length - header_bytes > G_MAXUINT16 || tvb_get_guint8(tvb, 0) != 1) {
+    return 0;
+  }
+  const guint8 direction = tvb_get_guint8(tvb, 1);
+  const guint8 bearer = tvb_get_guint8(tvb, 2);
+  const guint16 radio = tvb_get_ntohs(tvb, 3);
+  if (direction > DIRECTION_DOWNLINK || bearer < 1 || bearer > 2 || radio == 0) {
+    return 0;
+  }
+  const int proto_id = proto_get_id_by_filter_name("rlc-lte");
+  auto *context = static_cast<rlc_lte_info *>(p_get_proto_data(wmem_file_scope(), pinfo, proto_id, 0));
+  if (!context) {
+    context = wmem_new0(wmem_file_scope(), rlc_lte_info);
+    context->rlcMode = RLC_AM_MODE;
+    context->sequenceNumberLength = AM_SN_LENGTH_10_BITS;
+    context->direction = direction;
+    context->channelType = CHANNEL_TYPE_SRB;
+    context->channelId = bearer;
+    context->ueid = radio; // Capture-local dissection scope.
+    context->pduLength = static_cast<guint16>(length - header_bytes);
+    p_add_proto_data(wmem_file_scope(), pinfo, proto_id, 0, context);
+  }
+  call_dissector(find_dissector("rlc-lte"), tvb_new_subset_remaining(tvb, header_bytes), pinfo, tree);
+  return static_cast<int>(length);
+}
 
 static void wslog_writer(const char *domain, enum ws_log_level level,
                          struct timespec timestamp, const char *file, long line,
@@ -101,47 +135,38 @@ static void vreport_warning_cb(const char *msg_format, va_list ap) {
   __android_log_vprint(5, TAG, msg_format, ap);
 }
 
-static void report_open_failure_cb(const char *filename, int err,
-                                   gboolean for_writing) {
-  LOGE("Wireshark Open Failure: %s (error %d, writing %d)", filename, err,
-       (int)for_writing);
+// Typed reports omit filenames and err_info: both can contain user data.
+static void report_open_failure_cb(const char *, int err, gboolean for_writing) {
+  LOGE("Wireshark Open Failure (error %d, writing %d)", err, (int)for_writing);
 }
 
-static void report_read_failure_cb(const char *filename, int err) {
-  LOGE("Wireshark Read Failure: %s (error %d)", filename, err);
+static void report_read_failure_cb(const char *, int err) {
+  LOGE("Wireshark Read Failure (error %d)", err);
 }
 
-static void report_write_failure_cb(const char *filename, int err) {
-  LOGE("Wireshark Write Failure: %s (error %d)", filename, err);
+static void report_write_failure_cb(const char *, int err) {
+  LOGE("Wireshark Write Failure (error %d)", err);
 }
 
-static void report_cfile_open_failure_cb(const char *filename, int err,
-                                         gchar *err_info) {
-  LOGE("Wireshark Capture Open Failure: %s (error %d, info: %s)", filename, err,
-       err_info ? err_info : "none");
+static void report_cfile_open_failure_cb(const char *, int err, gchar *) {
+  LOGE("Wireshark Capture Open Failure (error %d)", err);
 }
 
-static void report_cfile_dump_open_failure_cb(const char *filename, int err,
-                                              gchar *err_info,
-                                              int file_type_subtype) {
-  LOGE("Wireshark Capture Dump Open Failure: %s (error %d)", filename, err);
+static void report_cfile_dump_open_failure_cb(const char *, int err, gchar *, int) {
+  LOGE("Wireshark Capture Dump Open Failure (error %d)", err);
 }
 
-static void report_cfile_read_failure_cb(const char *filename, int err,
-                                         gchar *err_info) {
-  LOGE("Wireshark Capture Read Failure: %s (error %d)", filename, err);
+static void report_cfile_read_failure_cb(const char *, int err, gchar *) {
+  LOGE("Wireshark Capture Read Failure (error %d)", err);
 }
 
-static void report_cfile_write_failure_cb(const char *in_filename,
-                                          const char *out_filename, int err,
-                                          gchar *err_info, uint32_t framenum,
-                                          int file_type_subtype) {
-  LOGE("Wireshark Capture Write Failure");
+static void report_cfile_write_failure_cb(const char *, const char *, int err,
+                                          gchar *, uint32_t, int) {
+  LOGE("Wireshark Capture Write Failure (error %d)", err);
 }
 
-static void report_cfile_close_failure_cb(const char *filename, int err,
-                                          gchar *err_info) {
-  LOGE("Wireshark Capture Close Failure: %s", filename);
+static void report_cfile_close_failure_cb(const char *, int err, gchar *) {
+  LOGE("Wireshark Capture Close Failure (error %d)", err);
 }
 
 static const report_message_routines layanalyzer_report_routines = {
@@ -235,7 +260,20 @@ Java_com_example_layanalyzer_NativeEngine_initEngine(JNIEnv *env,
     LOGE("epan_init returned FALSE");
     init_success = false;
   } else {
+    if (find_dissector("rlc-lte")) {
+      register_dissector("layeranalyzer-rlc-lte-am-srb", dissect_layanalyzer_rlc_lte_am_srb, -1);
+    }
     epan_load_settings();
+    // Do not infer a null cipher from packets marked as ciphered.
+    char eps_pref[] = "nas-eps.null_decipher:FALSE";
+    char five_gs_pref[] = "nas-5gs.null_decipher:FALSE";
+    for (char *pref : {eps_pref, five_gs_pref}) {
+      char *error = nullptr;
+      if (prefs_set_pref(pref, &error) != PREFS_SET_OK) {
+        LOGW("Could not disable NAS null-cipher inference for %s", pref);
+      }
+      g_free(error);
+    }
     // Wireshark leaves this process-global enum as TS_SECONDS_NOT_SET when
     // embedded. Column formatting asserts if it is not initialized.
     timestamp_set_seconds_type(TS_SECONDS_DEFAULT);
@@ -318,13 +356,23 @@ static const nstime_t *provider_get_frame_ts(struct packet_provider_data *prov,
 static const char *
 provider_get_interface_name(struct packet_provider_data *prov,
                             guint32 interface_id) {
-  return "unknown";
+  auto *session = reinterpret_cast<WiresharkSession *>(prov);
+  if (!session || interface_id >= session->interface_names.size()) {
+    return "unknown";
+  }
+  const std::string &name = session->interface_names[interface_id];
+  return name.empty() ? "unknown" : name.c_str();
 }
 
 static const char *
 provider_get_interface_description(struct packet_provider_data *prov,
                                    guint32 interface_id) {
-  return "Unknown Interface";
+  auto *session = reinterpret_cast<WiresharkSession *>(prov);
+  if (!session || interface_id >= session->interface_descriptions.size()) {
+    return "Unknown Interface";
+  }
+  const std::string &description = session->interface_descriptions[interface_id];
+  return description.empty() ? "Unknown Interface" : description.c_str();
 }
 
 static wtap_block_t

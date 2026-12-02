@@ -117,7 +117,7 @@ bool ensure_packet_summary_refs(JNIEnv *env) {
   jmethodID ctor = env->GetMethodID(
       local, "<init>",
       "(IDLjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/"
-      "String;)V");
+      "String;ILjava/lang/String;)V");
   if (!ctor) {
     env->DeleteLocalRef(local);
     LOGE("Failed to get PacketSummary constructor");
@@ -177,9 +177,12 @@ std::shared_ptr<WiresharkSession> remove_session_locked(jlong handle) {
   return session;
 }
 
-SessionLease acquire_session(jlong handle) {
+SessionLease acquire_session(jlong handle, bool try_only) {
   if (handle == 0) return {};
-  std::shared_lock<std::shared_mutex> registry_lock(g_native_mutex);
+  std::shared_lock<std::shared_mutex> registry_lock(g_native_mutex, std::defer_lock);
+  if (try_only) {
+    if (!registry_lock.try_lock()) return {};
+  } else registry_lock.lock();
   auto found = g_sessions.find(handle);
   if (found == g_sessions.end()) return {};
   std::lock_guard<std::mutex> lease_lock(g_lease_mutex);

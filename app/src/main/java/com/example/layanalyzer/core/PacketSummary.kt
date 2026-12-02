@@ -16,5 +16,9 @@ data class PacketSummary(
     val length: Int,
     val sourcePort: Int,
     val destinationPort: Int,
-    val info: String
+    val info: String,
+    /** Zero-based PCAPNG interface ID, or -1 when the source has no interface ID. */
+    val interfaceId: Int = -1,
+    /** Source interface name from the PCAPNG Interface Description Block, if present. */
+    val interfaceName: String = ""
 )

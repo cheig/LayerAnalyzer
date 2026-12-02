@@ -1,0 +1,15 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"LayerAnalyzer local analysis recipe v1",
+  "description":"Closed profile. Unknown versions, metrics, steps, filters and additional keys are not recipes this runner understands. No filename, expression supplied by a user, or secret is a parameter.",
+  "const":{
+    "schemaVersion":1,"id":"voip-establishment-v1","inputScope":"whole-capture",
+    "displayFilter":"(sip.Method == \"INVITE\" || sip.CSeq.method == \"INVITE\") || (rtcp)",
+    "templateSteps":["sip-call-failure@1/invite","rtp-quality@1/rtcp"],
+    "metrics":[
+      {"id":"invite_to_2xx","unit":"ms","requires":"sip.strong-invite-time"},
+      {"id":"invite_retries","unit":"requests","requires":"sip.strong-invite"},
+      {"id":"reported_loss","unit":"packets","requires":"rtcp.ssrc.cum_nr"}
+    ]
+  }
+}

@@ -507,6 +507,7 @@ class ProtocolAgentViewModel(
             return
         }
         val session = coordinator.state.value
+        if (blockFullCellular(session)) return
         if (!session.hasSession) {
             publishTransient(noCaptureError())
             return
@@ -560,6 +561,7 @@ class ProtocolAgentViewModel(
             return
         }
         val session = coordinator.state.value
+        if (blockFullCellular(session)) return
         if (!session.hasSession) {
             publishTransient(noCaptureError())
             return
@@ -611,6 +613,7 @@ class ProtocolAgentViewModel(
             return
         }
         val session = coordinator.state.value
+        if (blockFullCellular(session)) return
         if (!session.hasSession) {
             publishTransient(noCaptureError())
             return
@@ -1644,6 +1647,13 @@ class ProtocolAgentViewModel(
         }
     }
 
+    private fun blockFullCellular(session: CaptureSessionState): Boolean {
+        if (com.example.layanalyzer.data.CellularRawRepository.captureIdForFile(java.io.File(session.localPathIdentity)) == null) return false
+        publishTransient(AgentError(AgentErrorCode.PRIVACY_BLOCKED,
+            "Full cellular signaling is local-only. Capture consent does not authorize AI disclosure."))
+        return true
+    }
+
     private fun startRun(
         question: String,
         scope: AnalysisScope,
@@ -1671,6 +1681,7 @@ class ProtocolAgentViewModel(
         displayFilterOverride: String? = null,
         evidenceFrameCount: Int? = null
     ) {
+        if (blockFullCellular(session)) return
         runGeneration += 1
         val generation = runGeneration
 

@@ -24,6 +24,7 @@ data class PcapSegmentInfo(
 internal class RotatingPcapWriter(
     private val firstOutputFile: File,
     private val segmentLimitBytes: Long,
+    private val captureDirectory: File? = null,
     private val onSegmentStarted: (File) -> Unit = {}
 ) : Closeable {
     private val fileUses = mutableListOf<AutoCloseable>()
@@ -91,7 +92,10 @@ internal class RotatingPcapWriter(
     private class SegmentStats(var byteLength: Long, var frameCount: Long)
 
     private fun openOwnedWriter(file: File): RawPcapWriter {
-        val use = CaptureFileAccess.retain(file)
+        // A directory capture is represented by analysis.pcap in history. Keep that
+        // whole scope hidden even if the service times out waiting for this writer.
+        val use = captureDirectory?.let { CaptureFileAccess.retainWriting(file, it) }
+            ?: CaptureFileAccess.retainWriting(file)
         return try { openWriter(file).also { fileUses += use } }
         catch (error: Throwable) { use.close(); throw error }
     }

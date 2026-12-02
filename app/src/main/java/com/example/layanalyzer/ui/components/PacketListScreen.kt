@@ -13,7 +13,6 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
-import android.text.format.DateUtils
 import android.view.Surface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
@@ -36,9 +35,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -66,7 +67,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Stream
 import androidx.compose.material.icons.filled.Star
@@ -80,9 +80,9 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material3.AlertDialog
+import com.example.layanalyzer.capture.cellular.InstalledProbe
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -115,6 +115,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -146,6 +147,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.example.layanalyzer.R
 import com.example.layanalyzer.BuildConfig
 import com.example.layanalyzer.capture.TlsInterceptionPolicy
@@ -167,6 +170,7 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import androidx.core.content.FileProvider
 import com.example.layanalyzer.model.AnalyzerPreferences
+import com.example.layanalyzer.model.OfflineEvidenceFeatures
 import com.example.layanalyzer.model.DecodeAsRule
 import com.example.layanalyzer.model.DecodeAsScope
 import com.example.layanalyzer.model.DecodeAsTransport
@@ -209,6 +213,7 @@ import com.example.layanalyzer.data.EvidenceFrameViewDecision
 import com.example.layanalyzer.data.EvidenceFrameViewPolicy
 import com.example.layanalyzer.data.EvidenceFrameViewRejection
 import com.example.layanalyzer.data.SavedCaptureOpenInfo
+import com.example.layanalyzer.data.TlsCaptureExportKind
 import com.example.layanalyzer.model.AnalysisScope
 import com.example.layanalyzer.model.AnalysisWorkspace
 import com.example.layanalyzer.model.CaptureHealthSummary
@@ -271,6 +276,8 @@ import kotlin.math.roundToInt
 private val CAPTURE_MIME_TYPES = arrayOf(
     "application/vnd.tcpdump.pcap",
     "application/x-pcap",
+    "application/vnd.tcpdump.pcapng",
+    "application/x-pcapng",
     "application/octet-stream"
 )
 
@@ -303,6 +310,8 @@ internal fun PacketListScreen(
     communicationAnalysis: CommunicationAnalysis,
     analysisJob: AnalysisJobState,
     agent: PacketListAgentInputs,
+    onShowRecipe: () -> Unit = {},
+    onShowTimeline: () -> Unit = {},
     preferences: AnalyzerPreferences,
     exportState: ExportUiState,
     decodeAsRules: List<DecodeAsRule>,
@@ -325,7 +334,8 @@ internal fun PacketListScreen(
     onWorkspacePageChange: (WorkspacePage) -> Unit,
     onOpenCapture: (Uri) -> Unit,
     onOpenRecent: (RecentCapture) -> Unit,
-    onDeleteRecent: (RecentCapture) -> Unit,
+    onRenameRecent: suspend (RecentCapture, String) -> Unit,
+    onDeleteCaptures: suspend (List<RecentCapture>) -> com.example.layanalyzer.model.CaptureHistoryDeleteResult,
     onCloseFile: () -> Unit,
     onCancelOpen: () -> Unit,
     onDismissError: () -> Unit,
@@ -582,7 +592,9 @@ internal fun PacketListScreen(
     // communication analysis per session, so re-entering is cheap, and doing it
     // every time keeps the list honest after a filter / decode-as change that
     // invalidated that cache.
-    LaunchedEffect(showVoipCalls) { if (showVoipCalls) onVoipCallsLoad() }
+    LaunchedEffect(showVoipCalls, currentFile?.cellularTimeline) {
+        if (showVoipCalls && currentFile?.cellularTimeline != true) onVoipCallsLoad()
+    }
     var selectedRtpCodecStream by remember { mutableStateOf<RtpStream?>(null) }
     var pendingRtpHighlight by remember { mutableStateOf<RtpStreamIdentity?>(null) }
     // RTP5-UI-01: the in-app preview page (RTP5-KT-03) renders above the stream list
@@ -600,13 +612,26 @@ internal fun PacketListScreen(
     LaunchedEffect(rtpState) {
         if (rtpState !is RtpScanUiState.Done) videoPreviewTargets = emptyMap()
     }
-    var showPreferencesDialog by remember { mutableStateOf(false) }
+    var showPreferencesDialog by rememberSaveable { mutableStateOf(false) }
     var showAgentModelSettings by remember { mutableStateOf(false) }
     var showDecodeAsDialog by remember { mutableStateOf(false) }
     var showLiveCaptureDialog by rememberSaveable { mutableStateOf(false) }
+    var showCellularCapture by rememberSaveable { mutableStateOf(false) }
+    val cellularCaptureAvailable = remember { InstalledProbe.available }
+    var showCellularImport by rememberSaveable { mutableStateOf(false) }
+    var importedCellularId by rememberSaveable { mutableStateOf<String?>(null) }
+    if (showCellularImport) CellularSessionImportDialog(onImported = {
+        showCellularImport = false
+        importedCellularId = it
+    }, onDismiss = { showCellularImport = false })
+    importedCellularId?.let { id ->
+        CellularRawRecordsDialog(id, onOpen = { recent -> importedCellularId = null; onOpenRecent(recent) }) {
+            importedCellularId = null
+        }
+    }
     var showSearch by rememberSaveable { mutableStateOf(false) }
-    var showFileActions by remember { mutableStateOf(false) }
-    var showCaptureExport by remember { mutableStateOf(false) }
+    var captureActionPanel by remember(currentFile) { mutableStateOf<CaptureActionPanel?>(null) }
+    var advancedCaptureExport by remember(currentFile) { mutableStateOf<TlsCaptureExportKind?>(null) }
     val rawCaptureExportPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"), onSaveCaptureExport)
     val bundleExportPicker = rememberLauncherForActivityResult(
@@ -614,20 +639,30 @@ internal fun PacketListScreen(
     val bundleImportPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onImportCaptureBundle(uri)
     }
-    if (showCaptureExport) {
-        TlsCaptureExportDialog(displayFilterUiState.appliedExpression.isNotBlank() ||
-            displayFilterUiState.draftExpression.isNotBlank(), onExport = { kind, confirmed ->
-            showCaptureExport = false
-            if (kind == com.example.layanalyzer.data.TlsCaptureExportKind.SelectedPlaintext) {
+    val requestCaptureExport: (TlsCaptureExportKind, Boolean) -> Unit = { kind, confirmed ->
+        if (currentFile != null && openProgress == null && !exportState.isExporting) {
+            if (kind == TlsCaptureExportKind.SelectedPlaintext) {
                 showHttpObjects = true
             } else if (onPrepareCaptureExport(kind, confirmed)) {
-                if (kind == com.example.layanalyzer.data.TlsCaptureExportKind.CompleteDecryptableSession) {
-                    bundleExportPicker.launch("capture-session.zip")
-                } else {
-                    rawCaptureExportPicker.launch(currentFile?.displayName ?: "capture.pcap")
+                when (kind) {
+                    TlsCaptureExportKind.CompleteDecryptableSession -> bundleExportPicker.launch("capture-session.zip")
+                    TlsCaptureExportKind.OriginalCapture -> rawCaptureExportPicker.launch(currentFile.displayName)
+                    TlsCaptureExportKind.SelectedPlaintext -> Unit
                 }
             }
-        }, onDismiss = { showCaptureExport = false })
+        }
+    }
+    advancedCaptureExport?.let { selectedKind ->
+        TlsCaptureExportDialog(
+            filtered = displayFilterUiState.appliedExpression.isNotBlank() || displayFilterUiState.draftExpression.isNotBlank(),
+            onExport = { kind, confirmed ->
+                advancedCaptureExport = null
+                requestCaptureExport(kind, confirmed)
+            },
+            onDismiss = { advancedCaptureExport = null },
+            selectedKind = selectedKind,
+            enabled = openProgress == null && !exportState.isExporting
+        )
     }
     var showTlsKeyLogDialog by rememberSaveable { mutableStateOf(false) }
     val keyLogPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), onImportTlsKeyLog)
@@ -651,6 +686,14 @@ internal fun PacketListScreen(
         ActivityResultContracts.CreateDocument("application/vnd.tcpdump.pcap")
     ) { uri ->
         if (uri != null) onSaveFilteredCapture(uri)
+    }
+    var timelineExportSource by remember { mutableStateOf<FileSessionInfo?>(null) }
+    val saveTimelineLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(com.example.layanalyzer.data.CellularTimeline.MIME)
+    ) { uri ->
+        val expected = timelineExportSource
+        timelineExportSource = null
+        if (uri != null && expected != null && currentFile === expected) onSaveFilteredCapture(uri)
     }
     val saveEvidenceLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
@@ -837,7 +880,15 @@ internal fun PacketListScreen(
         )
         return
     }
-    if (showVoipCalls) {
+    if (showVoipCalls && currentFile?.cellularTimeline == true) {
+        // The general call linker does not distinguish equivalent endpoints at different observation points.
+        AlertDialog(
+            onDismissRequest = { showVoipCalls = false },
+            title = { Text(stringResource(R.string.cell_timeline_title)) },
+            text = { Text(stringResource(R.string.cell_timeline_media_scope)) },
+            confirmButton = { TextButton(onClick = { showVoipCalls = false }) { Text(stringResource(R.string.cancel)) } }
+        )
+    } else if (showVoipCalls) {
         // RTP3-UI-02: the detail page reads the selected call id written by UI-01's seam. It is
         // resolved against the same Ready state, so a reload/filter change that drops the call
         // falls back to the list instead of leaving a stale detail page on screen.
@@ -1089,6 +1140,20 @@ internal fun PacketListScreen(
         }
         return
     }
+    if (showCellularCapture && cellularCaptureAvailable) {
+        CellularFullCaptureScreen(
+            vpnCapturing = liveCaptureState.isCapturing,
+            recentFiles = recentFiles,
+            onOpen = { recent ->
+                showCellularCapture = false
+                onOpenRecent(recent)
+            },
+            onBack = { showCellularCapture = false },
+            onRenameHistory = onRenameRecent,
+            onDeleteHistory = onDeleteCaptures
+        )
+        return
+    }
     if (showLiveCaptureDialog) {
         LiveCaptureScreen(
             state = liveCaptureState,
@@ -1134,125 +1199,26 @@ internal fun PacketListScreen(
         else -> stringResource(R.string.evidence)
     }
     val topBarActions: @Composable RowScope.() -> Unit = {
-        IconButton(onClick = { bundleImportPicker.launch(arrayOf("application/zip", "application/octet-stream")) },
-            enabled = openProgress == null) {
-            Icon(Icons.Default.FolderOpen, contentDescription = stringResource(R.string.tls_capture_import_title))
+        if (currentFile != null && workspacePage == WorkspacePage.Packets) {
+            IconButton(onClick = { showSearch = !showSearch }) {
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = stringResource(R.string.search_packets),
+                    tint = if (showSearch || searchState.results.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         IconButton(onClick = { showPreferencesDialog = true }) {
             Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.preferences))
         }
-        if (currentFile != null) {
-            if (workspacePage == WorkspacePage.Packets) {
-                IconButton(onClick = { showSearch = !showSearch }) {
-                    Icon(
-                        Icons.Default.Search,
-                        contentDescription = stringResource(R.string.search_packets),
-                        tint = if (showSearch || searchState.results.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Box {
-                IconButton(onClick = { showFileActions = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_file_actions))
-                }
-                DropdownMenu(
-                    expanded = showFileActions,
-                    onDismissRequest = { showFileActions = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.open_capture)) },
-                        onClick = { showFileActions = false; filePicker.launch(CAPTURE_MIME_TYPES) },
-                        leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.tls_keylog_title)) },
-                        onClick = { showFileActions = false; showTlsKeyLogDialog = true },
-                        enabled = openProgress == null,
-                        leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.http_objects)) },
-                        onClick = { showFileActions = false; showHttpObjects = true },
-                        leadingIcon = { Icon(Icons.Default.WebAsset, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.rtp_streams_title)) },
-                        onClick = {
-                            showFileActions = false
-                            showRtpStreams = true
-                            onRtpScan(false)
-                        },
-                        leadingIcon = { Icon(Icons.Default.Stream, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.vpn_snapshot_title)) },
-                        onClick = { showFileActions = false; showLiveCaptureDialog = true },
-                        leadingIcon = { Icon(if (liveCaptureState.isCapturing) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = null) }
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.tls_capture_export_title)) },
-                        onClick = { showFileActions = false; showCaptureExport = true },
-                        enabled = !exportState.isExporting,
-                        leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.tls_capture_import_title)) },
-                        onClick = { showFileActions = false; bundleImportPicker.launch(arrayOf("application/zip", "application/octet-stream")) },
-                        enabled = openProgress == null
-                    )
-                    if (exportState.isExporting) DropdownMenuItem(
-                        text = { Text(stringResource(R.string.cancel)) },
-                        onClick = { showFileActions = false; onCancelCaptureExport() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.export_filtered_capture)) },
-                        onClick = {
-                            showFileActions = false
-                            val baseName = currentFile.displayName.substringBeforeLast('.', currentFile.displayName)
-                            saveCaptureLauncher.launch("$baseName-filtered.pcap")
-                        },
-                        enabled = !exportState.isExporting,
-                        leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.share_filtered_capture)) },
-                        onClick = {
-                            showFileActions = false
-                            onExportFilteredCapture()
-                        },
-                        enabled = !exportState.isExporting,
-                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.generate_diagnostic_report)) },
-                        onClick = {
-                            showFileActions = false
-                            showEvidenceExportDialog = true
-                        },
-                        enabled = !exportState.isExporting,
-                        leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) }
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.preferences)) },
-                        onClick = {
-                            showFileActions = false
-                            showPreferencesDialog = true
-                        },
-                        leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.close_file)) },
-                        onClick = {
-                            showFileActions = false
-                            onCloseFile()
-                        },
-                        leadingIcon = { Icon(Icons.Default.Close, contentDescription = null) }
-                    )
-                }
-            }
-        }
+        CaptureActionsMenu(
+            hasCapture = currentFile != null,
+            isOpening = openProgress != null,
+            isExporting = exportState.isExporting,
+            onOpenCapture = { filePicker.launch(CAPTURE_MIME_TYPES) },
+            onOpenPanel = { captureActionPanel = it },
+            onCloseCapture = onCloseFile
+        )
     }
 
     Scaffold(
@@ -1346,14 +1312,25 @@ internal fun PacketListScreen(
                 if (openProgress != null) {
                     OpenProgressBar(openProgress, onCancelOpen)
                 }
+                if (exportState.isExporting && exportState.canCancelCaptureExport) {
+                    CaptureExportProgress(onCancelCaptureExport)
+                }
 
+                if (currentFile?.cellularTimeline == true) {
+                    Text(stringResource(R.string.cell_timeline_open_notice), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.bodySmall)
+                }
                 if (currentFile == null) {
                     EmptyCaptureState(
                         recentFiles = recentFiles,
                         onOpenCapture = { filePicker.launch(CAPTURE_MIME_TYPES) },
                         onOpenLiveCapture = { showLiveCaptureDialog = true },
+                        onOpenCellularCapture = if (cellularCaptureAvailable) {
+                            { showCellularCapture = true }
+                        } else null,
                         onOpenRecent = onOpenRecent,
-                        onDeleteRecent = onDeleteRecent
+                        onRenameRecent = onRenameRecent,
+                        onDeleteCaptures = onDeleteCaptures
                     )
                 } else {
                     when (workspacePage) {
@@ -1423,6 +1400,8 @@ internal fun PacketListScreen(
                                 if (communicationAnalysis.calls.isEmpty() && communicationAnalysis.streams.isEmpty() && !communicationAnalysis.isLoading) onRefreshCommunication()
                             },
                             onShowDecodeAs = { showDecodeAsDialog = true },
+                            onShowTlsKeyLog = { showTlsKeyLogDialog = true },
+                            canOpenTlsKeyLog = openProgress == null,
                             onShowHttpObjects = { showHttpObjects = true },
                             onShowRtpStreams = {
                                 showRtpStreams = true
@@ -1506,6 +1485,9 @@ internal fun PacketListScreen(
                                 onWorkspacePageChange(WorkspacePage.Agent)
                             }
                             EvidenceWorkspace(
+                            features = preferences.offlineFeatures,
+                            onShowTimeline = onShowTimeline,
+                            onShowRecipe = onShowRecipe.takeUnless { currentFile.cellularTimeline },
                             workspace = workspace,
                             frameCount = currentFile?.frameCount ?: 0,
                             onPacketClick = onPacketClick,
@@ -1513,6 +1495,7 @@ internal fun PacketListScreen(
                             onRemoveEvidence = onRemoveEvidence,
                             onRemoveEvidenceFrames = onRemoveEvidenceFrames,
                             onClearEvidence = onClearEvidence,
+                            exportEnabled = !exportState.isExporting,
                             onExport = { showEvidenceExportDialog = true },
                             agentIsRunning = agentUiState.isRunning,
                             onAnalyzeWithEvidence = onAnalyzeWithEvidence,
@@ -1534,6 +1517,37 @@ internal fun PacketListScreen(
                 }
             }
         }
+    }
+
+    captureActionPanel?.let { panel ->
+        CaptureActionsSheet(
+            panel = panel,
+            isOpening = openProgress != null,
+            isExporting = exportState.isExporting,
+            cellularCaptureAvailable = cellularCaptureAvailable,
+            vpnCapturing = liveCaptureState.isCapturing,
+            onDismiss = { captureActionPanel = null },
+            onAction = { action ->
+                captureActionPanel = null
+                when (action) {
+                    CapturePanelAction.ImportBundle -> bundleImportPicker.launch(arrayOf("application/zip", "application/octet-stream"))
+                    CapturePanelAction.ImportCellular -> showCellularImport = true
+                    CapturePanelAction.VpnCapture -> showLiveCaptureDialog = true
+                    CapturePanelAction.CellularCapture -> showCellularCapture = true
+                    CapturePanelAction.SaveOriginal -> requestCaptureExport(TlsCaptureExportKind.OriginalCapture, false)
+                    CapturePanelAction.SaveFiltered -> currentFile?.let { file ->
+                        val baseName = file.displayName.substringBeforeLast('.', file.displayName)
+                        if (file.cellularTimeline) {
+                            timelineExportSource = file
+                            saveTimelineLauncher.launch("$baseName-filtered.pcapng")
+                        } else saveCaptureLauncher.launch("$baseName-filtered.pcap")
+                    }
+                    CapturePanelAction.ShareFiltered -> onExportFilteredCapture()
+                    CapturePanelAction.ExportSession -> advancedCaptureExport = TlsCaptureExportKind.CompleteDecryptableSession
+                    CapturePanelAction.ExportPlaintext -> advancedCaptureExport = TlsCaptureExportKind.SelectedPlaintext
+                }
+            }
+        )
     }
 
     if (showExpertDialog) {
@@ -1596,6 +1610,8 @@ internal fun PacketListScreen(
             onOpenAgentModelSettings = {
                 showAgentModelSettings = true
             },
+            canMergeCellularTimeline = openProgress == null && !exportState.isExporting,
+            onOpenCapture = onOpenCapture,
             onDismiss = { showPreferencesDialog = false }
         )
     }
@@ -1671,7 +1687,11 @@ private fun LargeCaptureWarningDialog(warning: LargeCaptureWarning, onConfirm: (
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.large_capture_title)) },
-        text = { Text(stringResource(R.string.large_capture_message, warning.displayName, warning.sizeBytes.formatFileSize(), (warning.sizeBytes * 2).formatFileSize())) },
+        text = {
+            val estimatedBytes = if (warning.sizeBytes > Long.MAX_VALUE / 2) Long.MAX_VALUE else warning.sizeBytes * 2
+            Text(stringResource(R.string.large_capture_message, warning.displayName,
+                warning.sizeBytes.formatFileSize(), estimatedBytes.formatFileSize()))
+        },
         confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.open_anyway)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
@@ -1698,6 +1718,7 @@ internal fun SavedCaptureOpenDialog(info: SavedCaptureOpenInfo, onDismiss: () ->
                         stringResource(
                             when (info.vantage) {
                                 PacketVantage.TunInterface -> R.string.saved_capture_open_vantage_tun
+                                PacketVantage.ModemDiag -> R.string.cell_vantage
                                 PacketVantage.AppToLocalProxy -> R.string.saved_capture_open_vantage_proxy
                             }
                         )
@@ -1838,12 +1859,26 @@ private fun PreferencesDialog(
     preferences: AnalyzerPreferences,
     onPreferencesChange: (AnalyzerPreferences) -> Unit,
     onOpenAgentModelSettings: () -> Unit,
+    canMergeCellularTimeline: Boolean,
+    onOpenCapture: (Uri) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     var draft by remember(preferences) { mutableStateOf(preferences) }
     var showNotices by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showCellularTimeline by rememberSaveable { mutableStateOf(false) }
+    val preferencesScroll = rememberScrollState()
+    if (showCellularTimeline) {
+        CellularTimelineDialog(
+            onOpen = { uri ->
+                onDismiss()
+                onOpenCapture(uri)
+            },
+            onDismiss = { showCellularTimeline = false }
+        )
+        return
+    }
     if (showNotices) {
         val noticeParagraphs = remember {
             runCatching {
@@ -1903,7 +1938,7 @@ private fun PreferencesDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
         title = { Text(stringResource(R.string.preferences_title)) },
         text = {
-            Column(modifier = Modifier.widthIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.widthIn(max = 520.dp).verticalScroll(preferencesScroll)) {
                 // Resolved here rather than inside EnumMenu's display lambda:
                 // that lambda is not a @Composable scope, so stringResource
                 // cannot be called from it.  Same pattern as timeLabels below.
@@ -1980,6 +2015,23 @@ private fun PreferencesDialog(
                 }
                 TextButton(onClick = { showNotices = true }) {
                     Text(stringResource(R.string.third_party_notices))
+                }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Text(
+                    stringResource(R.string.preferences_advanced_offline_tools),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                PreferenceSwitch(stringResource(R.string.recipe_title), draft.offlineFeatures.recipe) {
+                    draft = draft.copy(offlineFeatures = draft.offlineFeatures.copy(recipe = it))
+                }
+                PreferenceSwitch(stringResource(R.string.timeline_title), draft.offlineFeatures.timeline) {
+                    draft = draft.copy(offlineFeatures = draft.offlineFeatures.copy(timeline = it))
+                }
+                TextButton(
+                    onClick = { showCellularTimeline = true },
+                    enabled = canMergeCellularTimeline
+                ) {
+                    Text(stringResource(R.string.cell_timeline_title))
                 }
             }
         }
@@ -2131,6 +2183,7 @@ internal fun LiveCaptureScreen(
     val validation = TlsInterceptionPolicy.validation(settings)
     val canStart = TlsInterceptionPolicy.canStart(settings)
     val installedApplications = remember { queryCaptureApplications(context) }
+    val cellularFull by com.example.layanalyzer.capture.cellular.CellularFullCapture.progress.collectAsState()
     var showApplicationPicker by remember { mutableStateOf(false) }
     var showCertificateSetup by remember { mutableStateOf(false) }
     var showUsageHelp by rememberSaveable { mutableStateOf(false) }
@@ -2151,7 +2204,7 @@ internal fun LiveCaptureScreen(
                         onClick = if (state.isCapturing) onStop else { { onStart(settings) } },
                         // An enabled interception with invalid settings cannot start (C03 7);
                         // stopping a running capture is always allowed.
-                        enabled = state.isCapturing || canStart
+                        enabled = state.isCapturing || (canStart && !cellularFull.phase.active)
                     ) {
                         Icon(if (state.isCapturing) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -2784,14 +2837,15 @@ private fun OpenProgressBar(
 }
 
 @Composable
-private fun EmptyCaptureState(
+internal fun EmptyCaptureState(
     recentFiles: List<RecentCapture>,
     onOpenCapture: () -> Unit,
     onOpenLiveCapture: () -> Unit,
+    onOpenCellularCapture: (() -> Unit)?,
     onOpenRecent: (RecentCapture) -> Unit,
-    onDeleteRecent: (RecentCapture) -> Unit
+    onRenameRecent: suspend (RecentCapture, String) -> Unit,
+    onDeleteCaptures: suspend (List<RecentCapture>) -> com.example.layanalyzer.model.CaptureHistoryDeleteResult
 ) {
-    var pendingDelete by remember { mutableStateOf<RecentCapture?>(null) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -2810,6 +2864,11 @@ private fun EmptyCaptureState(
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.vpn_snapshot_experimental))
         }
+        if (onOpenCellularCapture != null) {
+            TextButton(onClick = onOpenCellularCapture, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text(stringResource(R.string.cell_full_title))
+            }
+        }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             stringResource(R.string.local_analysis_privacy),
@@ -2817,85 +2876,13 @@ private fun EmptyCaptureState(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(22.dp))
-        if (recentFiles.isNotEmpty()) {
-            Text(
-                stringResource(R.string.continue_analysis),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                items(recentFiles, key = { it.localPath }) { recent ->
-                    RecentFileRow(
-                        recent,
-                        onClick = { onOpenRecent(recent) },
-                        onDelete = { pendingDelete = recent }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
-                }
-            }
-        }
-    }
-    pendingDelete?.let { recent ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.delete_capture_title)) },
-            text = { Text(stringResource(R.string.delete_capture_message, recent.displayName)) },
-            confirmButton = {
-                TextButton(onClick = { pendingDelete = null; onDeleteRecent(recent) }) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) } }
+        CaptureHistorySection(
+            captures = recentFiles,
+            onOpen = onOpenRecent,
+            onRename = onRenameRecent,
+            onDeleteCaptures = onDeleteCaptures,
+            modifier = Modifier.fillMaxWidth().weight(1f)
         )
-    }
-}
-
-@Composable
-private fun RecentFileRow(recent: RecentCapture, onClick: () -> Unit, onDelete: () -> Unit) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    val framesLabel = stringResource(R.string.frames_short)
-    val workspaceSavedLabel = stringResource(R.string.workspace_saved)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.FolderOpen,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(recent.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                buildString {
-                    append(recent.displayName.substringAfterLast('.', "capture").uppercase())
-                    append("  ${recent.sizeBytes.formatFileSize()}")
-                    if (recent.frameCount > 0) append("  ${recent.frameCount} $framesLabel")
-                    if (recent.hasSavedWorkspace) append("  · $workspaceSavedLabel")
-                    append("  ${DateUtils.getRelativeTimeSpanString(recent.openedAtMillis)}")
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Box {
-            IconButton(onClick = { menuExpanded = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_file_actions))
-            }
-            DropdownMenu(menuExpanded, { menuExpanded = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.delete)) },
-                    onClick = { menuExpanded = false; onDelete() },
-                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
-                )
-            }
-        }
     }
 }
 
@@ -3526,6 +3513,8 @@ private fun InsightsWorkspace(
     onShowStatistics: () -> Unit,
     onShowCommunication: () -> Unit,
     onShowDecodeAs: () -> Unit,
+    onShowTlsKeyLog: () -> Unit,
+    canOpenTlsKeyLog: Boolean,
     onShowHttpObjects: () -> Unit,
     onShowRtpStreams: () -> Unit,
     onCollapse: () -> Unit
@@ -3543,23 +3532,30 @@ private fun InsightsWorkspace(
                 onCollapse = onCollapse
             )
         }
-        item {
-            Text(stringResource(R.string.analysis_tools), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-        }
+        item { InsightSectionHeading(R.string.analysis_tools) }
+        item { InsightDestinationRow(stringResource(R.string.http_objects), stringResource(R.string.current_filter_scope), onShowHttpObjects) }
+        item { InsightDestinationRow(stringResource(R.string.rtp_streams_title), stringResource(R.string.current_filter_scope), onShowRtpStreams) }
         item { InsightDestinationRow(stringResource(R.string.expert_info), stringResource(R.string.expert_summary_short, expertSummary.errorPackets, expertSummary.warningPackets), onShowExpert) }
         item { InsightDestinationRow(stringResource(R.string.statistics), stringResource(R.string.current_filter_scope), onShowStatistics) }
         item { InsightDestinationRow(stringResource(R.string.communication_analysis_title), stringResource(R.string.current_filter_scope), onShowCommunication) }
-        item { InsightDestinationRow(stringResource(R.string.http_objects), stringResource(R.string.current_filter_scope), onShowHttpObjects) }
-        item { InsightDestinationRow(stringResource(R.string.rtp_streams_title), stringResource(R.string.current_filter_scope), onShowRtpStreams) }
+        item { InsightSectionHeading(R.string.dissection_settings) }
+        item { InsightDestinationRow(stringResource(R.string.tls_keylog_title), stringResource(R.string.tls_keylog_scope), onShowTlsKeyLog, enabled = canOpenTlsKeyLog) }
         item { InsightDestinationRow(stringResource(R.string.decode_as), stringResource(R.string.decode_as_scope_notice), onShowDecodeAs) }
     }
 }
 
 @Composable
-private fun InsightDestinationRow(title: String, subtitle: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun InsightSectionHeading(@StringRes title: Int) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { heading() })
+}
+
+@Composable
+private fun InsightDestinationRow(title: String, subtitle: String, onClick: () -> Unit, enabled: Boolean = true) {
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text(title, style = MaterialTheme.typography.labelLarge, color = if (enabled) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
@@ -3650,6 +3646,7 @@ private fun EvidenceHeaderCard(
     analyzeBlockMessage: String?,
     framesOnlyEnabled: Boolean,
     onShowFramesOnly: () -> Unit,
+    exportEnabled: Boolean,
     onExport: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -3679,10 +3676,10 @@ private fun EvidenceHeaderCard(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.evidence_view_frames_only))
             }
-            OutlinedButton(onClick = onExport) {
+            OutlinedButton(onClick = onExport, enabled = exportEnabled) {
                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.export))
+                Text(stringResource(R.string.generate_diagnostic_report))
             }
         }
         if (analyzeBlockMessage != null) {
@@ -3698,7 +3695,10 @@ private fun EvidenceHeaderCard(
 }
 
 @Composable
-private fun EvidenceWorkspace(
+internal fun EvidenceWorkspace(
+    features: OfflineEvidenceFeatures,
+    onShowTimeline: () -> Unit,
+    onShowRecipe: (() -> Unit)?,
     workspace: AnalysisWorkspace?,
     frameCount: Int,
     onPacketClick: (Long) -> Unit,
@@ -3706,6 +3706,7 @@ private fun EvidenceWorkspace(
     onRemoveEvidence: (Long) -> Unit,
     onRemoveEvidenceFrames: (Collection<Long>) -> Unit = {},
     onClearEvidence: () -> Unit = {},
+    exportEnabled: Boolean,
     onExport: () -> Unit,
     /** EVL-UI-04: frame the packet list with the workspace evidence set. */
     onShowFramesOnly: () -> Unit,
@@ -3821,8 +3822,15 @@ private fun EvidenceWorkspace(
                 // stays clickable because the rejection path still explains why.
                 framesOnlyEnabled = workspace != null,
                 onShowFramesOnly = onShowFramesOnly,
+                exportEnabled = exportEnabled,
                 onExport = onExport
             )
+        }
+        if (features.timeline) item {
+            TextButton(onClick = onShowTimeline) { Text(stringResource(R.string.timeline_title)) }
+        }
+        if (features.recipe && onShowRecipe != null) item {
+            TextButton(onClick = onShowRecipe) { Text(stringResource(R.string.recipe_title)) }
         }
         // EVL-UI-06: the group filters and the list toolbar only earn their space
         // once there is evidence to partition. On a wholly empty set the guidance
@@ -4659,7 +4667,7 @@ fun RowScope.HeaderCell(text: String, width: Dp? = null, weight: Float? = null) 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CompactPacketRow(
+internal fun CompactPacketRow(
     packet: PacketSummary,
     severity: String = "none",
     colorRulesEnabled: Boolean = true,
@@ -4676,10 +4684,12 @@ private fun CompactPacketRow(
     onFollowTlsStream: () -> Unit = {},
     onClick: () -> Unit
 ) {
-    val ports = packetPorts(packet)
-    val sourceLabel = formatEndpoint(packet.source, ports?.first)
-    val destinationLabel = formatEndpoint(packet.destination, ports?.second)
+    val endpoints = packet.endpointLabels()
     val protocolLabel = displayProtocol(packet)
+    val interfaceLabel = packet.interfaceId?.let { id ->
+        packet.interfaceName?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.capture_interface_index, id)
+    }
     var menuExpanded by remember { mutableStateOf(false) }
     val rowColor = when {
         isSelected -> MaterialTheme.colorScheme.secondaryContainer
@@ -4687,11 +4697,16 @@ private fun CompactPacketRow(
         colorRulesEnabled -> getProtocolColor(protocolLabel, "none").copy(alpha = 0.32f)
         else -> MaterialTheme.colorScheme.surface
     }
+    val markerColor = when (severity.lowercase()) {
+        "error" -> MaterialTheme.colorScheme.error
+        "warn" -> MaterialTheme.colorScheme.tertiary
+        else -> if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
+    }
     Box {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp)
+                .heightIn(min = if (endpoints == null) 48.dp else 68.dp)
                 .background(rowColor)
                 .combinedClickable(
                     onClick = onClick,
@@ -4700,18 +4715,14 @@ private fun CompactPacketRow(
                         onPrepareContextActions()
                     }
                 ),
-            verticalAlignment = Alignment.CenterVertically
+            contentAlignment = Alignment.CenterStart
         ) {
-            Box(
-                Modifier.width(4.dp).height(68.dp).background(
-                    when (severity.lowercase()) {
-                        "error" -> MaterialTheme.colorScheme.error
-                        "warn" -> MaterialTheme.colorScheme.tertiary
-                        else -> if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
-                    }
-                )
-            )
-            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (markerColor != Color.Transparent) {
+                Box(Modifier.matchParentSize()) {
+                    Box(Modifier.width(4.dp).fillMaxHeight().background(markerColor))
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 5.dp, bottom = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("#${packet.frameNumber}", Modifier.width(64.dp), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(packet.time, Modifier.width(78.dp), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -4721,13 +4732,16 @@ private fun CompactPacketRow(
                     Spacer(Modifier.width(8.dp))
                     Text("${packet.length} B", Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(sourceLabel, Modifier.fillMaxWidth(0.48f), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(" -> ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(destinationLabel, Modifier.fillMaxWidth(), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (endpoints != null) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(endpoints.source, Modifier.fillMaxWidth(0.48f), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(" -> ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(endpoints.destination, Modifier.fillMaxWidth(), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 Text(
-                    packet.info.ifBlank { "-" },
+                    listOfNotNull(interfaceLabel, packet.info.ifBlank { "-" })
+                        .joinToString(" · "),
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -4776,9 +4790,11 @@ fun PacketRow(
     onClick: () -> Unit
 ) {
     val protocolLabel = displayProtocol(packet)
-    val ports = packetPorts(packet)
-    val sourceLabel = formatEndpoint(packet.source, ports?.first)
-    val destinationLabel = formatEndpoint(packet.destination, ports?.second)
+    val endpoints = packet.endpointLabels()
+    val interfaceLabel = packet.interfaceId?.let { id ->
+        packet.interfaceName?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.capture_interface_index, id)
+    }
     var menuExpanded by remember { mutableStateOf(false) }
     Box {
         Row(
@@ -4812,14 +4828,14 @@ fun PacketRow(
             maxLines = 1
         )
         Text(
-            text = sourceLabel,
+            text = endpoints?.source.orEmpty(),
             modifier = Modifier.width(150.dp).padding(horizontal = 2.dp),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = destinationLabel,
+            text = endpoints?.destination.orEmpty(),
             modifier = Modifier.width(150.dp).padding(horizontal = 2.dp),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
@@ -4838,7 +4854,7 @@ fun PacketRow(
             style = MaterialTheme.typography.bodySmall
         )
         Text(
-            text = packet.info,
+            text = listOfNotNull(interfaceLabel, packet.info).joinToString(" · "),
             modifier = Modifier.weight(1f).padding(horizontal = 2.dp),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
@@ -4964,26 +4980,6 @@ fun getProtocolColor(protocol: String, severity: String = "none"): Color {
     }
 }
 
-private fun extractPacketPorts(info: String): Pair<Int, Int>? {
-    val match = PACKET_PORT_PAIR_REGEX.find(info) ?: return null
-    val source = match.groupValues[1].toIntOrNull()
-    val destination = match.groupValues[2].toIntOrNull()
-    return if (source != null && destination != null && source <= 65535 && destination <= 65535) {
-        source to destination
-    } else {
-        null
-    }
-}
-
-private fun packetPorts(packet: PacketSummary): Pair<Int, Int>? {
-    val sourcePort = packet.sourcePort
-    val destinationPort = packet.destinationPort
-    if (sourcePort != null && destinationPort != null) {
-        return sourcePort to destinationPort
-    }
-    return extractPacketPorts(packet.info)
-}
-
 private fun displayProtocol(packet: PacketSummary): String {
     val protocol = packet.protocol.trim()
     if (protocol.isNotEmpty() && !protocol.equals("unknown", ignoreCase = true)) {
@@ -5000,15 +4996,6 @@ private fun displayProtocol(packet: PacketSummary): String {
         "UDP" in upperInfo -> "UDP"
         "TCP" in upperInfo || PACKET_PORT_PAIR_REGEX.containsMatchIn(info) -> "TCP"
         else -> "Unknown"
-    }
-}
-
-private fun formatEndpoint(address: String, port: Int?): String {
-    if (port == null) return address
-    return if (address.contains(":") && !address.startsWith("[")) {
-        "[$address]:$port"
-    } else {
-        "$address:$port"
     }
 }
 
@@ -5055,5 +5042,4 @@ fun shareExportResult(context: Context, result: ExportResult) {
     context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_file, result.displayName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-private val PACKET_PORT_PAIR_REGEX = Regex("""\b(\d+)\s*(?:→|->|>)\s*(\d+)\b""")
 private val HTTP_METHODS = listOf("GET ", "POST ", "PUT ", "DELETE ", "HEAD ", "OPTIONS ", "PATCH ", "CONNECT ", "TRACE ")

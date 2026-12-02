@@ -13,7 +13,11 @@
 
 bool is_unusable_protocol_label(const std::string &value);
 std::string resolve_protocol_label(packet_info *pinfo,
-                                   const std::string &columnProtocol);
+                                   const std::string &columnProtocol,
+                                   proto_tree *tree);
+// Retain only the error markers needed by the cellular protocol fallback,
+// including when the caller does not request a visible protocol tree.
+void prime_summary_protocol_fields(epan_dissect_t *edt);
 
 /** Project one already-dissected frame into the cacheable packet-list row. */
 bool populate_packet_summary(WiresharkSession *session, int frameIdx,

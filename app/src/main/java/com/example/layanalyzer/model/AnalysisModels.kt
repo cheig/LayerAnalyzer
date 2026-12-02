@@ -267,8 +267,12 @@ data class AnalyzerPreferences(
     val defaultTreeExpansionDepth: Int = 1,
     val rtpHeuristicEnabled: Boolean = false,
     val espDecryptionMode: EspDecryptionMode = EspDecryptionMode.Probe,
-    val uiLanguage: UiLanguage = UiLanguage.SYSTEM
+    val uiLanguage: UiLanguage = UiLanguage.SYSTEM,
+    val offlineFeatures: OfflineEvidenceFeatures = OfflineEvidenceFeatures()
 )
+
+/** Local evidence-workspace entries only; never a decoder or capture policy. */
+data class OfflineEvidenceFeatures(val recipe: Boolean = true, val timeline: Boolean = true)
 
 enum class DecodeAsScope(val label: String) {
     Port("Port")
@@ -303,7 +307,8 @@ data class ExportUiState(
     val isExporting: Boolean = false,
     val error: String? = null,
     val message: String? = null,
-    val shareResult: ExportResult? = null
+    val shareResult: ExportResult? = null,
+    val canCancelCaptureExport: Boolean = false
 )
 
 data class HttpObjectEntry(

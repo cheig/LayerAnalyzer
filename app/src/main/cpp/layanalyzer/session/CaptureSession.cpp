@@ -73,7 +73,7 @@ void invalidate_scoped_query_cache(WiresharkSession *session) {
 size_t summary_cache_cost(const CachedPacketSummary &summary) {
   return sizeof(CachedPacketSummary) + summary.source.size() +
          summary.destination.size() + summary.protocol.size() +
-         summary.info.size();
+         summary.info.size() + summary.interface_name.size();
 }
 
 /** Cache access is independent from session state; it never holds state_mutex

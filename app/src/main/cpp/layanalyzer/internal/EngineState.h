@@ -82,7 +82,7 @@ void close_all_sessions_locked();
 jlong register_session_locked(WiresharkSession *session);
 WiresharkSession *find_session_locked(jlong handle);
 std::shared_ptr<WiresharkSession> remove_session_locked(jlong handle);
-SessionLease acquire_session(jlong handle);
+SessionLease acquire_session(jlong handle, bool try_only = false);
 SessionLease acquire_engine_activity();
 
 // Provider callbacks installed into every epan session (defined in

@@ -1,0 +1,1807 @@
+{
+  "schemaVersion": 1,
+  "layouts": [
+    {
+      "layoutId": "lte_rrc_ota_v30",
+      "subscriptionIds": [
+        "lte.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        30
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "channel",
+          "offset": 14,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 19,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "fragment",
+          "offset": 23,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu",
+          "offset": 24,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 24",
+        "callback <= 65535; LteRrcFrame.MAX_PDU also applies"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "unimplemented",
+        "keyFields": [
+          "fragment"
+        ],
+        "notes": "当前只接受 fragment=0；单一编号不足以区分消息或 SIM。"
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.LteRrcRecord.kt",
+          "symbol": "LteRrcRecord.parse"
+        },
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLteConversionTest.kt"
+        ],
+        "summary": "只登记既有测试范围。"
+      },
+      "gaps": [],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "eps_nas_plain_v1",
+      "subscriptionIds": [
+        "lte.nas.esm.plain.dl",
+        "lte.nas.esm.plain.ul",
+        "lte.nas.emm.plain.dl",
+        "lte.nas.emm.plain.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "standard_version",
+          "offset": 1,
+          "encoding": "3_bytes",
+          "unit": null
+        },
+        {
+          "name": "pdu",
+          "offset": 4,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu = body[4:]",
+        "ESM >= 3 bytes with PD=2; EMM >= 2 bytes with first byte=0x07",
+        "Bounded mandatory NAS transport container; nested bytes do not emit a duplicate frame."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_nas"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularReadableProtocolsTest.kt"
+        ],
+        "summary": "只登记既有测试范围。"
+      },
+      "gaps": [],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "nr_rrc_ota_v23",
+      "subscriptionIds": [
+        "nr.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        23
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "channel",
+          "offset": 24,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 29,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "fragment",
+          "offset": 34,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu",
+          "offset": 35,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 35",
+        "channel 1..9 maps to existing channel entry points"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "unimplemented",
+        "keyFields": [
+          "fragment"
+        ],
+        "notes": "当前只接受 fragment=0；需要额外关联字段才能重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+          "symbol": "nr"
+        },
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularReadableProtocolsTest.kt"
+        ],
+        "summary": "只登记既有测试范围。"
+      },
+      "gaps": [],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "fivegs_nas_plain_v1",
+      "subscriptionIds": [
+        "nr.nas.sm.plain.dl",
+        "nr.nas.sm.plain.ul",
+        "nr.nas.mm.plain.dl",
+        "nr.nas.mm.plain.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "standard_version",
+          "offset": 4,
+          "encoding": "3_bytes",
+          "unit": null
+        },
+        {
+          "name": "pdu",
+          "offset": 7,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu = body[7:]",
+        "5GSM >= 4 bytes, EPD=0x2E; 5GMM >= 3 bytes, EPD=0x7E and security header=0",
+        "Bounded mandatory NAS transport container; nested bytes do not emit a duplicate frame."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+          "symbol": "fiveGs"
+        },
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_nas"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularReadableProtocolsTest.kt"
+        ],
+        "summary": "只登记既有测试范围。"
+      },
+      "gaps": [],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "ims_sip_v1",
+      "subscriptionIds": [
+        "ims.sip.message"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "call_id_length",
+          "offset": 3,
+          "encoding": "u8",
+          "unit": "bytes"
+        },
+        {
+          "name": "declared_message_length",
+          "offset": 4,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "logged_message_length",
+          "offset": 6,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "call_id",
+          "offset": 16,
+          "encoding": "bytes",
+          "unit": null
+        },
+        {
+          "name": "sip",
+          "offset": "16 + call_id_length",
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "body_length == 16 + call_id_length + logged_message_length",
+        "call_id_length > 0; Call-ID and logged SIP end in NUL",
+        "declared_message_length == logged_message_length or logged_message_length - 1",
+        "SIP CRLF headers and Content-Length must cover the exact remaining body"
+      ],
+      "contentKinds": [
+        "complete_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+          "symbol": "sip"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularReadableProtocolsTest.kt"
+        ],
+        "summary": "只登记既有测试范围。"
+      },
+      "gaps": [
+        "SIP direction 当前未知；不得由 Call-ID 或字符串推断无线方向。"
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "lte_mib_information",
+      "subscriptionIds": [
+        "lte.rrc.mib"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1,
+        2,
+        3,
+        17
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "pci",
+          "offset": 1,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "earfcn",
+          "offset": 3,
+          "encoding": "u16le_v1_or_u32le",
+          "unit": null
+        },
+        {
+          "name": "sfn",
+          "offset": "3 + earfcn_width",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "tx_antennas",
+          "offset": "version_specific",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "bandwidth",
+          "offset": "sfn_offset + 3 (v1-v3)",
+          "encoding": "u8",
+          "unit": "PRB"
+        },
+        {
+          "name": "mib_extension",
+          "offset": "version_specific",
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "exact body sizes from packed field widths: v1 9, v2 11, v3 12, v17 18"
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_mib"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Decoded fields, not an OTA MIB bit stream."
+      ],
+      "researchTasks": [
+        "CELL-S01-R09",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_serving_cell",
+      "subscriptionIds": [
+        "lte.rrc.serving_cell"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        2,
+        3
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "pci",
+          "offset": 1,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "dl_earfcn",
+          "offset": 3,
+          "encoding": "u16le_or_u32le",
+          "unit": null
+        },
+        {
+          "name": "ul_earfcn",
+          "offset": "3 + earfcn_width",
+          "encoding": "u16le_or_u32le",
+          "unit": null
+        },
+        {
+          "name": "cell_parameters",
+          "offset": "3 + 2 * earfcn_width",
+          "encoding": "bw:u8/u8,cell_id:u32le,tac:u16le,band:u32le,mcc:u16le,mnc_digits:u8,mnc:u16le,allowed_access:u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "exact body sizes: v2 25, v3 29"
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_rrc_cell_info"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [],
+      "researchTasks": [
+        "CELL-S01-R09",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_ca_unresolved",
+      "subscriptionIds": [
+        "lte.rrc.ca_combinations"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_cacombos"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "上游只十六进制输出；CA 数组布局未解析。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R09",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_mib_information",
+      "subscriptionIds": [
+        "nr.rrc.mib"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "minor_u16le_major_u16le"
+      },
+      "versions": [
+        {
+          "major": 0,
+          "minor": 3
+        },
+        {
+          "major": 2,
+          "minor": 0
+        }
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "pci",
+          "offset": 4,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "nrarfcn",
+          "offset": 6,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "packed_properties",
+          "offset": 10,
+          "encoding": "u32le_or_u40le",
+          "unit": null
+        },
+        {
+          "name": "sfn",
+          "offset": 10,
+          "encoding": "bits31..22 or bits39..30",
+          "unit": null
+        },
+        {
+          "name": "subcarrier_spacing",
+          "offset": 10,
+          "encoding": "bits1..0 or bits8..7",
+          "unit": "kHz"
+        }
+      ],
+      "lengths": [
+        "exact body sizes: 0.3 14, 2.0 15"
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_mib_info"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Decoded fields, not an OTA MIB bit stream."
+      ],
+      "researchTasks": [
+        "CELL-S01-R11",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_serving_cell",
+      "subscriptionIds": [
+        "nr.rrc.serving_cell"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "minor_u16le_major_u16le"
+      },
+      "versions": [
+        {
+          "major": 0,
+          "minor": 4
+        },
+        {
+          "major": 3,
+          "minor": 0
+        },
+        {
+          "major": 3,
+          "minor": 2
+        },
+        {
+          "major": 3,
+          "minor": 3
+        },
+        {
+          "major": 3,
+          "minor": 4
+        }
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "pci",
+          "offset": "4 / 4 / 7 / 7 / 8 by version",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "nr_cgi",
+          "offset": "pci_offset + 2 (v3.x)",
+          "encoding": "8_bytes_le",
+          "unit": null
+        },
+        {
+          "name": "dl_nrarfcn",
+          "offset": "pci_offset + 2 or + 10",
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "ul_nrarfcn",
+          "offset": "dl_nrarfcn_offset + 4",
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "cell_parameters",
+          "offset": "dl_nrarfcn_offset + 8",
+          "encoding": "bw:u16le/u16le,cell_id:8_bytes_le,mcc:u16le,mnc_digits:u8,mnc:u16le,allowed_access:u8,tac:u32le,band:u16le",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "exact body sizes: 0.4 38, 3.0 46, 3.2/3.3 49, 3.4 50"
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_rrc_scell_info"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Bandwidth unit and version-specific prefix semantics remain unverified."
+      ],
+      "researchTasks": [
+        "CELL-S01-R11",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "nr_configuration_unresolved",
+      "subscriptionIds": [
+        "nr.rrc.configuration",
+        "nr.rrc.ca_combinations"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_rrc_conf_info / parse_nr_cacombos"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "configuration 为 pass，CA 为 hex dump；R11 查正文。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R11",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "eps_nas_protected_v1",
+      "subscriptionIds": [
+        "lte.nas.esm.protected.dl",
+        "lte.nas.esm.protected.ul",
+        "lte.nas.emm.protected.dl",
+        "lte.nas.emm.protected.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "standard_version",
+          "offset": 1,
+          "encoding": "3_bytes",
+          "unit": null
+        },
+        {
+          "name": "nas_bytes",
+          "offset": 4,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "NAS starts at body[4:] with EPS mobility management outer PD=7; type 1..4: 4-byte MAC, sequence, payload",
+        "EMM UL type 12: exactly 4 octets with short MAC and KSI/sequence"
+      ],
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_nas"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Ciphertext is not passed to a dissector. No MAC verification. Other representations remain raw."
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "fivegmm_state",
+      "subscriptionIds": [
+        "nr.nas.mm.state"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        1,
+        196608
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "mm5g_state",
+          "offset": 4,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "mm5g_substate",
+          "offset": 5,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "plmn",
+          "offset": 7,
+          "encoding": "3_bytes_bcd",
+          "unit": null
+        },
+        {
+          "name": "guti",
+          "offset": 10,
+          "encoding": "12_bytes",
+          "unit": null
+        },
+        {
+          "name": "mm5g_update_status",
+          "offset": 22,
+          "encoding": "i8",
+          "unit": null
+        },
+        {
+          "name": "tac",
+          "offset": 23,
+          "encoding": "u24be",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "exact body size 26; GUTI retained as logged bytes"
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_mm_state"
+        },
+        {
+          "referenceId": "mobileinsight.nr_nas_mm5g_state.h",
+          "symbol": "NrNasMm5gState_Fmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "GUTI scalar byte order differs between references."
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "lte_rrc_ota_header_13",
+      "subscriptionIds": [
+        "lte.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        2,
+        3,
+        4
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 10,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 11,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "pdu",
+          "offset": 13,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 13",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No fragment identifier in this header."
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.LteRrcRecord.kt",
+          "symbol": "LteRrcRecord.parse"
+        },
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "lte_rrc_ota_header_17",
+      "subscriptionIds": [
+        "lte.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        6,
+        7
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 10,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 15,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "pdu",
+          "offset": 17,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 17",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No fragment identifier in this header."
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.LteRrcRecord.kt",
+          "symbol": "LteRrcRecord.parse"
+        },
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "lte_rrc_ota_header_19",
+      "subscriptionIds": [
+        "lte.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        8,
+        9,
+        12,
+        13,
+        14,
+        15,
+        16,
+        19,
+        20,
+        22,
+        24
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 12,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 17,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "pdu",
+          "offset": 19,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 19",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No fragment identifier in this header."
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.LteRrcRecord.kt",
+          "symbol": "LteRrcRecord.parse"
+        },
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "lte_rrc_ota_header_21",
+      "subscriptionIds": [
+        "lte.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u8"
+      },
+      "versions": [
+        25,
+        26,
+        27,
+        29
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 14,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 19,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "pdu",
+          "offset": 21,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 21",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No fragment identifier in this header."
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.LteRrcRecord.kt",
+          "symbol": "LteRrcRecord.parse"
+        },
+        {
+          "referenceId": "scat.diagltelogparser.py",
+          "symbol": "parse_lte_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "nr_rrc_ota_header_24",
+      "subscriptionIds": [
+        "nr.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        9
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 17,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 22,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "pdu",
+          "offset": 24,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 24",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No fragment identifier in this header."
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+          "symbol": "nr"
+        },
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "nr_rrc_ota_header_23",
+      "subscriptionIds": [
+        "nr.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        12,
+        14
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 16,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 21,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "pdu",
+          "offset": 23,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 23",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No fragment identifier in this header."
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+          "symbol": "nr"
+        },
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "nr_rrc_ota_header_31",
+      "subscriptionIds": [
+        "nr.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        17
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 24,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 29,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "pdu",
+          "offset": 31,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 31",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No fragment identifier in this header."
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+          "symbol": "nr"
+        },
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "nr_rrc_ota_header_32",
+      "subscriptionIds": [
+        "nr.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        19,
+        20,
+        25
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 24,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 29,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "pdu",
+          "offset": 32,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 32",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "No fragment identifier in this header."
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+          "symbol": "nr"
+        },
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "nr_rrc_ota_header_35",
+      "subscriptionIds": [
+        "nr.rrc.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        24,
+        26,
+        28
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 24,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_length",
+          "offset": 29,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "fragment",
+          "offset": 34,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu",
+          "offset": 35,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "pdu_length > 0 and pdu_length == actual_body_length - 35",
+        "channel numbers are version-specific; only registered channel entry points are used"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "unimplemented",
+        "keyFields": [
+          "fragment"
+        ],
+        "notes": "当前只接受 fragment=0；需要额外关联字段才能重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+          "symbol": "nr"
+        },
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_rrc"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Direct ASN.1 subtype and NB-IoT selectors are not mapped. No inferred cross-record reassembly."
+      ],
+      "researchTasks": []
+    },
+    {
+      "layoutId": "fivegs_nas_protected_v1",
+      "subscriptionIds": [
+        "nr.nas.protected.dl",
+        "nr.nas.protected.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "standard_version",
+          "offset": 4,
+          "encoding": "3_bytes",
+          "unit": null
+        },
+        {
+          "name": "nas_bytes",
+          "offset": 7,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "EPD 0x7e; SHT 1..4; 4-byte MAC and 1-byte sequence"
+      ],
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu",
+        "complete_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_nas"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Ciphertext not passed to a dissector. No MAC verification."
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "fivegs_nas_plain_container_v1",
+      "subscriptionIds": [
+        "nr.nas.mm.plain_container"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": 0,
+        "encoding": "u32le"
+      },
+      "versions": [
+        1
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "version",
+          "offset": 0,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "standard_version",
+          "offset": 4,
+          "encoding": "3_bytes",
+          "unit": null
+        },
+        {
+          "name": "nas_bytes",
+          "offset": 7,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Body remainder must have a plain 5GMM header; UL/DL NAS transport has mandatory LV-E payload"
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagnrlogparser.py",
+          "symbol": "parse_nr_nas"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularControlPlaneTest.kt"
+        ],
+        "summary": "Independent synthetic callbacks; no device evidence."
+      },
+      "gaps": [
+        "Other vendor representations are not interpreted. No direction inferred for non-transport messages."
+      ],
+      "researchTasks": [
+        "CELL-S01-R14",
+        "CELL-S01-R28"
+      ]
+    }
+  ]
+}

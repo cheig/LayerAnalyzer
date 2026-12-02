@@ -45,6 +45,32 @@ The project authorship notice does not replace the component notices below.
 | OkHttp and Okio | Apache-2.0; OkHttp Public Suffix List data is MPL-2.0 | https://square.github.io/okhttp/ | Gradle runtime dependencies |
 | JUnit 4 and Hamcrest | EPL-1.0 and BSD-3-Clause | https://junit.org/junit4/ | Test dependencies only |
 
+## Cellular signaling format references and helper boundary
+
+The LTE v30 layout and seven-channel numeric mapping in `LteRrcRecord.kt` and the
+cellular catalog references in `app/src/main/cellular/references.json` were
+independently implemented from SCAT contributors' `diagltelogparser.py` at
+`17b3d495ac14ec64e59015beab309353d1a481a5` (GPL-2.0-or-later), cross-checked
+against QCSuper contributors' `log_types.py` and `pcap_dump.py` at
+`65e14771804cec8fe70ffb55552da9d85721f0eb` (GPL-3.0), and MobileInsight
+contributors (`mobile-insight/mobileinsight-core`) at
+`4330fa9c2df0b090128652546440f63f151af55f`. Sources:
+https://github.com/fgsect/scat, https://github.com/P1sec/QCSuper, and
+https://github.com/mobile-insight/mobileinsight-core.
+Exact file hashes and license evidence are in `docs/dependency-licenses.json`.
+No Python source, upstream binary, sample capture, or fragment reassembly code
+is included. Local behavior deliberately accepts only v30, verifies all record
+boundaries, retains unsupported records, and does not infer fragment association.
+GSMTAP v2 subtypes are cross-checked against the bundled Wireshark 4.0.10 source.
+This reference does not certify a firmware's channel layout or radio coverage.
+
+When `layanalyzerEnableCellularCapture=true`, ARM64 Debug and Release APKs
+package `libcellular_probe.so`, which is original LayerAnalyzer GPL-3.0 C11 code
+built from `app/src/main/cpp/cellular/`. It is packaged as a PIE executable for
+explicit user-initiated root cellular signaling capture only, exits immediately
+with status 11 when executed by a non-root UID, and is never launched
+automatically.
+
 ## Optional TLS engine provenance
 
 The optional `liblayanalyzer_tls.so` is original LayerAnalyzer GPL-3.0 code

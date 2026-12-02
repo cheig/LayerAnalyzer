@@ -378,7 +378,8 @@ class CaptureSegmentAssembler internal constructor(
     ): Long {
         var localFrames = 0L
         var truncatedAt: Long? = null
-        file.inputStream().use { input ->
+        file.inputStream().buffered(FILE_BUFFER_SIZE).use { input ->
+            var data = ByteArray(0)
             skipFully(input, PcapGlobalHeader.SIZE)
             val recordHeader = ByteArray(RECORD_HEADER_SIZE)
             while (true) {
@@ -395,13 +396,14 @@ class CaptureSegmentAssembler internal constructor(
                 if (inclLen > limit || origLen > MAX_ORIGINAL_LENGTH) {
                     throw TlsAssetException(TlsAssetErrorCode.INVALID_FORMAT)
                 }
-                val data = ByteArray(inclLen.toInt())
-                if (readUpTo(input, data) < inclLen) {
+                val length = inclLen.toInt()
+                if (data.size < length) data = ByteArray(maxOf(length, data.size * 2).coerceAtMost(limit.toInt()))
+                if (readUpTo(input, data, length) < length) {
                     truncatedAt = localFrames
                     break
                 }
                 output.write(recordHeader)
-                output.write(data)
+                output.write(data, 0, length)
                 localFrames++
             }
         }
@@ -423,10 +425,10 @@ class CaptureSegmentAssembler internal constructor(
         return bytes
     }
 
-    private fun readUpTo(input: InputStream, buffer: ByteArray): Int {
+    private fun readUpTo(input: InputStream, buffer: ByteArray, length: Int = buffer.size): Int {
         var total = 0
-        while (total < buffer.size) {
-            val read = input.read(buffer, total, buffer.size - total)
+        while (total < length) {
+            val read = input.read(buffer, total, length - total)
             if (read <= 0) break
             total += read
         }

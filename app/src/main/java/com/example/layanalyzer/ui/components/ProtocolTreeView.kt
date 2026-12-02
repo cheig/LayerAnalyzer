@@ -73,7 +73,8 @@ fun ProtocolTreeView(
     onShowPacketBytes: (ProtocolNode) -> Unit = {},
     onGoToFrame: (Long) -> Unit = {},
     onSetReassemblyHighlighted: (PacketReassembly, Boolean) -> Unit = { _, _ -> },
-    isResolvingReassembly: Boolean = false
+    isResolvingReassembly: Boolean = false,
+    showAnalysisActions: Boolean = true
 ) {
     val reassemblyActions = remember(root) { PacketReassembly.actions(root) }
     val expanded = remember(root, defaultExpansionDepth) {
@@ -122,7 +123,8 @@ fun ProtocolTreeView(
                 onGoToFrame = onGoToFrame,
                 reassembly = reassemblyActions[visible.id],
                 onSetReassemblyHighlighted = onSetReassemblyHighlighted,
-                isResolvingReassembly = isResolvingReassembly
+                isResolvingReassembly = isResolvingReassembly,
+                showAnalysisActions = showAnalysisActions
             )
         }
     }
@@ -141,7 +143,8 @@ private fun ProtocolTreeRow(
     onGoToFrame: (Long) -> Unit,
     reassembly: PacketReassembly?,
     onSetReassemblyHighlighted: (PacketReassembly, Boolean) -> Unit,
-    isResolvingReassembly: Boolean
+    isResolvingReassembly: Boolean,
+    showAnalysisActions: Boolean
 ) {
     val node = item.node
     val isExceptional = node.severity.equals("error", true) || node.severity.equals("warn", true)
@@ -204,7 +207,7 @@ private fun ProtocolTreeRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            node.referencedFrame?.let { frame ->
+            node.referencedFrame?.takeIf { showAnalysisActions }?.let { frame ->
                 IconButton(onClick = { onGoToFrame(frame) }) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowForward,
@@ -213,7 +216,7 @@ private fun ProtocolTreeRow(
                     )
                 }
             }
-            if (reassembly != null && node.referencedFrame == null && PacketReassembly.fromNode(node) != null) {
+            if (showAnalysisActions && reassembly != null && node.referencedFrame == null && PacketReassembly.fromNode(node) != null) {
                 IconButton(
                     onClick = { onSetReassemblyHighlighted(reassembly, true) },
                     enabled = !isResolvingReassembly
@@ -230,7 +233,7 @@ private fun ProtocolTreeRow(
                 expanded = true,
                 onDismissRequest = { contextMenuExpanded = false }
             ) {
-                node.referencedFrame?.let { frame ->
+                node.referencedFrame?.takeIf { showAnalysisActions }?.let { frame ->
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.go_to_referenced_frame, frame)) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) },
@@ -240,7 +243,7 @@ private fun ProtocolTreeRow(
                         }
                     )
                 }
-                if (reassembly != null) {
+                if (showAnalysisActions && reassembly != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.highlight_reassembly)) },
                         leadingIcon = { Icon(Icons.Default.Highlight, contentDescription = null) },
@@ -260,7 +263,7 @@ private fun ProtocolTreeRow(
                         }
                     )
                 }
-                DropdownMenuItem(
+                if (showAnalysisActions) DropdownMenuItem(
                     text = { Text(stringResource(R.string.apply_as_filter)) },
                     leadingIcon = { Icon(Icons.Default.FilterAlt, contentDescription = null) },
                     enabled = filterExpression != null,
@@ -269,7 +272,7 @@ private fun ProtocolTreeRow(
                         filterExpression?.let(onApplyFieldAsFilter)
                     }
                 )
-                DropdownMenuItem(
+                if (showAnalysisActions) DropdownMenuItem(
                     text = { Text(stringResource(R.string.view_packet_bytes)) },
                     leadingIcon = { Icon(Icons.Default.DataArray, contentDescription = null) },
                     enabled = node.length > 0,

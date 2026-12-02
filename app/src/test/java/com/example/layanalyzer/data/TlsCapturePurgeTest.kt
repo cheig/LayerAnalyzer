@@ -11,6 +11,7 @@ import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.util.UUID
 import javax.crypto.KeyGenerator
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -32,8 +33,8 @@ class TlsCapturePurgeTest {
     private val lifecycle get() = CaptureArtifactLifecycle(files, privateDir, secrets)
     private val line = "CLIENT_RANDOM ${"ab".repeat(32)} ${"cd".repeat(48)}"
     private fun parsed() = KeyLogParser.parse(line.byteInputStream()) as KeyLogParseResult.Success
-    private fun pcap(): ByteArray = ByteArrayOutputStream().also { output ->
-        RawPcapWriter(output).use { writer -> writer.writeHeader(); writer.writePacket(1234, byteArrayOf(1, 2, 3), 3) }
+    private fun pcap(lastByte: Byte = 3): ByteArray = ByteArrayOutputStream().also { output ->
+        RawPcapWriter(output).use { writer -> writer.writeHeader(); writer.writePacket(1234, byteArrayOf(1, 2, lastByte), 3) }
     }.toByteArray()
     private fun make(id: String = "capture-a", transient: Boolean = false, finalized: Boolean = true): TlsSecretAssetRef {
         val directory = artifacts.captureDirectory(id).apply { mkdirs() }
@@ -48,6 +49,49 @@ class TlsCapturePurgeTest {
     }
     private fun encrypted(ref: TlsSecretAssetRef) = File(privateDir, "capture-secrets/${ref.captureId}/${ref.assetId}/downstream.keys.enc")
     private fun state(id: String = "capture-a") = (artifacts.read(id) as CaptureArtifactState.Present).manifest
+    @Test fun purgingOneFlatCaptureRemovesOnlyItsSavedDisplayName() {
+        val root = File(files, "captures").apply { mkdirs() }
+        val first = File(root, "first.pcap").apply { writeBytes(pcap()) }
+        val second = File(root, "second.pcap").apply { writeBytes(pcap()) }
+        val names = CaptureDisplayNames(root, privateDir)
+        names.rename(first, "First label")
+        names.rename(second, "Second label")
+        lifecycle.purgeFile(first)
+        assertFalse(first.exists())
+        assertTrue(names.ownedFiles(lifecycle.identityForFile(first), first.name).none { it.exists() })
+        assertEquals("Second label", names.read(second))
+        assertArrayEquals(pcap(), second.readBytes())
+    }
+
+    @Test fun fullCellularContentCannotUseGenericExportDirectory() {
+        val id = "cell-full-${UUID.randomUUID()}"
+        val file = File(privateDir, "cellular-sessions/$id/readable-decoded-0001.pcap")
+        assertThrows(java.io.IOException::class.java) { lifecycle.exportDirectory(file) }
+        assertFalse(File(files, "exports").exists())
+        assertTrue(lifecycle.exportDirectory(File(files, "captures/ordinary.pcap")).isDirectory)
+    }
+
+    @Test fun cellularRecoveryExportAndDeletionDoNotRequireSecrets() {
+        val out = com.example.layanalyzer.capture.cellular.CellularArtifactOutput(artifacts,
+            com.example.layanalyzer.capture.cellular.CellularProfile.Lte, false, 1000, 0)
+        out.use {
+            it.subscribed(com.example.layanalyzer.capture.cellular.Capability(1, 1001, 0))
+            it.append(1, byteArrayOf(1))
+        } // Closed bytes, no final manifest (simulated interrupted run).
+        keyAvailable = false
+        assertNull(lifecycle.recoverAtStartup().single { it.captureId == out.id }.errorCode)
+        assertTrue(state(out.id).interrupted)
+        val merged = artifacts.openForAnalysis(out.id) as CaptureAnalysisSource.Merged
+        val external = File(temporary.root, "user-export.pcap")
+        merged.analysisFile.inputStream().use { input -> external.outputStream().use { output ->
+            assertEquals(1L, TlsRawCaptureWriter.copy(input, output))
+        } }
+        assertArrayEquals(merged.analysisFile.readBytes(), external.readBytes())
+        lifecycle.purgeFile(merged.analysisFile)
+        assertFalse(artifacts.captureDirectory(out.id).exists()); assertTrue(external.isFile)
+        assertTrue(artifacts.cellularHistory().isEmpty())
+    }
+
     private fun expect(code: TlsAssetErrorCode, block: () -> Unit) {
         try { block(); fail("Expected $code") } catch (error: TlsAssetException) { assertEquals(code, error.code) }
     }
@@ -93,7 +137,7 @@ class TlsCapturePurgeTest {
         val event = lifecycle.cleanupEvents().single()
         assertEquals("capture-a", event.captureId); assertEquals(CaptureCleanupReason.Deleted, event.reason)
         assertTrue(event.completed)
-        assertEquals(setOf(CaptureFingerprintCalculator().calculate(File(artifacts.captureDirectory("capture-b"), "packets.pcap"))), event.captureFingerprints)
+        assertTrue(event.captureFingerprints.isEmpty())
     }
 
     @Test fun nativeAndLeaseOwnershipMustBothEndBeforePurge() {
@@ -322,6 +366,197 @@ class TlsCapturePurgeTest {
         assertFalse(capture.exists()); assertNull(secrets.currentAsset(id))
     }
 
+    @Test fun directoryDeletionLeavesSameNamedRootPcapAndItsScopedAssetsAlone() {
+        val id = "capture-with-legacy-sibling"
+        make(id)
+        val sibling = File(files, "captures/$id.pcap").apply { writeBytes(pcap()) }
+        val siblingReport = File(files, "captures/$id.pcap.report.json").apply { writeText("sibling report") }
+        val siblingId = lifecycle.identityForFile(sibling)
+        val siblingSecret = secrets.importRecords(siblingId, parsed())
+        val siblingExport = File(lifecycle.exportDirectory(sibling), "stream.bin").apply { writeText("sibling") }
+        val directoryExport = File(lifecycle.exportDirectory(artifacts.analysisFile(id)), "stream.bin")
+            .apply { writeText("directory") }
+
+        lifecycle.purge(id)
+
+        assertTrue(sibling.isFile)
+        assertTrue(siblingReport.isFile)
+        assertEquals(siblingSecret, secrets.currentAsset(siblingId))
+        assertTrue(siblingExport.isFile)
+        assertFalse(directoryExport.exists())
+    }
+
+    @Test fun legacyFileDeletionRejectsSameIdDirectoryCollision() {
+        val root = File(files, "captures").apply { mkdirs() }
+        val legacy = File(root, "legacy.pcap").apply { writeBytes(pcap()) }
+        val id = lifecycle.identityForFile(legacy)
+        val directory = File(root, id).apply { mkdirs() }
+        File(directory, "marker.txt").writeText("directory-owned")
+        val legacySecret = secrets.importRecords(id, parsed())
+        val legacyExport = File(lifecycle.exportDirectory(legacy), "stream.bin").apply { writeText("legacy") }
+        var recordsCleared = false
+        val scopedLifecycle = CaptureArtifactLifecycle(files, privateDir, secrets) { _, _, _ -> recordsCleared = true }
+
+        expect(TlsAssetErrorCode.BINDING_MISMATCH) { scopedLifecycle.purgeFile(legacy) }
+
+        assertTrue(legacy.isFile)
+        assertTrue(File(directory, "marker.txt").isFile)
+        assertEquals(legacySecret, secrets.currentAsset(id))
+        assertTrue(legacyExport.isFile)
+        assertFalse(recordsCleared)
+        assertTrue(scopedLifecycle.cleanupEvents().isEmpty())
+    }
+
+    @Test fun standaloneFileIdentityCollisionWithDirectoryPreservesAmbiguousNamespace() {
+        val legacy = File(File(files, "captures").apply { mkdirs() }, "collision.pcap").apply { writeBytes(pcap()) }
+        val id = lifecycle.identityForFile(legacy)
+        val directory = File(File(files, "captures"), id).apply { mkdirs() }
+        File(directory, "owned.txt").writeText("directory-owned")
+        val secret = secrets.importRecords(id, parsed())
+        val export = File(lifecycle.exportDirectory(legacy), "stream.bin").apply { writeText("ambiguous") }
+        var recordsCleared = false
+        val scopedLifecycle = CaptureArtifactLifecycle(files, privateDir, secrets) { _, _, _ -> recordsCleared = true }
+
+        expect(TlsAssetErrorCode.BINDING_MISMATCH) { scopedLifecycle.purgeFile(legacy) }
+
+        assertTrue(legacy.isFile)
+        assertTrue(File(directory, "owned.txt").isFile)
+        assertEquals(secret, secrets.currentAsset(id))
+        assertTrue(export.isFile)
+        assertFalse(recordsCleared)
+        assertTrue(scopedLifecycle.cleanupEvents().isEmpty())
+    }
+
+    @Test fun directoryDeletionRejectsMatchingRootFileIdentityAndReplayStaysPending() {
+        val root = File(files, "captures").apply { mkdirs() }
+        val legacy = File(root, "directory-collision.pcap").apply { writeBytes(pcap()) }
+        val id = lifecycle.identityForFile(legacy)
+        val directory = File(root, id).apply { mkdirs() }
+        File(directory, "marker.txt").writeText("directory-owned")
+        val secret = secrets.importRecords(id, parsed())
+        val sharedExport = File(lifecycle.exportDirectory(legacy), "stream.bin").apply { writeText("shared namespace") }
+        val recordsBefore = mutableListOf<List<File>>()
+        val scopedLifecycle = CaptureArtifactLifecycle(files, privateDir, secrets) { paths, _, _ -> recordsBefore += paths }
+
+        expect(TlsAssetErrorCode.BINDING_MISMATCH) { scopedLifecycle.purge(id) }
+        assertTrue(legacy.isFile)
+        assertTrue(File(directory, "marker.txt").isFile)
+        assertEquals(secret, secrets.currentAsset(id))
+        assertTrue(sharedExport.isFile)
+        assertTrue(recordsBefore.isEmpty())
+        assertTrue(scopedLifecycle.cleanupEvents().isEmpty())
+
+        val journal = File(privateDir, "capture-cleanup-events").apply { mkdirs() }
+        File(journal, "$id.json").writeText("""{"schemaVersion":1,"captureId":"$id","reason":"Deleted","completed":false,"legacyName":null}""")
+        val recovered = scopedLifecycle.recoverAtStartup()
+
+        assertEquals(TlsAssetErrorCode.BINDING_MISMATCH, recovered.first { it.captureId == id }.errorCode)
+        assertFalse(scopedLifecycle.cleanupEvents().single().completed)
+        assertTrue(legacy.isFile)
+        assertTrue(File(directory, "marker.txt").isFile)
+        assertEquals(secret, secrets.currentAsset(id))
+        assertTrue(sharedExport.isFile)
+        assertTrue(recordsBefore.isEmpty())
+    }
+
+    @Test fun directoryCleanupPreservesSharedContentFingerprintAndClearsUniqueContent() {
+        val id = "capture-record-scope"
+        make(id)
+        val directory = artifacts.captureDirectory(id)
+        val sibling = File(files, "captures/$id.pcap").apply { writeBytes(pcap()) }
+        val sharedFingerprint = CaptureFingerprintCalculator().calculate(sibling)
+        val unique = File(directory, "second.pcap").apply { writeBytes(pcap(4)) }
+        val uniqueFingerprint = CaptureFingerprintCalculator().calculate(unique)
+        val captured = mutableListOf<Pair<List<File>, Set<String>>>()
+        val scopedLifecycle = CaptureArtifactLifecycle(files, privateDir, secrets) { paths, _, fingerprints ->
+            captured += paths to fingerprints
+        }
+
+        scopedLifecycle.purge(id)
+
+        assertTrue(sibling.isFile)
+        assertTrue(captured.single().first.none { it.canonicalFile == sibling.canonicalFile })
+        assertTrue(unique in captured.single().first)
+        assertEquals(setOf(uniqueFingerprint), captured.single().second)
+        assertEquals(setOf(uniqueFingerprint), scopedLifecycle.cleanupEvents().single().captureFingerprints)
+        assertFalse(sharedFingerprint in scopedLifecycle.cleanupEvents().single().captureFingerprints)
+    }
+
+    @Test fun standaloneFileDeletionPreservesFingerprintSharedWithDirectoryCapture() {
+        val root = File(files, "captures").apply { mkdirs() }
+        val standalone = File(root, "standalone.pcap").apply { writeBytes(pcap()) }
+        make("other-capture")
+        val directoryCapture = File(artifacts.captureDirectory("other-capture"), "packets.pcap")
+        val sharedFingerprint = CaptureFingerprintCalculator().calculate(standalone)
+        val captured = mutableListOf<Set<String>>()
+        val scopedLifecycle = CaptureArtifactLifecycle(files, privateDir, secrets) { _, _, fingerprints ->
+            captured += fingerprints
+        }
+
+        scopedLifecycle.purgeFile(standalone)
+
+        assertFalse(standalone.exists())
+        assertTrue(directoryCapture.isFile)
+        assertTrue(captured.single().isEmpty())
+        assertFalse(sharedFingerprint in scopedLifecycle.cleanupEvents().single().captureFingerprints)
+    }
+
+    @Test fun pendingDirectoryDeletionReplayPreservesSameNamedRootPcap() {
+        val id = "capture-replay-boundary"
+        make(id)
+        val sibling = File(files, "captures/$id.pcap").apply { writeBytes(pcap()) }
+        val journal = File(privateDir, "capture-cleanup-events").apply { mkdirs() }
+        File(journal, "$id.json").writeText("""{"schemaVersion":1,"captureId":"$id","reason":"Deleted","completed":false,"legacyName":null}""")
+        CaptureFiles.deleteTree(artifacts.captureDirectory(id))
+
+        lifecycle.recoverAtStartup()
+
+        assertTrue(sibling.isFile)
+        assertTrue(lifecycle.cleanupEvents().single().completed)
+    }
+
+    @Test fun pendingDeletionReplayDropsFingerprintNowOwnedByAnotherCapture() {
+        val id = "capture-replay-shared"
+        make(id)
+        val fingerprint = CaptureFingerprintCalculator().calculate(File(artifacts.captureDirectory(id), "packets.pcap"))
+        val sibling = File(files, "captures/$id.pcap")
+        val failing = CaptureArtifactLifecycle(files, privateDir, secrets) { _, _, _ ->
+            sibling.writeBytes(pcap())
+            throw java.io.IOException("synthetic interruption")
+        }
+        try { failing.purge(id); fail() } catch (_: java.io.IOException) { }
+        assertTrue(lifecycle.cleanupEvents().single().captureFingerprints.contains(fingerprint))
+
+        lifecycle.recoverAtStartup()
+
+        assertTrue(sibling.isFile)
+        assertTrue(lifecycle.cleanupEvents().single().completed)
+        assertFalse(fingerprint in lifecycle.cleanupEvents().single().captureFingerprints)
+    }
+
+    @Test fun directoryQuotaProtectionDoesNotTreatSiblingAsOwnedOrProtectIt() {
+        val id = "capture-quota-boundary"
+        make(id)
+        val directory = artifacts.captureDirectory(id)
+        val sibling = File(files, "captures/$id.pcap").apply { writeBytes(pcap()) }
+        val budget = sibling.length()
+
+        assertTrue(lifecycle.enforceQuota(budget, 0, listOf(sibling)))
+
+        assertFalse(directory.exists())
+        assertTrue(sibling.isFile)
+    }
+
+    @Test fun standaloneLegacyFileCannotBePurgedWhileInUse() {
+        val legacy = File(File(files, "captures").apply { mkdirs() }, "busy.pcap").apply { writeBytes(pcap()) }
+        CaptureFileAccess.retain(legacy).use {
+            expect(TlsAssetErrorCode.IN_USE) { lifecycle.purgeFile(legacy) }
+            assertTrue(legacy.isFile)
+        }
+        lifecycle.purgeFile(legacy)
+        assertFalse(legacy.exists())
+    }
+
     @Test fun multipleAnalysisOwnersCannotReleaseEachOthersProtection() {
         make()
         val a = CaptureFileAccess.retain(artifacts.analysisFile("capture-a"))
@@ -329,6 +564,23 @@ class TlsCapturePurgeTest {
         a.close(); a.close()
         expect(TlsAssetErrorCode.IN_USE) { lifecycle.purge("capture-a") }
         b.close(); lifecycle.purge("capture-a")
+    }
+
+    @Test fun batchHistoryDeletionUsesDirectoryOnlyLifecyclePurge() = runBlocking {
+        val id = "batch-directory"
+        val directory = artifacts.captureDirectory(id).apply { mkdirs() }
+        File(directory, "merged-analysis.pcap").writeBytes(pcap())
+        val sibling = File(files, "captures/$id.pcap").apply { writeBytes(pcap()) }
+        val row = RecentCapture(id, 1, File(directory, "merged-analysis.pcap").path, 1)
+
+        val result = deleteCaptureHistory(listOf(row), { null }) {
+            lifecycle.purgeFile(File(it.localPath))
+        }
+
+        assertEquals(setOf(row.localPath), result.deletedPaths)
+        assertTrue(result.failures.isEmpty())
+        assertFalse(directory.exists())
+        assertTrue(sibling.isFile)
     }
 
     private fun quotaUsage(): Long = File(files, "captures").walkTopDown()

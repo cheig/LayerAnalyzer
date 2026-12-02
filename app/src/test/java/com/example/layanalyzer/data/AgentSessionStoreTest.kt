@@ -788,7 +788,8 @@ class AgentSessionStoreTest {
         assertTrue(loaded.isResumable)
     }
 
-    private fun conversationSession() = session().copy(
+    // Also used by the offline, two-revision file replay in tools/.
+    internal fun conversationSession() = session().copy(
         messages = listOf(
             AgentConversationItem(
                 id = "m1",

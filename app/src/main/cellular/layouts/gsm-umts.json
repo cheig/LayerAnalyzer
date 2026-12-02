@@ -1,0 +1,1229 @@
+{
+  "schemaVersion": 1,
+  "layouts": [
+    {
+      "layoutId": "gsm_rr_reference",
+      "subscriptionIds": [
+        "gsm.rr.signaling"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel_direction",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_type",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_length",
+          "offset": 2,
+          "encoding": "u8",
+          "unit": "bytes"
+        },
+        {
+          "name": "message",
+          "offset": 3,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "message_length == actual_body_length - 3",
+        "channel_direction & 0x80: downlink when set; lower 7 bits: channel",
+        "DCCH/SACCH use direct L3; BCCH/CCCH carry pseudo-length. RACH single octet has fields/raw only; SDCCH/FACCH and SACCH short-PD variants are not mapped."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diaggsmlogparser.py",
+          "symbol": "parse_gsm_rr"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "SDCCH/FACCH, SACCH short-PD and real RACH subtype/bit length remain unverified."
+      ],
+      "researchTasks": [
+        "CELL-S01-R01",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "gsm_rr_dsds_reference",
+      "subscriptionIds": [
+        "gsm.rr.signaling.dsds"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "radio",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "channel_direction",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_type",
+          "offset": 2,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_length",
+          "offset": 3,
+          "encoding": "u8",
+          "unit": "bytes"
+        },
+        {
+          "name": "message",
+          "offset": 4,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "message_length == actual_body_length - 4",
+        "channel_direction & 0x80: downlink when set; lower 7 bits: channel",
+        "Same channel rules as GSM RR; retain the leading radio byte verbatim (including 0), without assigning a SIM slot or changing callback radio."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diaggsmlogparser.py",
+          "symbol": "parse_gsm_dsds_rr"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Same channel gaps as non-DSDS; radio numbering is not a SIM-slot mapping."
+      ],
+      "researchTasks": [
+        "CELL-S01-R01",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "gprs_mac_reference",
+      "subscriptionIds": [
+        "gprs.mac.signaling"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel_direction",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_type",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_length",
+          "offset": 2,
+          "encoding": "u8",
+          "unit": "bytes"
+        },
+        {
+          "name": "message",
+          "offset": 3,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "message_length == actual_body_length - 3",
+        "channel_direction & 0x80: downlink when set",
+        "Only channel 3 PACCH and full 23-octet CS-1 control blocks are exported; other channel IDs and short/unknown blocks do not produce frames. Padding bytes are unchanged."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diaggsmlogparser.py",
+          "symbol": "parse_gprs_mac"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Channel 4, access bursts and shortened/padding-removed blocks remain unverified."
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "gprs_nas_reference",
+      "subscriptionIds": [
+        "gprs.nas.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "direction",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_type",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_length",
+          "offset": 2,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "message",
+          "offset": 4,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "message_length must equal actual_body_length - 4; reference does not enforce it",
+        "direction: 0 uplink, 1 downlink; reject unknown values",
+        "GMM/SM protocol discriminators only; direction 0 uplink, 1 downlink. Unknown discriminators are retained without frames."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diaggsmlogparser.py",
+          "symbol": "parse_gprs_ota"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Real modem variants and message bodies beyond GSM GMM/SM remain unverified."
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "gprs_psi_unresolved",
+      "subscriptionIds": [
+        "gprs.rr.psi1",
+        "gprs.rr.psi2",
+        "gprs.rr.psi3",
+        "gprs.rr.psi1.dsds",
+        "gprs.rr.psi2.dsds",
+        "gprs.rr.psi3.dsds"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_gsm.LOG_GPRS_RR_PACKET_SI_1_C / LOG_GPRS_DSDS_RR_PACKET_SI_1_C"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "只有 code；正文、版本、位长度及 DSDS 包装未冻结。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R02",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_rrc_reference",
+      "subscriptionIds": [
+        "umts.rrc.signaling"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "channel",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "rbid",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_length",
+          "offset": 2,
+          "encoding": "u16le",
+          "unit": "bytes"
+        },
+        {
+          "name": "message",
+          "offset": 4,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "declared length and each container/SIB boundary must be validated separately",
+        "Channels 0..8: PER at body[4]. Channels 9 and 0xFE: selector at body[4] included in declared length, PER at body[5]. 9/0x43 maps to SIB19; 0xFE maps selectors 0,1,2,3,5,7,11,12,19."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagwcdmalogparser.py",
+          "symbol": "parse_wcdma_rrc"
+        },
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "WcdmaSignalingMessagesFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "New 0x80-series channels, 0xFF/0xF0 and standalone container variants await length and byte evidence."
+      ],
+      "researchTasks": [
+        "CELL-S01-R03",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_sib_unresolved",
+      "subscriptionIds": [
+        "umts.rrc.sib"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "complete_pdu",
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagcmd.py",
+          "symbol": "diag_log_code_wcdma.LOG_WCDMA_SIB_C"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "独立 SIB 日志的正文及表示尚无冻结布局。"
+      ],
+      "researchTasks": [
+        "CELL-S01-R03",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_nas_reference",
+      "subscriptionIds": [
+        "umts.nas.ota"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "direction",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_length",
+          "offset": 1,
+          "encoding": "u32le",
+          "unit": "bytes"
+        },
+        {
+          "name": "message",
+          "offset": 5,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "message_length == actual_body_length - 5",
+        "MobileInsight OTA direction: 0 downlink (TO_UE), 1 uplink (FROM_UE). Other values rejected; bound u32 length before narrowing."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagumtslogparser.py",
+          "symbol": "parse_umts_ue_ota"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "No real-device corpus for additional direction values or layout variants."
+      ],
+      "researchTasks": [
+        "CELL-S01-R03",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_nas_dsds_reference",
+      "subscriptionIds": [
+        "umts.nas.ota.dsds"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "radio",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "direction",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "message_length",
+          "offset": 2,
+          "encoding": "u32le",
+          "unit": "bytes"
+        },
+        {
+          "name": "message",
+          "offset": 6,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "message_length == actual_body_length - 6",
+        "Use the OTA direction enum after the one-byte radio prefix. Preserve explicit radio byte separately from callback source and numeric subscription ID."
+      ],
+      "contentKinds": [
+        "complete_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagumtslogparser.py",
+          "symbol": "parse_umts_ue_ota_dsds"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "No real-device corpus for DSDS direction/slot mapping; base OTA enum applied to the documented wrapper."
+      ],
+      "researchTasks": [
+        "CELL-S01-R03",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_rlc_am_signaling_reference",
+      "subscriptionIds": [
+        "umts.rlc.am.signaling.dl",
+        "umts.rlc.am.signaling.ul"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "packet_count",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "lcid",
+          "offset": "sample + 0",
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_count",
+          "offset": "sample + 1",
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "pdu_size",
+          "offset": "sample + 3",
+          "encoding": "u16le",
+          "unit": "bits"
+        },
+        {
+          "name": "pdu",
+          "offset": "sample + 5",
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "sample starts at 1 then advances by 5 + ceil(pdu_size / 8)",
+        "available bytes must cover ceil(pdu_size / 8); upstream min() slicing must not imply completeness",
+        "One bounded sample per header. pdu_count semantics, padding and bearer/SN context are unverified; expose only partial slices and never split, reassemble or export them as complete."
+      ],
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "arrays": [
+        {
+          "countField": "packet_count",
+          "maxEncodedCount": 255,
+          "minEntryBytes": 5
+        }
+      ],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagwcdmalogparser.py",
+          "symbol": "parse_wcdma_rlc_dl_am_signaling_pdu / parse_wcdma_rlc_ul_am_signaling_pdu"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Sample count and bit-length slices are supported only as partial PDUs; pdu_count, SN, padding and bearer generations remain unverified."
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_rlc_am_control_reference",
+      "subscriptionIds": [
+        "umts.rlc.am.control.ul",
+        "umts.rlc.am.control.dl"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "lcid",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "pdu_size",
+          "offset": 1,
+          "encoding": "u16le",
+          "unit": "bytes_in_reference"
+        },
+        {
+          "name": "pdu",
+          "offset": 3,
+          "encoding": "bytes",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Reference slices pdu_size octets. Preserve bytes without inferring valid bit count, sequence context or completeness; do not encapsulate."
+      ],
+      "contentKinds": [
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagwcdmalogparser.py",
+          "symbol": "parse_wcdma_rlc_ul_am_control_pdu_log / parse_wcdma_rlc_dl_am_control_pdu_log"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Byte slices only; actual valid bit length and AM control context remain unverified."
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_rlc_cipher_unresolved",
+      "subscriptionIds": [
+        "umts.rlc.cipher.dl",
+        "umts.rlc.cipher.ul"
+      ],
+      "status": "unresolved",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "unresolved"
+      },
+      "versions": [],
+      "subpackets": [],
+      "fields": [],
+      "lengths": [],
+      "contentKinds": [
+        "protected_pdu",
+        "partial_pdu"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "scat.diagwcdmalogparser.py",
+          "symbol": "parse_wcdma_rlc_dl_pdu_cipher_packet / parse_wcdma_rlc_ul_pdu_cipher_packet"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "none",
+        "paths": [],
+        "summary": "固定版本格式代码；S01 未新增实收/解析/设备验证证据。"
+      },
+      "gaps": [
+        "SCAT exposes fixed diagnostic metadata entries, not a proven RLC PDU byte range. Keep raw only; ciphertext boundaries and valid bit lengths are unresolved."
+      ],
+      "researchTasks": [
+        "CELL-S01-R04",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_gmm_state_reference",
+      "subscriptionIds": [
+        "umts.nas.gmm.state"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "gmm_state",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "gmm_substate",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "gmm_update_status",
+          "offset": 2,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Fixed three-byte event. Keep numeric values including unknown enums; no inferred NAS association when radio is unknown."
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "UmtsNasGmmStateFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Numeric enum values are preserved. Temporal NAS correlation requires a known callback radio source."
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_mm_state_reference",
+      "subscriptionIds": [
+        "umts.nas.mm.state"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "mm_state",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "mm_substate",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "mm_update_status",
+          "offset": 2,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Fixed three-byte event. Keep numeric values including unknown enums; no inferred NAS association when radio is unknown."
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "UmtsNasMmStateFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Numeric enum values are preserved. Temporal NAS correlation requires a known callback radio source."
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_mm_registration_reference",
+      "subscriptionIds": [
+        "umts.nas.mm.registration"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "network_operation_mode",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "service_type",
+          "offset": 1,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "plmn",
+          "offset": 2,
+          "encoding": "3_bytes",
+          "unit": null
+        },
+        {
+          "name": "lac",
+          "offset": 5,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "rac",
+          "offset": 7,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "available_plmn_count",
+          "offset": 8,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "csg",
+          "offset": 9,
+          "encoding": "u32le",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Fixed 13-byte event; preserve PLMN bytes and reported count without assuming an embedded array."
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "UmtsNasMmRegStateFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "PLMN encoding/array variants are unresolved. Temporal NAS correlation requires a known callback radio source."
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_rrc_state_reference",
+      "subscriptionIds": [
+        "umts.rrc.state"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "rrc_state",
+          "offset": 0,
+          "encoding": "u8",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Fixed single-byte event. Preserve unrecognized enum values."
+      ],
+      "contentKinds": [
+        "state_event"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.wcdma_rrc_states.h",
+          "symbol": "WcdmaRrcStates_Payload"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Numeric enum values are preserved; real modem variants remain unverified."
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    },
+    {
+      "layoutId": "umts_serving_cell_reference",
+      "subscriptionIds": [
+        "umts.rrc.serving_cell"
+      ],
+      "status": "implemented",
+      "offsetBase": "body_after_12_byte_diag_envelope",
+      "versionField": {
+        "offset": null,
+        "encoding": "absent_in_reference"
+      },
+      "versions": [
+        0
+      ],
+      "subpackets": [],
+      "fields": [
+        {
+          "name": "ul_rf_channel",
+          "offset": 0,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "dl_rf_channel",
+          "offset": 4,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "cell_id",
+          "offset": 8,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "ura_id",
+          "offset": 12,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "allowed_call_access",
+          "offset": 15,
+          "encoding": "u8",
+          "unit": null
+        },
+        {
+          "name": "psc",
+          "offset": 16,
+          "encoding": "u16le",
+          "unit": null
+        },
+        {
+          "name": "plmn",
+          "offset": 18,
+          "encoding": "6_bytes",
+          "unit": null
+        },
+        {
+          "name": "lac",
+          "offset": 24,
+          "encoding": "u32le",
+          "unit": null
+        },
+        {
+          "name": "rac",
+          "offset": 28,
+          "encoding": "u32le",
+          "unit": null
+        }
+      ],
+      "lengths": [
+        "Fixed 32-byte layout. Preserve raw PLMN, raw PSC and PSC shifted right 4; do not assume missing bytes are zero."
+      ],
+      "contentKinds": [
+        "configuration"
+      ],
+      "arrays": [],
+      "fragmentation": {
+        "state": "not_applicable",
+        "keyFields": [],
+        "notes": "不从该来源自动假设跨记录重组。"
+      },
+      "evidence": [
+        {
+          "referenceId": "mobileinsight.log_packet.h",
+          "symbol": "WcdmaCellIdFmt"
+        }
+      ],
+      "sampleEvidence": {
+        "state": "existing_synthetic",
+        "summary": "CELL-S06 synthetic records; no device evidence.",
+        "paths": [
+          "app/src/test/java/com/example/layanalyzer/capture/cellular/CellularLegacyRadioTest.kt"
+        ]
+      },
+      "gaps": [
+        "Offsets 13..14 and shorter variants are not interpreted; no configured bearer context inferred."
+      ],
+      "researchTasks": [
+        "CELL-S01-R05",
+        "CELL-S01-R28"
+      ]
+    }
+  ]
+}

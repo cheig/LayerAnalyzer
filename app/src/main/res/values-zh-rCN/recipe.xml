@@ -1,0 +1,16 @@
+<resources>
+    <string name="recipe_title">回放配方 · 证据差异</string>
+    <string name="recipe_instructions">依次打开两份离线抓包，使用同一整包配方分别记录 A 和 B。重新记录会替换该侧结果。点击帧号查看对应原包。</string>
+    <string name="recipe_record">记录 %s</string>
+    <string name="recipe_working">正在本地读取…</string>
+    <string name="recipe_error">未能完成。请重新打开对应原包，等工作区完成文件识别后重试。</string>
+    <string name="recipe_scope">%1$s · SHA-256 %2$s… · 共 %3$d 个物理帧</string>
+    <string name="recipe_setup">SIP · INVITE 至首个 2xx（毫秒）</string>
+    <string name="recipe_retries">SIP · INVITE 请求重传（次）</string>
+    <string name="recipe_loss">RTCP · 最后观测到的累计丢包字段（包）</string>
+    <string name="recipe_not_comparable">不可比</string>
+    <string name="recipe_unavailable">不可比：缺少所需观测</string>
+    <string name="recipe_truncated">不可比：来源已截断</string>
+    <string name="recipe_ambiguous">不可比：有多个候选事务或报告流</string>
+    <string name="recipe_incomplete">不可比：事务证据缺失或关联不确定</string>
+</resources>

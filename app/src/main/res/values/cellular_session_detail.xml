@@ -1,0 +1,19 @@
+<resources>
+    <string name="cell_session_detail">Session details</string>
+    <string name="cell_session_actions">Session actions</string>
+    <string name="cell_session_records">Raw records</string>
+    <string name="cell_session_readable">Readable messages</string>
+    <string name="cell_session_coverage">Coverage</string>
+    <string name="cell_session_expand">Show full summary</string>
+    <string name="cell_session_collapse">Collapse summary</string>
+    <string name="cell_session_back">Back to records</string>
+    <string name="cell_session_incomplete">Raw archive is incomplete</string>
+    <string name="cell_session_unknown">Raw integrity is unknown</string>
+    <string name="cell_session_interrupted">Capture was interrupted</string>
+    <string name="cell_session_cleanup">Cleanup or helper exit is unconfirmed</string>
+    <string name="cell_session_readable_empty">No readable frames yet. Reconvert a finalized session to process supported records.</string>
+    <string name="cell_session_record_range">Record IDs %1$d–%2$d</string>
+    <string name="cell_session_fields_empty">No structured fields are available for this record. You can inspect its raw bytes.</string>
+    <string name="cell_session_conversion_failed">Reconversion failed. The previous committed result is retained.</string>
+    <string name="cell_session_conversion_cancelled">Reconversion cancelled. The previous committed result is retained.</string>
+</resources>

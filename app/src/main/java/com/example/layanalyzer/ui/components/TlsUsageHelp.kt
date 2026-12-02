@@ -46,6 +46,7 @@ internal fun TlsUsageHelpDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(stringResource(R.string.tls_usage_help_status))
+                RootCaHelpButton()
                 listOf(
                     R.string.tls_usage_help_prepare_title to R.string.tls_usage_help_prepare,
                     R.string.tls_usage_help_ca_title to R.string.tls_usage_help_ca,

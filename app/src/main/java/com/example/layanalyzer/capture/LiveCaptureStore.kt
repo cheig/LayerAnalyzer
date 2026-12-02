@@ -46,7 +46,7 @@ object LiveCaptureStore {
     private var manifestConfig: LiveCaptureManifestConfig? = null
     private var artifactRepository: CaptureArtifactRepository? = null
     private var writersDrained = false
-    private var captureUse: AutoCloseable? = null
+    private val captureUses = mutableListOf<AutoCloseable>()
     private var secretsPersistedSequence = 0L
     private var interrupted = false
     private var incomplete = false
@@ -93,8 +93,8 @@ object LiveCaptureStore {
 
     fun start(outputPath: String, manifest: LiveCaptureManifestConfig? = null) {
         synchronized(lock) {
-            captureUse?.close()
-            captureUse = CaptureFileAccess.retain(manifest?.let {
+            releaseCaptureUsesLocked()
+            captureUses += CaptureFileAccess.retainWriting(manifest?.let {
                 artifactRepository?.captureDirectory(it.captureId)
             } ?: File(outputPath))
             capturing = true
@@ -141,7 +141,12 @@ object LiveCaptureStore {
             // The frame count at the moment a new segment opens is exactly the frames
             // already persisted into the previous segments (the writer rotates before
             // the first packet of the new file), which is this segment's global origin.
-            if (segmentRecords.none { it.path == path }) segmentRecords += SegmentRecord(path, packetCount)
+            if (segmentRecords.none { it.path == path }) {
+                // Flat VPN segments share no directory lease. Keep every segment hidden
+                // through sealing, even after the rotating writer has closed it.
+                if (capturing && manifestConfig == null) captureUses += CaptureFileAccess.retainWriting(File(path))
+                segmentRecords += SegmentRecord(path, packetCount)
+            }
             writeUnfinalizedArtifactsLocked()
             publishLocked(force = true)
         }
@@ -215,11 +220,10 @@ object LiveCaptureStore {
             capturing = false
             stoppedAtMillis = System.currentTimeMillis()
             incomplete = incomplete || interrupted || droppedPacketCount > 0 || ioErrorCount > 0
-            publishLocked(force = true)
             commitArtifactsLocked()
             manifestConfig = null
-            captureUse?.close()
-            captureUse = null
+            releaseCaptureUsesLocked()
+            publishLocked(force = true)
         }
     }
 
@@ -233,12 +237,16 @@ object LiveCaptureStore {
             capturing = false
             stoppedAtMillis = System.currentTimeMillis()
             incomplete = true
-            publishLocked(force = true)
             commitArtifactsLocked()
             manifestConfig = null
-            captureUse?.close()
-            captureUse = null
+            releaseCaptureUsesLocked()
+            publishLocked(force = true)
         }
+    }
+
+    private fun releaseCaptureUsesLocked() {
+        captureUses.forEach { it.close() }
+        captureUses.clear()
     }
 
     fun clearError() {
@@ -275,9 +283,9 @@ object LiveCaptureStore {
             droppedPacketCount == 0L && ioErrorCount == 0L
         runCatching {
             if (complete) repository.commit(manifest.copy(complete = true))
-            else repository.writeUnfinalized(manifest)
+            else repository.writeUnfinalized(manifest.copy(interrupted = true))
         }.onFailure {
-            runCatching { repository.writeUnfinalized(manifest.copy(finalized = false, complete = false)) }
+            runCatching { repository.writeUnfinalized(manifest.copy(interrupted = true, finalized = false, complete = false)) }
         }
     }
 

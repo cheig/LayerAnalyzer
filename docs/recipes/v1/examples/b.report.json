@@ -1,0 +1,9 @@
+{
+  "schemaVersion":1,"recipeId":"voip-establishment-v1","engine":"layeranalyzer.communication/3","inputScope":"whole-capture",
+  "captureSha256":"015b985d74bae3801a3fc9d01a469cd7db464832a0943a268bde2cde991fb716","physicalFrameCount":5,
+  "metrics":{
+    "invite_to_2xx":{"value":250,"reason":null,"frames":[2,4]},
+    "invite_retries":{"value":1,"reason":null,"frames":[2,3]},
+    "reported_loss":{"value":5,"reason":null,"frames":[5]}
+  }
+}

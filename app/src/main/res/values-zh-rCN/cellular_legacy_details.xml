@@ -1,0 +1,7 @@
+<resources>
+    <string name="cell_raw_parsed_entry">子项 %1$d/%2$d · %3$s</string>
+    <string name="cell_raw_parsed_range">偏移 %1$d · %2$d/%3$d 字节</string>
+    <string name="cell_raw_callback_radio">回调 radio 来源：%1$d</string>
+    <string name="cell_raw_previous_entry">上一子项</string>
+    <string name="cell_raw_next_entry">下一子项</string>
+</resources>

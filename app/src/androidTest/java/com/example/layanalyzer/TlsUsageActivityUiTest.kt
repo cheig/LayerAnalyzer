@@ -25,6 +25,7 @@ class TlsUsageActivityUiTest {
         if (home.fetchSemanticsNodes().isNotEmpty()) home.onFirst().performClick()
         else {
             compose.onNodeWithContentDescription(text(R.string.more_file_actions)).performClick()
+            compose.onNodeWithText(text(R.string.capture_actions_sources)).performClick()
             compose.onNodeWithText(text(R.string.vpn_snapshot_title)).performClick()
         }
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text(R.string.tls_usage_help_title)))

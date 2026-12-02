@@ -64,6 +64,40 @@ import java.util.Locale
 /** Diagnostics for the TLS plaintext observation: counts and verdicts, never payload. */
 private const val TLS_OBSERVATION_TAG = "LayAnalyzer-TLS"
 
+// Wire statuses shared with AnalysisJni.cpp. Success carries the unchanged legacy JSON.
+internal sealed class VisibleReadFailure(val status: Int, label: String, fallbackCode: String) : IllegalStateException(when (status) {
+    -1 -> "The capture or visible set changed."
+    -2 -> "Unsupported $label scope."
+    -3 -> "Invalid $label operation."
+    -4 -> "${label.replaceFirstChar { it.uppercaseChar() }} cancelled."
+    else -> "Unable to read capture $label."
+}) {
+    val code = when (status) {
+        -1 -> "STALE_SNAPSHOT"
+        -2 -> "UNSUPPORTED_SCOPE"
+        -3 -> "INVALID_OPERATION"
+        -4 -> "CANCELLED"
+        else -> fallbackCode
+    }
+}
+
+/** Optional, per-registration instrumentation. Never installed on normal reads. */
+internal interface StatisticsJniProbe {
+    fun beforeCall()
+    fun afterReturn()
+    fun onResponse(json: JSONObject)
+}
+
+internal inline fun StatisticsJniProbe?.statisticsResponse(call: () -> String): JSONObject {
+    this?.beforeCall()
+    val raw = call()
+    this?.afterReturn() // Not finally: a missing return must never acquire a timestamp.
+    return JSONObject(raw).also { this?.onResponse(it) }
+}
+
+internal class StatisticsFailure(status: Int) : VisibleReadFailure(status, "statistics", "STATISTICS_FAILED")
+internal class ExpertFailure(status: Int) : VisibleReadFailure(status, "expert info", "EXPERT_FAILED")
+
 class PacketRepository(
     private val rtpMediaCacheProvider: () -> RtpMediaCache? = { null }
 ) : CaptureSessionDataSource, AgentReadSession, PacketPageReader {
@@ -74,8 +108,6 @@ class PacketRepository(
     /** Invalidation stream for details, paging, Follow, HTTP objects and TLS-313 AI caches. */
     val analysisRevisions = analysisGate.revisions
     override fun currentAnalysisRevision(): CaptureAnalysisRevision = analysisRevisions.value
-    fun isAnalysisCurrent(expected: CaptureAnalysisRevision): Boolean =
-        expected == analysisRevisions.value && expected.ready
 
     /** Keep the source and its generation alive until derived bytes finish writing. */
     fun <T> withCaptureExport(expected: CaptureAnalysisRevision, block: () -> T): T = analysisGate.read {
@@ -154,6 +186,12 @@ class PacketRepository(
 
     @Volatile
     private var sessionPtr: Long = 0
+    // Both UI scans opt in together: legacy explicit cancel is engine-wide.
+    internal var scopedReadsForNextSession = com.example.layanalyzer.BuildConfig.STATISTICS_V2
+    @Volatile private var scopedReadsHandle = 0L
+
+    internal fun usesScopedReads(handle: Long = sessionPtr): Boolean =
+        handle != 0L && handle == scopedReadsHandle
     @Volatile
     private var currentFile: FileSessionInfo? = null
     private var firstPacketTimestamp: Double = 0.0
@@ -187,6 +225,7 @@ class PacketRepository(
             )
         }
 
+        scopedReadsHandle = if (scopedReadsForNextSession) ptr else 0L
         sessionPtr = ptr
         analysisFileUse = use
         ownedAnalysisFile = File(path)
@@ -196,7 +235,8 @@ class PacketRepository(
             fileType = detectFileType(path),
             frameCount = NativeEngine.getFrameCount(ptr),
             localPath = path,
-            encapsulation = NativeEngine.getCaptureEncapsulation(ptr)
+            encapsulation = NativeEngine.getCaptureEncapsulation(ptr),
+            cellularTimeline = CellularTimeline.isTimeline(File(path))
         )
         currentFile = info
         activeDisplayFilter = ""
@@ -315,7 +355,9 @@ class PacketRepository(
                     length = core.length,
                     sourcePort = core.sourcePort.takeIf { it >= 0 },
                     destinationPort = core.destinationPort.takeIf { it >= 0 },
-                    info = core.info
+                    info = core.info,
+                    interfaceId = core.interfaceId.takeIf { it >= 0 },
+                    interfaceName = core.interfaceName.takeIf { it.isNotBlank() }
                 )
             }
         }
@@ -373,7 +415,10 @@ class PacketRepository(
                             sourcePort = item.optInt("sourcePort", -1).takeIf { it >= 0 },
                             destinationPort = item.optInt("destinationPort", -1)
                                 .takeIf { it >= 0 },
-                            info = item.optString("info")
+                            info = item.optString("info"),
+                            interfaceId = item.optInt("interfaceId", -1).takeIf { it >= 0 },
+                            interfaceName = item.optString("interfaceName")
+                                .takeIf { it.isNotBlank() }
                         )
                     )
                 }
@@ -591,18 +636,52 @@ class PacketRepository(
     override fun searchPacketFrames(mode: PacketSearchMode, query: String): List<Long> =
         searchPackets(mode, query)
 
-    override fun getExpertInfoSummary(): ExpertInfoSummary {
-        return analysisGate.read {
-            if (sessionPtr == 0L) return@read ExpertInfoSummary()
-            val json = JSONObject(NativeEngine.getExpertInfoSummary(sessionPtr))
-            val items = json.optJSONArray("items").toExpertItems()
-            return@read ExpertInfoSummary(
-                warningPackets = json.optInt("warnings", 0),
-                errorPackets = json.optInt("errors", 0),
-                items = items,
-                totalItems = json.optInt("totalItems", items.size),
-                truncated = json.optBoolean("truncated", false)
-            )
+    override fun getExpertInfoSummary(): ExpertInfoSummary = analysisGate.read {
+        if (sessionPtr == 0L) ExpertInfoSummary()
+        else parseExpertSummary(JSONObject(NativeEngine.getExpertInfoSummary(sessionPtr)))
+    }
+
+    private fun parseExpertSummary(json: JSONObject): ExpertInfoSummary {
+        val items = json.optJSONArray("items").toExpertItems()
+        return ExpertInfoSummary(
+            warningPackets = json.optInt("warnings", 0), errorPackets = json.optInt("errors", 0),
+            items = items, totalItems = json.optInt("totalItems", items.size),
+            truncated = json.optBoolean("truncated", false)
+        )
+    }
+
+    internal fun registerExpert(snapshot: VisibleReadSnapshot): ExpertRead {
+        val handle = snapshot.session.sessionHandle
+        fun checkSnapshot() {
+            if (handle != sessionPtr || !isAnalysisCurrent(snapshot.analysis)) throw ExpertFailure(-1)
+        }
+        val v2 = usesScopedReads(handle)
+        val id = if (v2) analysisGate.read {
+            checkSnapshot() // A waiting close bars registration, not just the later scan.
+            NativeEngine.registerExpert(handle, NativeEngine.READ_VISIBLE, snapshot.filter)
+                .also { if (it <= 0L) throw ExpertFailure(it.toInt()) }
+        } else {
+            checkSnapshot()
+            0L
+        }
+        return object : ExpertRead {
+            override suspend fun read(parameter: Unit) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                analysisGate.read {
+                    checkSnapshot()
+                    val json = JSONObject(if (v2) NativeEngine.getExpertInfoSummaryV2(handle, id, NativeEngine.READ_VISIBLE)
+                        else NativeEngine.getExpertInfoSummary(handle))
+                    if (json.has("expertStatus")) throw ExpertFailure(json.getInt("expertStatus"))
+                    if (json.optBoolean("cancelled")) throw ExpertFailure(-4)
+                    val result = parseExpertSummary(json)
+                    if (v2) {
+                        val status = NativeEngine.expertStatus(handle, id)
+                        if (status < 0) throw ExpertFailure(status)
+                    }
+                    result
+                }
+            }
+            override fun cancel() { if (v2) NativeEngine.cancelExpertOperation(handle, id) }
+            override fun finish() { if (v2) NativeEngine.finishExpertOperation(handle, id) }
         }
     }
 
@@ -834,21 +913,75 @@ class PacketRepository(
         }
     }
 
-    override fun buildCaptureStatistics(bucketSeconds: Double): CaptureStatistics {
-        return analysisGate.read {
-            if (sessionPtr == 0L) return@read CaptureStatistics()
-            val json = JSONObject(NativeEngine.buildStatistics(sessionPtr, bucketSeconds.coerceAtLeast(0.001)))
-            if (json.optBoolean("cancelled", false)) {
-                throw NativeOperationCancelledException()
-            }
-            json.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
-            val statistics = parseCaptureStatistics(json)
-            val transactions = buildRequestResponseTransactions(loadVisibleSummaries())
-            return@read statistics.copy(
-                dnsTransactions = transactions.first,
-                httpTransactions = transactions.second
-            )
+    internal fun exportFilteredTimeline(output: File, expected: FileSessionInfo, check: () -> Unit = {}) = analysisGate.read {
+        check()
+        kotlin.check(sessionPtr != 0L && currentFile === expected && expected.cellularTimeline) {
+            "The open timeline has changed."
         }
+        val indices = NativeEngine.timelineExportIndices(sessionPtr, CellularTimeline.MAX_FRAMES)
+            ?: throw IllegalStateException("No timeline frames available to export, or selection was cancelled.")
+        CellularTimeline.filter(File(expected.localPath), output, indices, expected.frameCount, check)
+    }
+
+    internal fun registerStatistics(snapshot: VisibleReadSnapshot): StatisticsRead = registerStatistics(snapshot, null)
+
+    internal fun registerStatistics(snapshot: VisibleReadSnapshot, probe: StatisticsJniProbe?): StatisticsRead {
+        val handle = snapshot.session.sessionHandle
+        fun checkSnapshot() {
+            if (handle != sessionPtr || !isAnalysisCurrent(snapshot.analysis)) throw StatisticsFailure(-1)
+        }
+        // Freeze the choice at openFile. Neither registration nor execution retries on the other backend.
+        val v2 = usesScopedReads(handle)
+        val id = if (v2) analysisGate.read {
+            checkSnapshot()
+            NativeEngine.registerStatistics(handle, NativeEngine.READ_VISIBLE, snapshot.filter)
+                .also { if (it <= 0L) throw StatisticsFailure(it.toInt()) }
+        } else {
+            checkSnapshot()
+            0L
+        }
+        return object : StatisticsRead {
+            override suspend fun read(bucketSeconds: Double) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                analysisGate.read guarded@{
+                    checkSnapshot()
+                    if (!v2) return@guarded buildCaptureStatistics(bucketSeconds, probe)
+                    val bucket = bucketSeconds.coerceAtLeast(0.001)
+                    val json = probe.statisticsResponse { NativeEngine.buildStatisticsV2(handle, id, NativeEngine.READ_VISIBLE, bucket) }
+                    decodeStatistics(json) {
+                        val code = NativeEngine.statisticsStatus(handle, id)
+                        if (code < 0) throw StatisticsFailure(code)
+                    }
+                }
+            }
+            override fun cancel() {
+                if (v2) NativeEngine.cancelStatisticsOperation(handle, id)
+            }
+            override fun finish() { if (v2) NativeEngine.finishStatisticsOperation(handle, id) }
+        }
+    }
+
+    override fun buildCaptureStatistics(bucketSeconds: Double): CaptureStatistics = buildCaptureStatistics(bucketSeconds, null)
+
+    private fun buildCaptureStatistics(bucketSeconds: Double, probe: StatisticsJniProbe?): CaptureStatistics = analysisGate.read {
+        val handle = sessionPtr
+        if (handle == 0L) return@read CaptureStatistics()
+        val bucket = bucketSeconds.coerceAtLeast(0.001)
+        decodeStatistics(probe.statisticsResponse { NativeEngine.buildStatistics(handle, bucket) })
+    }
+
+    private fun decodeStatistics(json: JSONObject, checkOperation: (() -> Unit)? = null): CaptureStatistics {
+        if (json.has("statisticsStatus")) throw StatisticsFailure(json.getInt("statisticsStatus"))
+        if (json.optBoolean("cancelled")) throw NativeOperationCancelledException()
+        json.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
+        val statistics = parseCaptureStatistics(json)
+        val summaries = loadVisibleSummaries(checkOperation)
+        if (checkOperation != null && summaries.size != statistics.packetCount) {
+            checkOperation() // Prefer stale/cancelled over an unexplained short read.
+            throw StatisticsFailure(-5)
+        }
+        val transactions = buildRequestResponseTransactions(summaries)
+        checkOperation?.invoke()
+        return statistics.copy(dnsTransactions = transactions.first, httpTransactions = transactions.second)
     }
 
     fun buildCaptureStatistics(): CaptureStatistics = buildCaptureStatistics(1.0)
@@ -973,10 +1106,10 @@ class PacketRepository(
                 sourcePort = item.optInt("sourcePort").takeIf { it >= 0 },
                 destinationPort = item.optInt("destinationPort").takeIf { it >= 0 },
                 packetType = item.optInt("packetType").takeIf { it >= 0 },
-                senderSsrc = item.optLong("senderSsrc").takeIf { it >= 0 },
-                reportedSsrc = item.optLong("reportedSsrc").takeIf { it >= 0 },
+                senderSsrc = item.optLong("senderSsrc", -1).takeIf { it >= 0 },
+                reportedSsrc = item.optLong("reportedSsrc", -1).takeIf { it >= 0 },
                 fractionLost = item.optInt("fractionLost").takeIf { it >= 0 },
-                cumulativeLost = item.optInt("cumulativeLost").takeIf { it != Int.MIN_VALUE },
+                cumulativeLost = item.optInt("cumulativeLost", Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE },
                 interarrivalJitter = item.optLong("interarrivalJitter").takeIf { it >= 0 }
             )
         }
@@ -1087,52 +1220,7 @@ class PacketRepository(
         node.children.forEach { renderProtocolNode(it, appendLine, level + 1) }
     }
 
-    internal fun parseProtocolNode(json: JSONObject): ProtocolNode {
-        val label = json.optString("label", "Unknown")
-        val value = json.optString("value")
-        val start = json.optInt("start", 0)
-        val length = json.optInt("length", 0)
-        val filter = json.optString("filter", json.optString("id", ""))
-        val filterValue = json.optString("filterValue")
-        val severity = json.optString("severity", "none")
-        val generated = json.optBoolean("generated", false)
-        val hidden = json.optBoolean("hidden", false)
-        val sourceId = (json.opt("dataSourceId") as? String)?.takeIf { it.matches(Regex("[a-z0-9-]{1,96}")) }
-        // Old JSON has no source identity. Only explicitly confirmed raw offsets retain
-        // legacy selection; missing derived metadata must never infer raw from a position.
-        val confirmedOffset = if (json.has("offsetValid")) json.opt("offsetValid") == true else sourceId == "raw"
-        fun validOffsetNumber(key: String): Boolean {
-            val number = json.opt(key)
-            return (number is Int || number is Long) && (number as Number).toLong() in 0..Int.MAX_VALUE.toLong()
-        }
-        val offsetValid = confirmedOffset && sourceId != null && !generated &&
-            validOffsetNumber("start") && validOffsetNumber("length") && start >= 0 && length > 0 &&
-            start.toLong() + length <= Int.MAX_VALUE
-
-        val childrenJson = json.optJSONArray("children")
-        val children = mutableListOf<ProtocolNode>()
-        if (childrenJson != null) {
-            for (i in 0 until childrenJson.length()) {
-                children.add(parseProtocolNode(childrenJson.getJSONObject(i)))
-            }
-        }
-
-        return ProtocolNode(
-            label = label,
-            value = if (value.isNotEmpty()) value else null,
-            filter = filter.ifBlank { null },
-            filterValue = filterValue.ifBlank { null },
-            start = start,
-            length = length,
-            severity = severity,
-            generated = generated,
-            hidden = hidden,
-            children = children,
-            fieldType = json.optString("type").takeIf { it.isNotBlank() },
-            dataSourceId = sourceId,
-            offsetValid = offsetValid
-        )
-    }
+    internal fun parseProtocolNode(json: JSONObject): ProtocolNode = ProtocolTreeJson.parse(json)
 
     private fun ProtocolNode.findDisplayFilter(fieldName: String): String? {
         if (filter.equals(fieldName, ignoreCase = true) && !filterValue.isNullOrBlank()) {
@@ -1144,14 +1232,19 @@ class PacketRepository(
         return null
     }
 
-    private fun loadVisibleSummaries(): List<PacketSummary> {
+    private fun loadVisibleSummaries(checkOperation: (() -> Unit)? = null): List<PacketSummary> {
         val total = getVisibleFrameCount()
         if (total <= 0) return emptyList()
         val summaries = ArrayList<PacketSummary>(total)
         var start = 0
         while (start < total) {
+            checkOperation?.invoke()
             val chunk = getRawPacketSummaries(start, minOf(STATISTICS_BATCH_SIZE, total - start))
-            if (chunk.isEmpty()) break
+            if (chunk.isEmpty()) {
+                checkOperation?.invoke()
+                if (checkOperation != null) throw StatisticsFailure(-5)
+                break
+            }
             summaries.addAll(chunk)
             start += chunk.size
         }

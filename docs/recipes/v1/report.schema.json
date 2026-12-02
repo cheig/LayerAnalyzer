@@ -1,0 +1,28 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"LayerAnalyzer single-capture recipe report v1",
+  "description":"One report per capture, B minus A by metric only when both values exist and recipe IDs match. Engine identifies the adapter and source version, not decoder parity.",
+  "type":"object","additionalProperties":false,
+  "required":["schemaVersion","recipeId","engine","inputScope","captureSha256","physicalFrameCount","metrics"],
+  "if":{"properties":{"engine":{"const":"tshark/4.0.6"}}},
+  "then":{"required":["capabilities"]},"else":{"not":{"required":["capabilities"]}},
+  "properties":{
+    "capabilities":{"const":["sip.strong-invite-time","sip.strong-invite","rtcp.ssrc.cum_nr"],"description":"Closed host adapter capabilities, not a claim that observations exist in this capture."},
+    "schemaVersion":{"const":1},"recipeId":{"const":"voip-establishment-v1"},
+    "engine":{"type":"string","pattern":"^(layeranalyzer\\.communication/[0-9]+|tshark/[0-9]+\\.[0-9]+\\.[0-9]+)$"},
+    "inputScope":{"const":"whole-capture"},"captureSha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "physicalFrameCount":{"type":"integer","minimum":0,"maximum":2147483647},
+    "metrics":{"type":"object","additionalProperties":false,"required":["invite_to_2xx","invite_retries","reported_loss"],"properties":{
+      "invite_to_2xx":{"$ref":"#/$defs/reading","description":"ms, rounded to nearest (ties up). Within the whole capture require a single strongly keyed INVITE transaction (Call-ID, CSeq number/method, Via branch), a timed request and the first subsequent matching 2xx by physical frame. Not ACK duration. References both boundaries."},
+      "invite_retries":{"$ref":"#/$defs/reading","description":"Observed retransmitted SIP INVITE requests in that transaction, excluding the original. Not TCP retransmissions. References original then up to seven retries; value always counts all."},
+      "reported_loss":{"$ref":"#/$defs/reading","description":"Signed receiver-reported cumulative packets lost: among non-truncated RTCP observations require one context per capture (directional endpoints and ports, sender SSRC and reported SSRC). Missing SSRC = incomplete; multiple contexts = ambiguous. Use the first decoded rtcp.ssrc.cum_nr in the highest physical frame containing that field. This compares two scalar observations, not interval loss, total loss, proof of the same stream across files, or necessarily media from the selected call. Only one decoded report block per frame is available to this adapter."}
+    }}
+  },
+  "$defs":{"reading":{"type":"object","additionalProperties":false,"required":["value","reason","frames"],"properties":{
+    "value":{},"reason":{},
+    "frames":{"type":"array","uniqueItems":true,"maxItems":8,"items":{"type":"integer","minimum":1,"maximum":2147483647},"description":"1-based physical frame numbers in captureSha256, each <= physicalFrameCount; never visible row indices."}
+  },"oneOf":[
+    {"properties":{"value":{"type":"integer"},"reason":{"type":"null"},"frames":{"minItems":1}}},
+    {"properties":{"value":{"type":"null"},"reason":{"enum":["unavailable","truncated","ambiguous","incomplete"]},"frames":{"maxItems":0}}}
+  ]}}
+}

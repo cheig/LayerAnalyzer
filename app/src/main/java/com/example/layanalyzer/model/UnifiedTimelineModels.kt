@@ -18,7 +18,9 @@ data class UnifiedTimelineClock(
     val sourceClock: String = "epoch_seconds",
     val manualOffsetMillis: Long = 0L,
     val uncertaintyMillis: Long = 0L,
-    val normalizedClock: String = "epoch_seconds"
+    val normalizedClock: String = "epoch_seconds",
+    /** Explicit alignment target, not a unit or a timestamp format. Null means not comparable. */
+    val alignmentReference: String? = null
 )
 
 data class UnifiedTimelineEvent(
@@ -74,5 +76,7 @@ data class UnifiedTimelineInput(
     val communication: CommunicationAnalysis = CommunicationAnalysis(),
     val statistics: CaptureStatistics? = null,
     val expertInfo: ExpertInfoSummary? = null,
-    val clocks: List<UnifiedTimelineClock> = emptyList()
+    val clocks: List<UnifiedTimelineClock> = emptyList(),
+    /** Merged observation points cannot use call/stream grouping without interface provenance. */
+    val frameEventsOnly: Boolean = false
 )

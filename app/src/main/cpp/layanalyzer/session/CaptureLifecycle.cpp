@@ -27,7 +27,7 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
   gchar *err_info = nullptr;
   clear_last_error();
 
-  LOGI("Opening pcap file: %s", path);
+  LOGI("Opening pcap file");
 
   wtap *wth = wtap_open_offline(path, WTAP_TYPE_AUTO, &err, &err_info, TRUE);
   env->ReleaseStringUTFChars(jPath, path);

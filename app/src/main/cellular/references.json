@@ -1,0 +1,276 @@
+{
+  "schemaVersion": 1,
+  "projectBaselineCommit": "34b31cca00f95e34f21895ba59d7e048fb125d28",
+  "references": [
+    {
+      "referenceId": "scat.diagcmd.py",
+      "project": "scat",
+      "repository": "fgsect/scat",
+      "commit": "17b3d495ac14ec64e59015beab309353d1a481a5",
+      "path": "src/scat/parsers/qualcomm/diagcmd.py",
+      "sha256": "7cafda66635179cd2e3786242c818baa8b5e335834b17785179692cd2c463a95",
+      "url": "https://github.com/fgsect/scat/blob/17b3d495ac14ec64e59015beab309353d1a481a5/src/scat/parsers/qualcomm/diagcmd.py"
+    },
+    {
+      "referenceId": "mobileinsight.consts.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/consts.h",
+      "sha256": "742e5ba41894d3317513ffe4351126072eea07abcf7e18116efcf62472f5bf4c",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/consts.h"
+    },
+    {
+      "referenceId": "qcsuper.log_types.py",
+      "project": "qcsuper",
+      "repository": "P1sec/QCSuper",
+      "commit": "65e14771804cec8fe70ffb55552da9d85721f0eb",
+      "path": "src/qcsuper/protocol/log_types.py",
+      "sha256": "0d2bc972164b1f2ad839733e7bd93298450f9a816c70c1af80b979bb5b0120d9",
+      "url": "https://github.com/P1sec/QCSuper/blob/65e14771804cec8fe70ffb55552da9d85721f0eb/src/qcsuper/protocol/log_types.py"
+    },
+    {
+      "referenceId": "scat.diaggsmlogparser.py",
+      "project": "scat",
+      "repository": "fgsect/scat",
+      "commit": "17b3d495ac14ec64e59015beab309353d1a481a5",
+      "path": "src/scat/parsers/qualcomm/diaggsmlogparser.py",
+      "sha256": "84afbc2e5c3093cddc6be4191c4f07383502b306154043b6fefd9d2033be27e5",
+      "url": "https://github.com/fgsect/scat/blob/17b3d495ac14ec64e59015beab309353d1a481a5/src/scat/parsers/qualcomm/diaggsmlogparser.py"
+    },
+    {
+      "referenceId": "scat.diagwcdmalogparser.py",
+      "project": "scat",
+      "repository": "fgsect/scat",
+      "commit": "17b3d495ac14ec64e59015beab309353d1a481a5",
+      "path": "src/scat/parsers/qualcomm/diagwcdmalogparser.py",
+      "sha256": "12e86bc8a2ee1e14d651b9135c5cdf84ae8c1a96c2696090e311e44f1ec65e55",
+      "url": "https://github.com/fgsect/scat/blob/17b3d495ac14ec64e59015beab309353d1a481a5/src/scat/parsers/qualcomm/diagwcdmalogparser.py"
+    },
+    {
+      "referenceId": "scat.diagumtslogparser.py",
+      "project": "scat",
+      "repository": "fgsect/scat",
+      "commit": "17b3d495ac14ec64e59015beab309353d1a481a5",
+      "path": "src/scat/parsers/qualcomm/diagumtslogparser.py",
+      "sha256": "0a718845d67b4191a0e05010aa10572005cca749c4b1256ea5314db1ff599935",
+      "url": "https://github.com/fgsect/scat/blob/17b3d495ac14ec64e59015beab309353d1a481a5/src/scat/parsers/qualcomm/diagumtslogparser.py"
+    },
+    {
+      "referenceId": "mobileinsight.log_packet.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/log_packet.h",
+      "sha256": "ae99e91028509453f008e0079694f30587f6f94b30aa152e7b01206e256ebd2e",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/log_packet.h"
+    },
+    {
+      "referenceId": "scat.diagltelogparser.py",
+      "project": "scat",
+      "repository": "fgsect/scat",
+      "commit": "17b3d495ac14ec64e59015beab309353d1a481a5",
+      "path": "src/scat/parsers/qualcomm/diagltelogparser.py",
+      "sha256": "32d22595ed47a1b4e52ed4086b1f7fd1ddc3d67438ed196d9331e44c6bc22b09",
+      "url": "https://github.com/fgsect/scat/blob/17b3d495ac14ec64e59015beab309353d1a481a5/src/scat/parsers/qualcomm/diagltelogparser.py"
+    },
+    {
+      "referenceId": "mobileinsight.log_packet.cpp",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/log_packet.cpp",
+      "sha256": "c934a7b179f2ed28f55668948fa6481d88bd665eac5dfa1db3fdd147734cc313",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/log_packet.cpp"
+    },
+    {
+      "referenceId": "scat.diagnrlogparser.py",
+      "project": "scat",
+      "repository": "fgsect/scat",
+      "commit": "17b3d495ac14ec64e59015beab309353d1a481a5",
+      "path": "src/scat/parsers/qualcomm/diagnrlogparser.py",
+      "sha256": "da85af9aaba4c20c68743651587553e7c239a93e6742844f1f16a5a5fc1cfa37",
+      "url": "https://github.com/fgsect/scat/blob/17b3d495ac14ec64e59015beab309353d1a481a5/src/scat/parsers/qualcomm/diagnrlogparser.py"
+    },
+    {
+      "referenceId": "mobileinsight.nr_mac_ul_tb_stats.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/nr_mac_ul_tb_stats.h",
+      "sha256": "83de5f4b2b1d489d7c6150fc0d97a3943acb0b9cd4ee25ff35e0504aab81265d",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/nr_mac_ul_tb_stats.h"
+    },
+    {
+      "referenceId": "mobileinsight.nr_pdcp_ul_control_pdu.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/nr_pdcp_ul_control_pdu.h",
+      "sha256": "88ed921aafdbe01ab1609baa1c6f41373c4296f85acce35df887b6816930a10e",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/nr_pdcp_ul_control_pdu.h"
+    },
+    {
+      "referenceId": "scat.diag1xlogparser.py",
+      "project": "scat",
+      "repository": "fgsect/scat",
+      "commit": "17b3d495ac14ec64e59015beab309353d1a481a5",
+      "path": "src/scat/parsers/qualcomm/diag1xlogparser.py",
+      "sha256": "33ffa45c04bdb6c48e093cefedf5489cfc0a06cd0fb90c0f9a53977a2748f835",
+      "url": "https://github.com/fgsect/scat/blob/17b3d495ac14ec64e59015beab309353d1a481a5/src/scat/parsers/qualcomm/diag1xlogparser.py"
+    },
+    {
+      "referenceId": "mobileinsight.cdma_paging_channel_msg.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/cdma_paging_channel_msg.h",
+      "sha256": "3d23a8cdfcf533a58e51a5148dd5c1dced4c0553d194e1393e86a4eeab7d1cf7",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/cdma_paging_channel_msg.h"
+    },
+    {
+      "referenceId": "mobileinsight.1xev_rx_partial_multirlp_packet.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/1xev_rx_partial_multirlp_packet.h",
+      "sha256": "ed7bfc7adc8c906988d8665819f83ccd10858f0d4a717ffe94d655bcb3c4f252",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/1xev_rx_partial_multirlp_packet.h"
+    },
+    {
+      "referenceId": "layeranalyzer.vendor.c",
+      "project": "layeranalyzer",
+      "repository": "LayerAnalyzer",
+      "commit": "34b31cca00f95e34f21895ba59d7e048fb125d28",
+      "path": "app/src/main/cpp/cellular/vendor.c",
+      "sha256": "98eb4679dabfbf302c4c4229ed1d2915aa59cc7294a75420f58695b19b6555dc",
+      "url": null
+    },
+    {
+      "referenceId": "layeranalyzer.LteRrcRecord.kt",
+      "project": "layeranalyzer",
+      "repository": "LayerAnalyzer",
+      "commit": "34b31cca00f95e34f21895ba59d7e048fb125d28",
+      "path": "app/src/main/java/com/example/layanalyzer/capture/cellular/LteRrcRecord.kt",
+      "sha256": "282eb2aad67a2341e5fb7135236a1135f91f3061ad5b0d46933910f6fb8a223c",
+      "url": null
+    },
+    {
+      "referenceId": "layeranalyzer.CellularUpperPdu.kt",
+      "project": "layeranalyzer",
+      "repository": "LayerAnalyzer",
+      "commit": "34b31cca00f95e34f21895ba59d7e048fb125d28",
+      "path": "app/src/main/java/com/example/layanalyzer/capture/cellular/CellularUpperPdu.kt",
+      "sha256": "ffb41264911ac7db738ee1264567a8840527317b06ea96873a10124bc59c98eb",
+      "url": null
+    },
+    {
+      "referenceId": "mobileinsight.wcdma_rrc_states.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/wcdma_rrc_states.h",
+      "sha256": "27e354334f1677ef9df1a8458d5e587e7e61e6161be02ddb0c3254cb26b50f77",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/wcdma_rrc_states.h"
+    },
+    {
+      "referenceId": "mobileinsight.nr_mac_pdsch_stats.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/nr_mac_pdsch_stats.h",
+      "sha256": "92652b84aa54a3fde7739ac5a2eac141ec6fed8cdcca2e183750d3eaf89d1fd1",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/nr_mac_pdsch_stats.h"
+    },
+    {
+      "referenceId": "mobileinsight.nr_mac_ul_physical_channel_schedule_report.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/nr_mac_ul_physical_channel_schedule_report.h",
+      "sha256": "fade4d8a580fe80f54c17d45ad0c82d55ddc59096d27fcec214df06b39cdb91c",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/nr_mac_ul_physical_channel_schedule_report.h"
+    },
+    {
+      "referenceId": "mobileinsight.nr_mac_rach_trigger.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/nr_mac_rach_trigger.h",
+      "sha256": "61f3dc7d2adab1d6ff40c2720f80da2499f5bb35dc9c3d7646ba46debafe41d8",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/nr_mac_rach_trigger.h"
+    },
+    {
+      "referenceId": "mobileinsight.nr_rlc_dl_stats.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/nr_rlc_dl_stats.h",
+      "sha256": "9cc84dff946c7f1c791bcab44d7b781d0934be0d7ec1522aff246f677a49aab3",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/nr_rlc_dl_stats.h"
+    },
+    {
+      "referenceId": "mobileinsight.nr_nas_mm5g_state.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/nr_nas_mm5g_state.h",
+      "sha256": "078fb031b3fe984136c438062505f302bd930816060eb361996d405b70e8946f",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/nr_nas_mm5g_state.h"
+    },
+    {
+      "referenceId": "mobileinsight.1xev_signaling_control_channel_broadcast.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/1xev_signaling_control_channel_broadcast.h",
+      "sha256": "7d9a347a4995ff44de477b13202e9e75d02faea3e52479c49fd65e3961395bfd",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/1xev_signaling_control_channel_broadcast.h"
+    },
+    {
+      "referenceId": "mobileinsight.1xev_connection_attempt.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/1xev_connection_attempt.h",
+      "sha256": "4200475cf4ae3d8ef53531b112174237353f4999576a38bfe26caeed71c73428",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/1xev_connection_attempt.h"
+    },
+    {
+      "referenceId": "mobileinsight.1xev_connection_release.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/1xev_connection_release.h",
+      "sha256": "85b9ffc253ca37b4123869e13b686884003f5a0767596995ee17ab312436d47a",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/1xev_connection_release.h"
+    },
+    {
+      "referenceId": "mobileinsight.1xev_connected_state_search_info.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/1xev_connected_state_search_info.h",
+      "sha256": "eb190191774b85832ac87b64b4ce5f70f0b0f57d07a2cd4bc2fb57e8a52398ce",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/1xev_connected_state_search_info.h"
+    },
+    {
+      "referenceId": "mobileinsight.1xevdo_multi_carrier_pilot_sets.h",
+      "project": "mobileinsight",
+      "repository": "mobile-insight/mobileinsight-core",
+      "commit": "4330fa9c2df0b090128652546440f63f151af55f",
+      "path": "dm_collector_c/1xevdo_multi_carrier_pilot_sets.h",
+      "sha256": "75ac442bd8a64fb910afbe5c92627771b349a93422a42b64218f29c4cd106e24",
+      "url": "https://github.com/mobile-insight/mobileinsight-core/blob/4330fa9c2df0b090128652546440f63f151af55f/dm_collector_c/1xevdo_multi_carrier_pilot_sets.h"
+    },
+    {
+      "referenceId": "modemmanager.log-items.h",
+      "project": "modemmanager",
+      "repository": "linux-mobile-broadband/ModemManager",
+      "commit": "f2b9ab1ad78d322f32134a444b5b54c6e8160e19",
+      "path": "libqcdm/src/log-items.h",
+      "sha256": "6ffe8646e169a4b5e65cc6ea195a4f4ca5efa36fbd28d16351088f3590935b82",
+      "url": "https://github.com/linux-mobile-broadband/ModemManager/blob/f2b9ab1ad78d322f32134a444b5b54c6e8160e19/libqcdm/src/log-items.h"
+    }
+  ]
+}

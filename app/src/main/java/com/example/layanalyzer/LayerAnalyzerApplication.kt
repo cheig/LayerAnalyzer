@@ -490,6 +490,13 @@ class LayerAnalyzerApplication : MultiDexApplication() {
 
     override fun onCreate() {
         super.onCreate()
+        val processName = if (android.os.Build.VERSION.SDK_INT >= 28) Application.getProcessName() else {
+            (getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
+                ?.runningAppProcesses?.firstOrNull { it.pid == android.os.Process.myPid() }?.processName
+        }
+        // The decoder owns only its native engine. Main startup would clear shared
+        // media, recover active capture files and restore a second analysis session.
+        if (processName == packageName + com.example.layanalyzer.capture.cellular.CellularLiveWire.PROCESS_SUFFIX) return
         rtpMediaCache.clearAll()
         // A process restart creates a fresh, disarmed capture object. Apply
         // TTL/capacity cleanup without creating the private directory.

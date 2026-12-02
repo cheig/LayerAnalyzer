@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "voip-establishment-v1",
+  "inputScope": "whole-capture",
+  "displayFilter": "(sip.Method == \"INVITE\" || sip.CSeq.method == \"INVITE\") || (rtcp)",
+  "templateSteps": ["sip-call-failure@1/invite", "rtp-quality@1/rtcp"],
+  "metrics": [
+    {"id":"invite_to_2xx", "unit":"ms", "requires":"sip.strong-invite-time"},
+    {"id":"invite_retries", "unit":"requests", "requires":"sip.strong-invite"},
+    {"id":"reported_loss", "unit":"packets", "requires":"rtcp.ssrc.cum_nr"}
+  ]
+}

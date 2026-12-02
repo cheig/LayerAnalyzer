@@ -9,6 +9,48 @@
 #include "layanalyzer/session/WiresharkSession.h"
 #include "layanalyzer/projection/ProtocolProjection.h"
 
+namespace {
+
+void cache_capture_interfaces(WiresharkSession *session) {
+  if (!session || !session->wth) return;
+  wtapng_iface_descriptions_t *idb_info =
+      wtap_file_get_idb_info(session->wth);
+  if (!idb_info || !idb_info->interface_data) {
+    g_free(idb_info);
+    return;
+  }
+
+  const guint count = idb_info->interface_data->len;
+  session->interface_names.reserve(count);
+  session->interface_descriptions.reserve(count);
+  for (guint index = 0; index < count; ++index) {
+    wtap_block_t block = g_array_index(
+        idb_info->interface_data, wtap_block_t, index);
+    char *name = nullptr;
+    char *description = nullptr;
+    if (block && wtap_block_get_string_option_value(
+                     block, OPT_IDB_NAME, &name) != WTAP_OPTTYPE_SUCCESS) {
+      name = nullptr;
+    }
+    if (block && wtap_block_get_string_option_value(
+                     block, OPT_IDB_DESCRIPTION, &description) !=
+                     WTAP_OPTTYPE_SUCCESS) {
+      description = nullptr;
+    }
+    // Follow Wireshark's display-name fallback for unnamed IDBs.
+    char *hardware = nullptr;
+    if (block && !name && !description && wtap_block_get_string_option_value(
+                     block, OPT_IDB_HARDWARE, &hardware) != WTAP_OPTTYPE_SUCCESS) {
+      hardware = nullptr;
+    }
+    session->interface_names.emplace_back(name ? name : description ? description : hardware ? hardware : "");
+    session->interface_descriptions.emplace_back(description ? description : "");
+  }
+  g_free(idb_info);
+}
+
+}  // namespace
+
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
                                                    jobject /* this */,
@@ -25,7 +67,7 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
   gchar *err_info = nullptr;
   clear_last_error();
 
-  LOGI("Opening pcap file: %s", path);
+  LOGI("Opening pcap file");
 
   wtap *wth = wtap_open_offline(path, WTAP_TYPE_AUTO, &err, &err_info, TRUE);
   env->ReleaseStringUTFChars(jPath, path);
@@ -41,7 +83,6 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
   auto *session = new WiresharkSession();
   session->wth = wth;
   session->file_type = wtap_file_type_subtype(wth);
-  session->file_encap = wtap_file_encap(wth);
 
   if (!acquire_session_file_scope(session)) {
     set_last_error("Close the previous capture and wait for its analysis to finish before opening another.");
@@ -74,6 +115,12 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
 
   int64_t data_offset = 0;
   while (wtap_read(wth, &index_frame.rec, &index_frame.buf, &err, &err_info, &data_offset)) {
+    const bool has_interface_id =
+        (index_frame.rec.presence_flags & WTAP_HAS_INTERFACE_ID) != 0;
+    const int interface_id = has_interface_id
+        ? static_cast<int>(index_frame.rec.rec_header.packet_header.interface_id)
+        : -1;
+    session->frame_interface_ids.push_back(interface_id);
     session->frame_offsets.push_back(data_offset);
     if (progressCallback && progress_method &&
         (session->frame_offsets.size() == 1 ||
@@ -103,6 +150,9 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
     return 0;
   }
 
+  // Wiretap discovers additional IDBs while indexing, not just on open.
+  session->file_encap = wtap_file_encap(wth);
+  cache_capture_interfaces(session);
   invalidate_summary_cache(session);
 
   if (progressCallback && progress_method) {
@@ -223,10 +273,12 @@ Java_com_example_layanalyzer_NativeEngine_getPacketSummaries(
     jstring destination = new_java_string(env, summary.destination);
     jstring protocol = new_java_string(env, summary.protocol);
     jstring info = new_java_string(env, summary.info);
+    jstring interface_name = new_java_string(env, summary.interface_name);
     jobject summary_object = env->NewObject(
         g_packet_summary_class, g_packet_summary_ctor, frame_index + 1,
         summary.timestamp, source, destination, protocol, summary.length,
-        summary.source_port, summary.destination_port, info);
+        summary.source_port, summary.destination_port, info,
+        static_cast<jint>(summary.interface_id), interface_name);
     if (summary_object) {
       env->SetObjectArrayElement(result, result_index++, summary_object);
       env->DeleteLocalRef(summary_object);
@@ -235,6 +287,7 @@ Java_com_example_layanalyzer_NativeEngine_getPacketSummaries(
     env->DeleteLocalRef(destination);
     env->DeleteLocalRef(protocol);
     env->DeleteLocalRef(info);
+    env->DeleteLocalRef(interface_name);
   }
   return result;
 }

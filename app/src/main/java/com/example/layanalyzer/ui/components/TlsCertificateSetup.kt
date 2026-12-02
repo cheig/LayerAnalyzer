@@ -186,6 +186,7 @@ internal fun TlsCertificateSetupDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(stringResource(R.string.tls_ca_setup_description), style = MaterialTheme.typography.bodySmall)
+                RootCaHelpButton()
 
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 TlsCaStatusBlock(status)

@@ -272,10 +272,11 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
                                                              jobject /* this */,
                                                              jlong sessionPtr,
                                                              jstring jFilter) {
-  PERF_SCAN_START();
+  PERF_FILTER_START();
   auto session = acquire_session(sessionPtr);
   if (!session || !session->wth || !session->epan) {
     json result = {{"success", false}, {"error", "No capture is open."}, {"count", 0}};
+    PERF_FILTER_RESULT(no_session, 0, -1);
     return new_java_string(env, dump_json(result));
   }
 
@@ -283,6 +284,7 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
   std::string filter = filterChars ? filterChars : "";
   env->ReleaseStringUTFChars(jFilter, filterChars);
 
+  const int total_frames = static_cast<int>(session->frame_offsets.size());
   uint64_t filter_request_generation = 0;
   {
     std::unique_lock<std::shared_mutex> state_lock(session->state_mutex);
@@ -302,18 +304,15 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
                               : static_cast<int>(session->filtered_frames.size());
       json result = {{"success", false}, {"error", "Operation cancelled."},
                      {"count", current_count}};
-      PERF_SCAN_LOG("applyDisplayFilter filter=<empty> frames=%d ms=%lld cancelled=1",
-                    static_cast<int>(session->frame_offsets.size()), __perf_ms);
+      PERF_FILTER_RESULT(cancelled, total_frames, -1);
       return new_java_string(env, dump_json(result));
     }
     session->active_filter.clear();
     session->filter_error.clear();
     session->filtered_frames.clear();
     json result = {{"success", true}, {"error", ""},
-                   {"count", static_cast<int>(session->frame_offsets.size())}};
-    PERF_SCAN_LOG("applyDisplayFilter filter=<empty> frames=%d ms=%lld matches=%d",
-                  static_cast<int>(session->frame_offsets.size()), __perf_ms,
-                  static_cast<int>(session->frame_offsets.size()));
+                   {"count", total_frames}};
+    PERF_FILTER_RESULT(cleared, total_frames, total_frames);
     return new_java_string(env, dump_json(result));
   }
 
@@ -340,12 +339,12 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
     json result = {{"success", false}, {"error", error},
                    {"count", current_count}};
     g_free(err_msg);
+    PERF_FILTER_RESULT(invalid_filter, total_frames, -1);
     return new_java_string(env, dump_json(result));
   }
 
   uint64_t cancel_generation = current_cancel_generation();
   std::vector<int> matches;
-  const int total_frames = static_cast<int>(session->frame_offsets.size());
   for (int i = 0; i < total_frames; ++i) {
     if (long_operation_cancelled(cancel_generation) ||
         session->filter_request_generation.load(std::memory_order_relaxed) !=
@@ -356,8 +355,7 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
       }
       json result = {{"success", false}, {"error", "Operation cancelled."},
                      {"count", visible_frame_count(session)}};
-      PERF_SCAN_LOG("applyDisplayFilter filter=%s frames=%d ms=%lld cancelled=1",
-                    filter.c_str(), total_frames, __perf_ms);
+      PERF_FILTER_RESULT(cancelled, total_frames, -1);
       return new_java_string(env, dump_json(result));
     }
     {
@@ -396,14 +394,12 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
   if (cancelled) {
     json result = {{"success", false}, {"error", "Operation cancelled."},
                    {"count", current_count}};
-    PERF_SCAN_LOG("applyDisplayFilter filter=%s frames=%d ms=%lld cancelled=1",
-                  filter.c_str(), total_frames, __perf_ms);
+    PERF_FILTER_RESULT(cancelled, total_frames, -1);
     return new_java_string(env, dump_json(result));
   }
   json result = {{"success", true}, {"error", ""},
                   {"count", match_count}};
-  PERF_SCAN_LOG("applyDisplayFilter filter=%s frames=%d ms=%lld matches=%d",
-                filter.c_str(), total_frames, __perf_ms, match_count);
+  PERF_FILTER_RESULT(applied, total_frames, match_count);
   return new_java_string(env, dump_json(result));
 }
 

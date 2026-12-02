@@ -1,0 +1,7 @@
+<resources>
+    <string name="cell_raw_parsed_entry">Entry %1$d/%2$d · %3$s</string>
+    <string name="cell_raw_parsed_range">Offset %1$d · %2$d/%3$d bytes</string>
+    <string name="cell_raw_callback_radio">Callback radio source: %1$d</string>
+    <string name="cell_raw_previous_entry">Previous entry</string>
+    <string name="cell_raw_next_entry">Next entry</string>
+</resources>

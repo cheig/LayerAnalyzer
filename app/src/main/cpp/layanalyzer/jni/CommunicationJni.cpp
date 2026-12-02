@@ -222,7 +222,7 @@ Java_com_example_layanalyzer_NativeEngine_buildCommunicationAnalysis(
     FieldIndex field_index(frame.edt->tree);
     packet_info *pinfo = &frame.edt->pi;
     std::string protocol = uppercase_copy(resolve_protocol_label(
-        pinfo, safe_col_text(&frame.cinfo, COL_PROTOCOL)));
+        pinfo, safe_col_text(&frame.cinfo, COL_PROTOCOL), frame.edt->tree));
     // P2-1: same GBK hazard as the packet list column -- this text ends up in
     // the analysis snapshot / exported report, so decode it for display.
     std::string info = layanalyzer::projection::column_to_display_utf8(
