@@ -21,7 +21,7 @@ internal fun observeCaptureHistory(
     val stored = combine(
         recent,
         changes,
-        CaptureFileAccess.writingPaths
+        CaptureFileAccess.writingRevision
     ) { _, _, _ -> withContext(Dispatchers.IO) { loadStored() } }
     // Filter after merging both sources. Observe writers separately so a slow metadata
     // refresh cannot keep a newly active output in the previously displayed history.

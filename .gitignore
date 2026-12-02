@@ -61,6 +61,9 @@ native_build/verification/rtp/host_tests/build/
 *.pcapng
 *.cap
 !/app/src/main/assets/test.pcap
+# Deterministic byte fixtures from tools/generate_recipe_fixtures.py only
+!/docs/recipes/v1/examples/a.pcap
+!/docs/recipes/v1/examples/b.pcap
 /device-backup-captures/
 
 # Local debugging screenshots

@@ -17,6 +17,9 @@ internal object CaptureFileAccess {
     private val deferred = mutableSetOf<() -> Unit>()
     private val _writingPaths = MutableStateFlow<Set<File>>(emptySet())
     val writingPaths = _writingPaths.asStateFlow()
+    // 单调递增版本号，防止 StateFlow 对空集合 -> 非空 -> 空集合做等价合并吞掉刷新事件。
+    private val _writingRevision = MutableStateFlow(0L)
+    val writingRevision = _writingRevision.asStateFlow()
 
     fun retain(vararg files: File): AutoCloseable = acquire(files.toList(), false)
 
@@ -46,6 +49,7 @@ internal object CaptureFileAccess {
 
     private fun publishWritingPaths() {
         _writingPaths.value = uses.filter { it.writing }.flatMap { it.paths }.toSet()
+        _writingRevision.value += 1L
     }
 
     /** A close may race a still-finishing export. The durable journal also retries on restart. */

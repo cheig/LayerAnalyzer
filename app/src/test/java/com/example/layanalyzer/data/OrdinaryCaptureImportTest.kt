@@ -149,7 +149,16 @@ class OrdinaryCaptureImportTest {
             override fun dispatch(context: CoroutineContext, block: Runnable) { queue.add(block) }
         }
         val sentinel = File(dir, ".other.partial").apply { writeText("keep") }
-        val job = launch(caller, start = CoroutineStart.UNDISPATCHED) { importer(28).copy() }
+        // 确保 withContext(Dispatchers.IO) 先挂起再完成，避免快速路径跳过 caller.dispatch()。
+        val allowFinish = CountDownLatch(1)
+        val source = object : ByteArrayInputStream(pcap) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                check(allowFinish.await(10, SECONDS))
+                return super.read(b, off, len)
+            }
+        }
+        val job = launch(caller, start = CoroutineStart.UNDISPATCHED) { importer(28).copy(source = { source }) }
+        allowFinish.countDown()
         // IO finished and queued its return. The file exists but has not been handed to open().
         val resume = checkNotNull(queue.poll(10, SECONDS))
         assertArrayEquals(pcap, File(dir, "old.pcapng").readBytes())

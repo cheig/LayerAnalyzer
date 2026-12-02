@@ -3,8 +3,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 import tempfile
 import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from tools import check_cellular_subscriptions as checker
 from tools import generate_cellular_subscriptions as generator
