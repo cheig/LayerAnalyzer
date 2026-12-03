@@ -10,6 +10,7 @@ runs:
       with:
         distribution: temurin
         java-version: '17.0.17+10'
+        cache: 'gradle'
     - uses: android-actions/setup-android@v4
       with:
         cmdline-tools-version: '12266719'
