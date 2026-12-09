@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -40,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.layanalyzer.ai.agent.AgentSettingsStore
 import com.example.layanalyzer.ai.agent.SecretStore
@@ -133,7 +134,7 @@ class MainActivity : ComponentActivity() {
         // 本入口只为 perf_export 自动化服务，不要把它当成"用户打开了新文件"
         intent?.data = null
         val app = application as LayerAnalyzerApplication
-        CoroutineScope(Dispatchers.Main).launch {
+        lifecycleScope.launch {
             // 等待引擎就绪并完成会话恢复（最多 5 分钟，1M 帧索引需要时间）。
             // 屏幕常亮保证前台扫描不被系统打断。
             window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -198,7 +199,7 @@ fun LayAnalyzerRoot(
     pendingOpenRequests: MutableList<CaptureOpenRequest>,
     onExitConfirmed: () -> Unit
 ) {
-    val engineState by application.engineState.collectAsState()
+    val engineState by application.engineState.collectAsStateWithLifecycle()
 
     when (val state = engineState) {
         EngineState.Ready -> {
@@ -239,9 +240,9 @@ fun LayAnalyzerRoot(
                 }
             }
 
-            val agentConfiguration by agentViewModel.configuration.collectAsState()
-            val agentConsentPrompt by agentViewModel.consentPrompt.collectAsState()
-            val gatewayAccount by agentViewModel.gatewayAccount.collectAsState()
+            val agentConfiguration by agentViewModel.configuration.collectAsStateWithLifecycle()
+            val agentConsentPrompt by agentViewModel.consentPrompt.collectAsStateWithLifecycle()
+            val gatewayAccount by agentViewModel.gatewayAccount.collectAsStateWithLifecycle()
             LayAnalyzerApp(
                 listViewModel = listViewModel,
                 detailViewModel = detailViewModel,
@@ -256,7 +257,7 @@ fun LayAnalyzerRoot(
         }
         EngineState.Initializing -> InitializationScreen()
         EngineState.RestoringSession -> {
-            val restoreProgress by application.restoreProgress.collectAsState()
+            val restoreProgress by application.restoreProgress.collectAsStateWithLifecycle()
             InitializationScreen(
                 progressMessage = stringResource(R.string.restoring_session),
                 progress = restoreProgress,
@@ -325,13 +326,15 @@ class PacketViewModelFactory(
                 audioPlayerController = RtpAudioPlayerController(
                     facade = AndroidMediaPlayerFacade(context.applicationContext),
                     scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-                    audioFocus = AndroidAudioFocusFacade(context.applicationContext)
+                    audioFocus = AndroidAudioFocusFacade(context.applicationContext),
+                    ownsScope = true
                 ),
                 // RTP5-KT-03：应用内预览的播放器；与音频播放器同一个容器作用域，
                 // 所以屏幕被销毁时它还在（状态与位置因此能活过一次配置变化）。
                 videoPreviewController = RtpVideoPreviewController(
                     facade = AndroidVideoPreviewPlayerFacade(context.applicationContext),
-                    scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+                    scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+                    ownsScope = true
                 ),
                 mediaCache = RtpMediaCache(rtpCacheRoot),
                 cacheRoot = rtpCacheRoot
@@ -349,7 +352,8 @@ class PacketViewModelFactory(
                 audioPlayerController = RtpAudioPlayerController(
                     facade = AndroidMediaPlayerFacade(context.applicationContext),
                     scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-                    audioFocus = AndroidAudioFocusFacade(context.applicationContext)
+                    audioFocus = AndroidAudioFocusFacade(context.applicationContext),
+                    ownsScope = true
                 )
             ) as T
         }

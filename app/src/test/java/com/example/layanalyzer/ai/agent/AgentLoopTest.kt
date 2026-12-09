@@ -3333,6 +3333,56 @@ class AgentLoopTest {
     }
 
     @Test
+    fun delegatedToolTimeoutDoesNotLockRootControllerAsCancelled() = runBlocking {
+        AgentToolTestHarness.create().use { harness ->
+            val slowTool = FakeTool(name = "slow_child_tool", schema = ANY_ARGS_SCHEMA) { _, _ ->
+                awaitCancellation()
+            }
+            val requestCount = AtomicInteger(0)
+            val client = object : TestClient() {
+                override suspend fun respond(request: AgentModelRequest): AgentModelResponse {
+                    return when (requestCount.getAndIncrement()) {
+                        0 -> AgentModelResponse.ToolCalls(
+                            listOf(
+                                AgentToolCall(
+                                    "delegate-tool-timeout",
+                                    DelegateInvestigationTool.NAME,
+                                    mapOf("goal" to "Run slow child tool")
+                                )
+                            )
+                        )
+                        1 -> AgentModelResponse.ToolCalls(
+                            listOf(AgentToolCall("child-call-1", "slow_child_tool", emptyMap()))
+                        )
+                        else -> AgentModelResponse.Final(
+                            AgentReport(summary = "Parent completed after delegated tool timeout.")
+                        )
+                    }
+                }
+            }
+            val controller = controller(harness, client)
+
+            val outcome = withTimeoutOrNull(2_000L) {
+                loop(
+                    harness = harness,
+                    client = client,
+                    tools = listOf(DelegateInvestigationTool(), slowTool),
+                    policy = AgentPolicy(maxDelegatedInvestigationTimeoutMillis = 50L),
+                    controller = controller
+                ).run(
+                    "Delegate slow tool investigation",
+                    harness.snapshot,
+                    AgentPrivacyMode.RedactedMetadata
+                )
+            }
+
+            assertTrue(outcome is AgentRunOutcome.Completed)
+            assertEquals(AgentRunPhase.Completed, controller.phase)
+            assertFalse(controller.isCancelled)
+        }
+    }
+
+    @Test
     fun delegatedRetriesDoNotConsumeChildRequestBudgetAndPreserveParentFinalRequest() = runBlocking {
         AgentToolTestHarness.create().use { harness ->
             val requests = mutableListOf<AgentModelRequest>()

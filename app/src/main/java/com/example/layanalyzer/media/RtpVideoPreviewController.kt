@@ -10,6 +10,7 @@ import android.media.MediaPlayer
 import android.view.Surface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,7 +77,8 @@ interface VideoPreviewPlayerFacade {
 class RtpVideoPreviewController(
     private val facade: VideoPreviewPlayerFacade,
     private val scope: CoroutineScope,
-    private val tickMillis: Long = 50L
+    private val tickMillis: Long = 50L,
+    private val ownsScope: Boolean = false
 ) {
     private val _state = MutableStateFlow<RtpPlayerState>(RtpPlayerState.Idle)
     val state: StateFlow<RtpPlayerState> = _state.asStateFlow()
@@ -269,6 +271,7 @@ class RtpVideoPreviewController(
         _positionMs.value = 0L
         _durationMs.value = 0L
         _state.value = RtpPlayerState.Idle
+        if (ownsScope) scope.cancel()
     }
 
     private fun handlePrepared(generation: Long) {

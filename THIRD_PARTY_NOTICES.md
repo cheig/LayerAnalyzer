@@ -24,7 +24,8 @@ The project authorship notice does not replace the component notices below.
 | Component | Licence | Upstream source | In this repository |
 |---|---|---|---|
 | Go 1.27.2 runtime and standard library (optional TLS engine) | BSD-3-Clause | https://go.dev/dl/ and https://go.googlesource.com/go/ | `native_go/tlsbridge/toolchain-lock.json`; built into `liblayanalyzer_tls.so` when `layanalyzerEnableTls=true`; full license in `assets/licenses/Go.txt` |
-| Wireshark 4.0.10 (wiretap, epan, wsutil) | GPL-2.0-or-later | https://www.wireshark.org/download/src/ | Pinned external native bundle; engine data files and `wireshark-data/COPYING` under `app/src/main/assets/` |
+| Wireshark 5.0.0 (wiretap, epan, wsutil) | GPL-2.0-or-later | https://www.wireshark.org/download/src/ | Pinned external native bundle; engine data files and `wireshark-data/COPYING` under `app/src/main/assets/` |
+| libxml2 2.14.6 | MIT | https://gitlab.gnome.org/GNOME/libxml2 | Statically linked into `libwireshark.so`; built by `native_build/scripts/build_libxml2.sh`; full license in `assets/licenses/libxml2.txt` |
 | GLib (glib, gobject, gmodule, gthread) | LGPL-2.1-or-later | https://download.gnome.org/sources/glib/ | Source included in the native source archive; inputs under `native_build/external/`, built by `native_build/scripts/build_glib.sh` |
 | libgcrypt and libgpg-error | LGPL-2.1-or-later, with separately identified GPL components | https://gnupg.org/software/ | Source included in the native source archive; built by `native_build/scripts/build_gcrypt.sh` |
 | c-ares | MIT | https://c-ares.org/ | Source included in the native source archive; built by `native_build/scripts/build_c_ares.sh` |
@@ -45,31 +46,20 @@ The project authorship notice does not replace the component notices below.
 | OkHttp and Okio | Apache-2.0; OkHttp Public Suffix List data is MPL-2.0 | https://square.github.io/okhttp/ | Gradle runtime dependencies |
 | JUnit 4 and Hamcrest | EPL-1.0 and BSD-3-Clause | https://junit.org/junit4/ | Test dependencies only |
 
-## Cellular signaling format references and helper boundary
+## Cellular LTE format references
 
-The LTE v30 layout and seven-channel numeric mapping in `LteRrcRecord.kt` and the
-cellular catalog references in `app/src/main/cellular/references.json` were
+The LTE v30 layout and seven-channel numeric mapping in `LteRrcRecord.kt` were
 independently implemented from SCAT contributors' `diagltelogparser.py` at
 `17b3d495ac14ec64e59015beab309353d1a481a5` (GPL-2.0-or-later), cross-checked
 against QCSuper contributors' `log_types.py` and `pcap_dump.py` at
-`65e14771804cec8fe70ffb55552da9d85721f0eb` (GPL-3.0), and MobileInsight
-contributors (`mobile-insight/mobileinsight-core`) at
-`4330fa9c2df0b090128652546440f63f151af55f`. Sources:
-https://github.com/fgsect/scat, https://github.com/P1sec/QCSuper, and
-https://github.com/mobile-insight/mobileinsight-core.
+`65e14771804cec8fe70ffb55552da9d85721f0eb` (GPL-3.0). Sources:
+https://github.com/fgsect/scat and https://github.com/P1sec/QCSuper.
 Exact file hashes and license evidence are in `docs/dependency-licenses.json`.
 No Python source, upstream binary, sample capture, or fragment reassembly code
 is included. Local behavior deliberately accepts only v30, verifies all record
 boundaries, retains unsupported records, and does not infer fragment association.
-GSMTAP v2 subtypes are cross-checked against the bundled Wireshark 4.0.10 source.
+GSMTAP v2 subtypes are cross-checked against the bundled Wireshark 5.0.0 source.
 This reference does not certify a firmware's channel layout or radio coverage.
-
-When `layanalyzerEnableCellularCapture=true`, ARM64 Debug and Release APKs
-package `libcellular_probe.so`, which is original LayerAnalyzer GPL-3.0 C11 code
-built from `app/src/main/cpp/cellular/`. It is packaged as a PIE executable for
-explicit user-initiated root cellular signaling capture only, exits immediately
-with status 11 when executed by a non-root UID, and is never launched
-automatically.
 
 ## Optional TLS engine provenance
 
@@ -111,22 +101,17 @@ revision, original copyright/license and local modification record.
 Application source, JNI integration, native build scripts, and local patches:
 https://github.com/cheig/LayerAnalyzer
 
-The native source archive accompanies the binary bundle at:
-https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-4.0.10-r3
+The native source archive is intended to accompany the binary bundle at:
+https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-5.0.0-r1
 
-Archive: native-sources-wireshark-4.0.10-r3.tar.gz, SHA-256
-07456cb4269c29779cb94c8392b6c4eb6ed4e3d570457b8d08ce954566644715.
-Binary bundle: native-deps-wireshark-4.0.10-r3.zip, SHA-256
-792e370657fc846840fd9251b6fb0f1df3854bd8db02ca3c7c45987c8b72c436.
-Historical r1/r2 assets remain published and unmodified at
-https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-4.0.10-r1
+Archive: native-sources-wireshark-5.0.0-r1.tar.gz.
 The SHA-256 and exact upstream archive checksums or commits are recorded in
 native_build/native-sources.json. Binary archive and per-library checksums are
 recorded in native_build/native-deps.json. Obtain the manifest from the same
 application release as the binary being used.
 
 The source archive preserves the available source inputs and local Android changes
-for all nine dependency projects listed below, plus build scripts and patches.
+for all ten dependency projects listed below, plus build scripts and patches.
 The 29 porting references in app/src/main/cpp/third_party/wireshark-reference/
 are additional reference material and are not a substitute for this archive.
 
@@ -139,8 +124,9 @@ are additional reference material and are not a substitute for this archive.
 | libiconv-1.17 | LGPL-2.1-or-later (library) | https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.17.tar.gz | No source modifications recorded |
 | pcre2-10.42 | BSD-3-Clause | https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.42 | No source modifications recorded |
 | zlib-1.3.1 | Zlib | https://zlib.net/fossils/zlib-1.3.1.tar.gz | `zconf.h` |
-| wireshark-4.0.10 | GPL-2.0-or-later | https://gitlab.com/wireshark/wireshark/-/tree/f5c7c25a81ebd5e2cd431f9e2d424586c6250812 | `cmake/modules/UseLemon.cmake`, `wsutil/ws_pipe.c`; upstream Git archive version metadata retained |
 | c-ares-1.34.4 | MIT | https://github.com/c-ares/c-ares/tree/b82840329a4081a1f1b125e6e6b760d4e1237b52 | No source modifications recorded |
+| libxml2-2.14.6 | MIT | https://download.gnome.org/sources/libxml2/2.14/libxml2-2.14.6.tar.xz | No source modifications recorded |
+| wireshark-5.0.0 | GPL-2.0-or-later | https://www.wireshark.org/download/src/all-versions/wireshark-5.0.0.tar.xz | `cmake/modules/UseLemon.cmake`, `wsutil/ws_pipe.c` |
 
 The GLib build produces libglib-2.0, libgobject-2.0, libgmodule-2.0, and
 libgthread-2.0. GNU dependency distributions include separately licensed tools
@@ -152,28 +138,15 @@ application build can relink the supplied LGPL sources and static libraries;
 use your own Android signing key for a modified APK. Original publisher signing
 keys are not supplied.
 
-The nine source inputs and local patches have been audited, and both ABIs have
-been rebuilt from the r2 archive with the documented build-script adjustments.
-The r3 source archive includes those adjustments, the resolver backport and its
-idempotent helper; do not apply them a second time. Only the two libwireshark.so
-inputs are replaced in r3; the other 26 libraries keep their audited r1 hashes.
-Build configuration, path metadata, and binary differences are recorded in
-docs/native-provenance.md and native_build/provenance/wireshark-4.0.10-r3.json
-(historical record: native_build/provenance/wireshark-4.0.10-r1.json). This does
-not claim byte-identical reproduction or completion of security and release
-verification.
-
-Resolver-lifecycle backport (TLS-405 / R03): the shipped libraries include
-native_build/patches/wireshark/addr-resolv-scope-lifetime.patch, SHA-256
-0b159bb948747bdfdb1b0599c3e730bc08ca97054396e91805a3b21b2b9bcb0c.
-It adapts epan/addr_resolv.c from Wireshark 4.2.4
-(1fe5bce8d665c0d64e1af63545421c67596db165) to the pinned 4.0.10 source, under
-the existing GPL-2.0-or-later license. The patch is already applied in the r3
-source archive and both r3 libraries export the
-layanalyzer_addr_resolv_scope_fix_v1 marker; the immutable r1 binary and r2
-source archives do not include this additional fix. Patched-library acceptance
-hashes are not a promise of cross-host byte-identical rebuilding. See
-docs/native-provenance.md for the exact inputs and the static audit record.
+The ten source inputs and local patches (`native_build/patches/wireshark-5.0.0/use-lemon-bundled-lempar.patch`
+and `native_build/patches/wireshark-5.0.0/ws-pipe-no-getdtablesize.patch`)
+are packaged together in `native-sources-wireshark-5.0.0-r1.tar.gz` and built via
+`native_build/scripts/build_libxml2.sh` and `native_build/scripts/build_wireshark.sh`.
+Build configuration, static ELF/16 KiB audit, and provenance are recorded in
+`native_build/provenance/wireshark-5.0.0-r1.json`. Historical `wireshark-4.0.10-r1`/`r2`
+archives and provenance records remain preserved for audit traceability. Verify public
+download availability and clean container rebuild status before distributing binaries
+with these links.
 
 ## Vendored sources
 

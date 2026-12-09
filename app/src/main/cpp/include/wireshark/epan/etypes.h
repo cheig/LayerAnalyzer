@@ -7,13 +7,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-
-#ifndef __ETYPES_H__
-#define __ETYPES_H__
-
+#pragma once
 #include "ws_symbol_export.h"
 
-#include <epan/value_string.h>
+#include <wsutil/value_string.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -72,7 +69,7 @@ extern "C" {
 #endif
 
 #ifndef ETHERTYPE_WOL
-#define ETHERTYPE_WOL			0x0842	/* Wake on LAN. Not offically registered. */
+#define ETHERTYPE_WOL			0x0842	/* Wake on LAN. Not officially registered. */
 #endif
 
 #ifndef ETHERTYPE_WMX_M2M
@@ -139,6 +136,10 @@ extern "C" {
 
 #ifndef ETHERTYPE_EPL_V1
 #define ETHERTYPE_EPL_V1		0x3E3F
+#endif
+
+#ifndef ETHERTYPE_TTL
+#define ETHERTYPE_TTL                   0x4040  /* TTX Logger (TTL) format from TTTech Computertechnik AG */
 #endif
 
 #ifndef ETHERTYPE_C15_CH
@@ -345,8 +346,16 @@ extern "C" {
 #define ETHERTYPE_EAPOL			0x888E	/* 802.1x Authentication */
 #endif
 
+#ifndef ETHERTYPE_FORTINET_FGCP_HB  /* Not register https://community.fortinet.com/t5/FortiGate/Technical-Tip-FortiGate-HA-Heartbeat-packet-Ethertypes/ta-p/197807 */
+#define ETHERTYPE_FORTINET_FGCP_HB	0x8890	/* Fortinet FGCP HeartBeat */
+#endif
+
 #ifndef ETHERTYPE_PROFINET
 #define ETHERTYPE_PROFINET		0x8892	/* PROFIBUS PROFINET protocol */
+#endif
+
+#ifndef ETHERTYPE_FORTINET_FGCP_SESSION  /* Not register https://community.fortinet.com/t5/FortiGate/Technical-Tip-FortiGate-HA-Heartbeat-packet-Ethertypes/ta-p/197807 */
+#define ETHERTYPE_FORTINET_FGCP_SESSION	0x8893	/* Fortinet FGCP HeartBeat */
 #endif
 
 #ifndef ETHERTYPE_REALTEK
@@ -452,7 +461,7 @@ extern "C" {
 #endif
 
 #ifndef ETHERTYPE_3GPP2
-#define ETHERTYPE_3GPP2			0x88D2	/* This will be used in a revision of the Interoperabi */
+#define ETHERTYPE_3GPP2			0x88D2	/* This will be used in a revision of the Interoperability */
 #endif						/* Specification (IOS) for cdma2000 Access Network Interfaces (document numbers A.S0011-B */
 						/* through A.S0017-B v1.0). This document already uses the Ether type 8881 */
 
@@ -519,11 +528,15 @@ extern "C" {
 #endif
 
 #ifndef ETHERTYPE_CFM
-#define ETHERTYPE_CFM			0x8902	/* IEEE 802.1ag Connectivity Fault Management(CFM) protocol */
+#define ETHERTYPE_CFM			0x8902	/* IEEE 802.1Q Connectivity Fault Management(CFM) protocol */
 #endif
 
 #ifndef ETHERTYPE_DCE
 #define ETHERTYPE_DCE			0x8903	/* Cisco Systems Inc DCE */
+#endif
+
+#ifndef ETHERTYPE_TTAG
+#define ETHERTYPE_TTAG			0x8905	/* Cisco Systems Inc T-Tag (Timestamp Tag) */
 #endif
 
 #ifndef ETHERTYPE_FCOE
@@ -623,7 +636,7 @@ extern "C" {
 #endif
 
 #ifndef ETHERTYPE_TECMP
-#define ETHERTYPE_TECMP			0x99FE	/* Technically Enhanced Capture Module Protocol (TECMP) */
+#define ETHERTYPE_TECMP			0x99FE	/* Technically Enhanced Capture Module Protocol (TECMP) and ASAM Capture Module Protocol (CMP)*/
 #endif
 
 #ifndef ETHERTYPE_6LOWPAN
@@ -636,6 +649,10 @@ extern "C" {
 
 #ifndef ETHERTYPE_CABLELABS
 #define ETHERTYPE_CABLELABS		0xB4E3 /* Ethernet type for CableLabs layer-3 protocol */
+#endif
+
+#ifndef ETHERTYPE_OPC_UA
+#define ETHERTYPE_OPC_UA		0xB62C /* Ethernet Type 0xB62C is the dedicated identifier used for OPC UA Ethernet */
 #endif
 
 #ifndef ETHERTYPE_XIP
@@ -662,6 +679,14 @@ extern "C" {
 #define ETHERTYPE_EXEH			0xE555	/* EXos internal Extra Header */
 #endif
 
+#ifndef ETHERTYPE_ATMF
+#define ETHERTYPE_ATMF			0xFBAE  /* Allied Telesis Autonomous Management Framework frames */
+#endif
+
+#ifndef ETHERTYPE_ATRL
+#define ETHERTYPE_ATRL			0xFBAC	/* Allied Telesis Resiliency Link frames */
+#endif
+
 #ifndef ETHERTYPE_FCFT
 #define ETHERTYPE_FCFT			0xFCFC	/* used to transport FC frames+MDS hdr internal to Cisco's MDS switch */
 #endif
@@ -679,8 +704,6 @@ WS_DLL_PUBLIC const value_string etype_vals[];
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
-
-#endif /* __ETYPES_H__ */
 
 /*
  * Editor modelines  -  https://www.wireshark.org/tools/modelines.html

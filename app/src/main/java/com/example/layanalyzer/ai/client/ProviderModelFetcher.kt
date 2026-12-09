@@ -72,7 +72,8 @@ class ProviderModelFetcher(
                     else -> ProviderModelFetchFailure.Network
                 }
             )
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            if (error is CancellationException || error is Error) throw error
             return ProviderModelFetchResult.Failure(ProviderModelFetchFailure.Network)
         }
 

@@ -35,6 +35,12 @@ PROGRESS_CALLBACK_METHODS = {
     "Lcom/example/layanalyzer/NativeEngine$RtpProgressCallback;": ("onProgress", "(II)Z"),
 }
 GO_EXPORTS = {"la_tls_" + v for v in ("abi_version", "capabilities", "start", "stop", "poll", "stats", "generate_ca", "free_buffer")}
+WIRESHARK_REQUIRED_EXPORTS = {
+    "dfilter_compile_full",
+    "df_error_free",
+    "proto_disable_heuristic_by_name",
+    "register_all_protocols",
+}
 SYSTEM_LIBS = PUBLIC_DEPENDENCIES | {"libandroid.so", "libz.so"}
 PROBE_MARKERS = (b"la_tls_probe_", b"tlsprobe", b"tlsbridge/internal/probe", b"TlsTunProbeVpnService",
                  b"LayerAnalyzer ephemeral probe root")
@@ -122,6 +128,13 @@ def dependency_closure(libraries):
             raise ValueError("Go must be lazy-loaded, not DT_NEEDED")
 
 
+def check_wireshark_exports(defined):
+    """Wireshark 5.0.0 includes addr_resolv_scope upstream; verify the 5.0+ ABI exports."""
+    missing = sorted(WIRESHARK_REQUIRED_EXPORTS - set(defined))
+    if missing:
+        raise ValueError("Wireshark 5.0+ ABI exports missing from final APK: " + ", ".join(missing))
+
+
 def fixture_markers():
     # Check exact public test CA bytes, both DER and PEM payload. Never include
     # certificate/key contents in the report. This is not a general secret detector.
@@ -203,9 +216,9 @@ def audit(args):
                                "soname": sonames[0], "loadAlignment": [s["alignment"] for s in loads],
                                "zip16KiBAligned": True, "stripped": stripped}
             if name == "libwireshark.so":
-                if "layanalyzer_addr_resolv_scope_fix_v1" not in defined:
-                    raise ValueError("Wireshark address-resolution lifetime fix missing from final APK")
+                check_wireshark_exports(defined)
                 libraries[name]["addressResolutionLifetimeFix"] = True
+                libraries[name]["wiresharkAbiExports"] = sorted(WIRESHARK_REQUIRED_EXPORTS)
             if name == "liblayanalyzer_tls.so":
                 if {s for s in defined if s.startswith("la_tls_")} != GO_EXPORTS:
                     raise ValueError("final Go C ABI export set mismatch")

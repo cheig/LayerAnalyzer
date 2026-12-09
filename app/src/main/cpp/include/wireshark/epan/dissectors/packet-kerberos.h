@@ -1,11 +1,8 @@
 /* Do not modify this file. Changes will be overwritten.                      */
 /* Generated automatically by the ASN.1 to Wireshark dissector compiler       */
 /* packet-kerberos.h                                                          */
-/* asn2wrs.py -b -p kerberos -c ./kerberos.cnf -s ./packet-kerberos-template -D . -O ../.. KerberosV5Spec2.asn k5.asn RFC3244.asn RFC6113.asn SPAKE.asn */
+/* asn2wrs.py -b -q -L -p kerberos -c ./kerberos.cnf -s ./packet-kerberos-template -D . -O ../.. KerberosV5Spec2.asn k5.asn RFC3244.asn RFC6113.asn RFC8636.asn SPAKE.asn */
 
-/* Input file: packet-kerberos-template.h */
-
-#line 1 "./asn1/kerberos/packet-kerberos-template.h"
 /* packet-kerberos.h
  * Routines for kerberos packet dissection
  * Copyright 2007, Anders Broman <anders.broman@ericsson.com>
@@ -25,6 +22,32 @@
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
+
+#include <epan/asn1.h>
+
+
+/* enumerated values for Applications */
+#define KERBEROS_APPLICATIONS_TICKET   1
+#define KERBEROS_APPLICATIONS_AUTHENTICATOR   2
+#define KERBEROS_APPLICATIONS_ENCTICKETPART   3
+#define KERBEROS_APPLICATIONS_AS_REQ  10
+#define KERBEROS_APPLICATIONS_AS_REP  11
+#define KERBEROS_APPLICATIONS_TGS_REQ  12
+#define KERBEROS_APPLICATIONS_TGS_REP  13
+#define KERBEROS_APPLICATIONS_AP_REQ  14
+#define KERBEROS_APPLICATIONS_AP_REP  15
+#define KERBEROS_APPLICATIONS_KRB_SAFE  20
+#define KERBEROS_APPLICATIONS_KRB_PRIV  21
+#define KERBEROS_APPLICATIONS_KRB_CRED  22
+#define KERBEROS_APPLICATIONS_ENCASREPPART  25
+#define KERBEROS_APPLICATIONS_ENCTGSREPPART  26
+#define KERBEROS_APPLICATIONS_ENCAPREPPART  27
+#define KERBEROS_APPLICATIONS_ENCKRBPRIVPART  28
+#define KERBEROS_APPLICATIONS_ENCKRBCREDPART  29
+#define KERBEROS_APPLICATIONS_KRB_ERROR  30
+unsigned dissect_kerberos_TGT_REQ(bool implicit_tag _U_, tvbuff_t *tvb _U_, unsigned offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
+unsigned dissect_kerberos_TGT_REP(bool implicit_tag _U_, tvbuff_t *tvb _U_, unsigned offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
+unsigned dissect_kerberos_ChangePasswdData(bool implicit_tag _U_, tvbuff_t *tvb _U_, unsigned offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
 
 #ifndef KRB5_KU_USAGE_ACCEPTOR_SEAL
 #define KRB5_KU_USAGE_ACCEPTOR_SEAL     22
@@ -56,11 +79,11 @@ typedef struct _kerberos_callbacks {
 
 /* Function prototypes */
 
-gboolean
+bool
 kerberos_is_win2k_pkinit(asn1_ctx_t *actx);
 
-gint
-dissect_kerberos_main(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gboolean do_col_info, kerberos_callbacks *cb);
+int
+dissect_kerberos_main(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, bool do_col_info, kerberos_callbacks *cb);
 
 int
 dissect_krb5_Checksum(proto_tree *tree, tvbuff_t *tvb, int offset, asn1_ctx_t *actx _U_);
@@ -70,47 +93,23 @@ dissect_krb5_ctime(proto_tree *tree, tvbuff_t *tvb, int offset, asn1_ctx_t *actx
 
 int dissect_krb5_cname(proto_tree *tree, tvbuff_t *tvb, int offset, asn1_ctx_t *actx _U_);
 int dissect_krb5_realm(proto_tree *tree, tvbuff_t *tvb, int offset, asn1_ctx_t *actx _U_);
-guint32 kerberos_output_keytype(void);
+uint32_t kerberos_output_keytype(void);
 
-guint get_krb_pdu_len(packet_info *, tvbuff_t *tvb, int offset, void *data _U_);
+unsigned get_krb_pdu_len(packet_info *, tvbuff_t *tvb, int offset, void *data _U_);
 
-gint kerberos_rm_to_reclen(guint krb_rm);
+int kerberos_rm_to_reclen(unsigned krb_rm);
 
 void
-show_krb_recordmark(proto_tree *tree, tvbuff_t *tvb, gint start, guint32 krb_rm);
+show_krb_recordmark(proto_tree *tree, tvbuff_t *tvb, int start, uint32_t krb_rm);
 
 int
 dissect_kerberos_KERB_TICKET_LOGON(tvbuff_t *tvb, int offset, asn1_ctx_t *actx, proto_tree *tree);
 
 #ifdef HAVE_KERBEROS
-#define KRB_MAX_ORIG_LEN	256
-#define KRB_MAX_KEY_LENGTH	32
-/*
- * "18446744073709551615.18446744073709551615"
- * sizeof("18446744073709551615") includes '\0',
- * which is used once for '.' and then for '\0'.
- */
-#define KRB_MAX_ID_STR_LEN (sizeof("18446744073709551615")*2)
 
 #if defined(HAVE_HEIMDAL_KERBEROS) || defined(HAVE_MIT_KERBEROS)
-typedef struct _enc_key_t {
-	struct _enc_key_t	*next;
-	int keytype;
-	int keylength;
-	guint8 keyvalue[KRB_MAX_KEY_LENGTH];
-	char key_origin[KRB_MAX_ORIG_LEN+1];
-	int fd_num; /* remember where we learned a key */
-	guint id; /* a unique id of the key, relative to fd_num */
-	char id_str[KRB_MAX_ID_STR_LEN+1];
-	struct _enc_key_t	*same_list;
-	guint num_same;
-	struct _enc_key_t	*src1;
-	struct _enc_key_t	*src2;
-} enc_key_t;
-extern enc_key_t *enc_key_list;
-extern wmem_map_t *kerberos_longterm_keys;
 
-guint8 *
+uint8_t *
 decrypt_krb5_data(proto_tree *tree, packet_info *pinfo,
 			int usage,
 			tvbuff_t *crypototvb,
@@ -129,42 +128,15 @@ decrypt_krb5_krb_cfx_dce(proto_tree *tree,
 
 #endif /* HAVE_HEIMDAL_KERBEROS || HAVE_MIT_KERBEROS */
 
-extern gboolean krb_decrypt;
+extern bool krb_decrypt;
+
+WS_DLL_PUBLIC
+void read_keytab_file_from_preferences(void);
 
 #endif /* HAVE_KERBEROS */
 
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
-
-
-/*--- Included file: packet-kerberos-exp.h ---*/
-#line 1 "./asn1/kerberos/packet-kerberos-exp.h"
-
-/* enumerated values for Applications */
-#define KERBEROS_APPLICATIONS_TICKET   1
-#define KERBEROS_APPLICATIONS_AUTHENTICATOR   2
-#define KERBEROS_APPLICATIONS_ENCTICKETPART   3
-#define KERBEROS_APPLICATIONS_AS_REQ  10
-#define KERBEROS_APPLICATIONS_AS_REP  11
-#define KERBEROS_APPLICATIONS_TGS_REQ  12
-#define KERBEROS_APPLICATIONS_TGS_REP  13
-#define KERBEROS_APPLICATIONS_AP_REQ  14
-#define KERBEROS_APPLICATIONS_AP_REP  15
-#define KERBEROS_APPLICATIONS_KRB_SAFE  20
-#define KERBEROS_APPLICATIONS_KRB_PRIV  21
-#define KERBEROS_APPLICATIONS_KRB_CRED  22
-#define KERBEROS_APPLICATIONS_ENCASREPPART  25
-#define KERBEROS_APPLICATIONS_ENCTGSREPPART  26
-#define KERBEROS_APPLICATIONS_ENCAPREPPART  27
-#define KERBEROS_APPLICATIONS_ENCKRBPRIVPART  28
-#define KERBEROS_APPLICATIONS_ENCKRBCREDPART  29
-#define KERBEROS_APPLICATIONS_KRB_ERROR  30
-int dissect_kerberos_TGT_REQ(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
-int dissect_kerberos_TGT_REP(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
-int dissect_kerberos_ChangePasswdData(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
-
-/*--- End of included file: packet-kerberos-exp.h ---*/
-#line 133 "./asn1/kerberos/packet-kerberos-template.h"
 
 #endif  /* __PACKET_KERBEROS_H */

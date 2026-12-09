@@ -124,7 +124,8 @@ class CloudAiModelClient(
             throw cancelled
         } catch (error: AgentHttpException) {
             return AgentModelResponse.Failure(mapTransportError(error, request.requestId))
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException || error is Error) throw error
             return AgentModelResponse.Failure(
                 AiModelErrors.unavailable("network_error")
             )
@@ -173,7 +174,8 @@ class CloudAiModelClient(
             throw cancelled
         } catch (error: AgentHttpException) {
             return mapTransportError(error, "capabilities-$modelId")
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException || error is Error) throw error
             return AiModelErrors.unavailable("capability_network_error")
         }
         if (response.statusCode !in 200..299) return mapHttpStatus(response).error
@@ -202,7 +204,8 @@ class CloudAiModelClient(
     private fun parseGatewayResponse(body: String): AgentModelResponse {
         val root = try {
             JSONObject(body)
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException || error is Error) throw error
             return AgentModelResponse.Failure(AiModelErrors.malformed("malformed_json"))
         }
 

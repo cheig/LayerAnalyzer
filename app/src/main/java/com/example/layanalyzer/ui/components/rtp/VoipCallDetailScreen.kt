@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -171,6 +172,7 @@ fun VoipCallDetailScreen(
             )
         }
     ) { padding ->
+        val rows = remember(timeline) { sipFlowAsRows(timeline?.events.orEmpty()) }
         if (virtualized) {
             // 需求 3：长呼叫（>200 条消息）逐箭头虚拟化，可视范围外的不组合、不绘制。
             LazyColumn(
@@ -196,7 +198,6 @@ fun VoipCallDetailScreen(
                         )
                     }
                 } else {
-                    val rows = sipFlowAsRows(timeline?.events.orEmpty())
                     item(key = "list-header") { FlowListHeader() }
                     itemsIndexed(rows, key = { index, _ -> "row-$index" }) { index, row ->
                         FlowListRow(
@@ -223,7 +224,7 @@ fun VoipCallDetailScreen(
                     LaneLabelsRow(model)
                     SipFlowDiagram(model = model, onPacketClick = onPacketClick)
                 } else {
-                    FlowList(rows = sipFlowAsRows(timeline?.events.orEmpty()), model = model, onPacketClick = onPacketClick)
+                    FlowList(rows = rows, model = model, onPacketClick = onPacketClick)
                 }
             }
         }
@@ -616,6 +617,7 @@ private fun SipFlowDiagram(model: SipFlowModel, onPacketClick: (Long) -> Unit) {
     val timeStyle = MaterialTheme.typography.labelSmall.copy(color = timeColor)
     val rows = model.arrows.size
     val heightDp = max(rows * ARROW_ROW_HEIGHT_DP, MIN_DIAGRAM_HEIGHT_DP)
+    val currentOnPacketClick by rememberUpdatedState(onPacketClick)
 
     Canvas(
         modifier = Modifier
@@ -626,7 +628,7 @@ private fun SipFlowDiagram(model: SipFlowModel, onPacketClick: (Long) -> Unit) {
                 detectTapGestures { position ->
                     val rowHeight = size.height.toFloat() / rows
                     val index = (position.y / rowHeight).toInt().coerceIn(0, rows - 1)
-                    model.arrows.getOrNull(index)?.let { onPacketClick(it.frame) }
+                    model.arrows.getOrNull(index)?.let { currentOnPacketClick(it.frame) }
                 }
             }
     ) {

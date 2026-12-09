@@ -117,6 +117,15 @@ open class RtpRepository internal constructor(
     constructor(packetRepository: PacketRepository) :
         this(packetRepository, NativeEngineBridge)
 
+    /** 仅包裹同步 JNI 调用，避免在分析读锁内执行阻塞解码或挂起操作。 */
+    private fun <T> withSessionRead(block: (Long) -> T): T {
+        val repo = packetRepository as? PacketRepository
+        return if (repo != null) {
+            repo.withAnalysisRead(block)
+        } else {
+            block(packetRepository.currentSessionHandle())
+        }
+    }
 
     /**
      * 扫描当前会话的 RTP 流，返回 M1 契约（任务清单 §3.2）对应的 [RtpScanResult]。
@@ -128,30 +137,31 @@ open class RtpRepository internal constructor(
         limitToDisplayFilter: Boolean = false,
         onProgress: ((RtpProgress) -> Boolean)? = null
     ): RtpScanResult {
-        val sessionPtr = packetRepository.currentSessionHandle()
-        if (sessionPtr == 0L) {
-            return RtpScanResult(
-                schemaVersion = SCHEMA_VERSION,
-                error = "No capture is open.",
-                cancelled = false,
-                scanGeneration = 0L,
-                framesScanned = 0L,
-                heuristicEnabled = false,
-                streamsTruncated = false,
-                streams = emptyList()
-            )
-        }
-        val requestJson = JSONObject()
-            .put("limitToDisplayFilter", limitToDisplayFilter)
-            .toString()
-        val raw = NativeEngine.scanRtpStreams(
-            sessionPtr,
-            requestJson,
-            NativeEngine.RtpProgressCallback { done, total ->
-                onProgress?.invoke(RtpProgress(done, total)) ?: true
+        return withSessionRead { sessionPtr ->
+            if (sessionPtr == 0L) {
+                return@withSessionRead RtpScanResult(
+                    schemaVersion = SCHEMA_VERSION,
+                    error = "No capture is open.",
+                    cancelled = false,
+                    scanGeneration = 0L,
+                    framesScanned = 0L,
+                    heuristicEnabled = false,
+                    streamsTruncated = false,
+                    streams = emptyList()
+                )
             }
-        )
-        return parseScanResult(raw)
+            val requestJson = JSONObject()
+                .put("limitToDisplayFilter", limitToDisplayFilter)
+                .toString()
+            val raw = NativeEngine.scanRtpStreams(
+                sessionPtr,
+                requestJson,
+                NativeEngine.RtpProgressCallback { done, total ->
+                    onProgress?.invoke(RtpProgress(done, total)) ?: true
+                }
+            )
+            parseScanResult(raw)
+        }
     }
 
     /**
@@ -208,16 +218,27 @@ open class RtpRepository internal constructor(
         if (plan.nativeStreamIds.isNotEmpty()) {
             val slice = slicePercent(doneWeight, doneWeight + plan.nativeStreamIds.size, steps)
             doneWeight += plan.nativeStreamIds.size
-            val parsed = parseDecodeResult(
-                native.decodeRtpAudio(
-                    sessionPtr,
-                    buildDecodeRequest(request, plan.nativeStreamIds),
-                    outDir.absolutePath,
-                    NativeEngine.RtpProgressCallback(
-                        SliceProgress(slice.first, slice.second, onProgress)::report
+            val parsed = withSessionRead { handle ->
+                if (handle == 0L || handle != sessionPtr) {
+                    RtpDecodeResult(
+                        error = if (handle == 0L) "No capture is open." else SESSION_CHANGED_MESSAGE,
+                        cancelled = false,
+                        items = emptyList(),
+                        unsupported = emptyList()
                     )
-                )
-            )
+                } else {
+                    parseDecodeResult(
+                        native.decodeRtpAudio(
+                            handle,
+                            buildDecodeRequest(request, plan.nativeStreamIds),
+                            outDir.absolutePath,
+                            NativeEngine.RtpProgressCallback(
+                                SliceProgress(slice.first, slice.second, onProgress)::report
+                            )
+                        )
+                    )
+                }
+            }
             items += parsed.items
             unsupported += parsed.unsupported
             // `mix` 只有原生路径会产出：带 `mix` 的请求整单都走原生（见 [planDecode]）。
@@ -357,16 +378,29 @@ open class RtpRepository internal constructor(
         val decodeProgress = sub(EXTRACT_PERCENT, DECODE_PERCENT)
         val renderProgress = sub(DECODE_PERCENT, PROGRESS_SCALE)
 
-        val extracted = runCatching {
-            JSONObject(
-                native.extractRtpCodecFrames(
-                    sessionPtr,
-                    buildCodecFramesRequest(request.scanGeneration, streamId),
-                    outDir.absolutePath,
-                    NativeEngine.RtpProgressCallback(extractProgress::report)
-                )
-            )
-        }.getOrNull() ?: return MediaCodecStreamDecode.Failed(MALFORMED_FRAMES_RESPONSE)
+        val (extracted, extractSessionError) = withSessionRead { handle ->
+            if (handle == 0L || handle != sessionPtr) {
+                null to (if (handle == 0L) "No capture is open." else SESSION_CHANGED_MESSAGE)
+            } else {
+                val json = runCatching {
+                    JSONObject(
+                        native.extractRtpCodecFrames(
+                            handle,
+                            buildCodecFramesRequest(request.scanGeneration, streamId),
+                            outDir.absolutePath,
+                            NativeEngine.RtpProgressCallback(extractProgress::report)
+                        )
+                    )
+                }.getOrNull()
+                json to null
+            }
+        }
+        if (extractSessionError != null) {
+            return MediaCodecStreamDecode.Failed(extractSessionError)
+        }
+        if (extracted == null) {
+            return MediaCodecStreamDecode.Failed(MALFORMED_FRAMES_RESPONSE)
+        }
 
         if (extracted.optBoolean("cancelled", false)) {
             return MediaCodecStreamDecode.Cancelled
@@ -453,21 +487,34 @@ open class RtpRepository internal constructor(
             }
         }
 
-        val rendered = runCatching {
-            JSONObject(
-                native.renderRtpAudioFromPcm(
-                    sessionPtr,
-                    buildPcmRenderRequest(
-                        request = request,
-                        streamId = streamId,
-                        pcmPath = ok.pcmChunksPath,
-                        sampleRate = ok.sampleRate,
-                        channels = ok.channels
-                    ),
-                    outDir.absolutePath
-                )
-            )
-        }.getOrNull() ?: return MediaCodecStreamDecode.Failed(MALFORMED_RENDER_RESPONSE)
+        val (rendered, renderSessionError) = withSessionRead { handle ->
+            if (handle == 0L || handle != sessionPtr) {
+                null to (if (handle == 0L) "No capture is open." else SESSION_CHANGED_MESSAGE)
+            } else {
+                val json = runCatching {
+                    JSONObject(
+                        native.renderRtpAudioFromPcm(
+                            handle,
+                            buildPcmRenderRequest(
+                                request = request,
+                                streamId = streamId,
+                                pcmPath = ok.pcmChunksPath,
+                                sampleRate = ok.sampleRate,
+                                channels = ok.channels
+                            ),
+                            outDir.absolutePath
+                        )
+                    )
+                }.getOrNull()
+                json to null
+            }
+        }
+        if (renderSessionError != null) {
+            return MediaCodecStreamDecode.Failed(renderSessionError)
+        }
+        if (rendered == null) {
+            return MediaCodecStreamDecode.Failed(MALFORMED_RENDER_RESPONSE)
+        }
 
         if (rendered.optBoolean("cancelled", false)) {
             return MediaCodecStreamDecode.Cancelled
@@ -524,21 +571,22 @@ open class RtpRepository internal constructor(
         order: RtpRawOrder,
         outFile: File
     ): RtpRawExportResult {
-        val sessionPtr = packetRepository.currentSessionHandle()
-        if (sessionPtr == 0L) {
-            return RtpRawExportResult(
-                bytes = 0L,
-                packets = 0L,
-                error = "No capture is open."
-            )
-        }
+        return withSessionRead { sessionPtr ->
+            if (sessionPtr == 0L) {
+                return@withSessionRead RtpRawExportResult(
+                    bytes = 0L,
+                    packets = 0L,
+                    error = "No capture is open."
+                )
+            }
 
-        val raw = NativeEngine.exportRtpPayloadRaw(
-            sessionPtr,
-            buildRawExportRequest(scanGeneration, streamId, order),
-            outFile.absolutePath
-        )
-        return parseRawExportResult(raw)
+            val raw = NativeEngine.exportRtpPayloadRaw(
+                sessionPtr,
+                buildRawExportRequest(scanGeneration, streamId, order),
+                outFile.absolutePath
+            )
+            parseRawExportResult(raw)
+        }
     }
 
     /**
@@ -681,23 +729,24 @@ open class RtpRepository internal constructor(
         format: String,
         outDir: File
     ): RtpContainerExportResult {
-        val sessionPtr = packetRepository.currentSessionHandle()
-        if (sessionPtr == 0L) {
-            return RtpContainerExportResult(
-                path = "",
-                format = format,
-                frameCount = 0L,
-                byteCount = 0L,
-                error = "No capture is open."
-            )
-        }
+        return withSessionRead { sessionPtr ->
+            if (sessionPtr == 0L) {
+                return@withSessionRead RtpContainerExportResult(
+                    path = "",
+                    format = format,
+                    frameCount = 0L,
+                    byteCount = 0L,
+                    error = "No capture is open."
+                )
+            }
 
-        val raw = NativeEngine.exportRtpContainer(
-            sessionPtr,
-            buildContainerExportRequest(scanGeneration, streamId, format),
-            outDir.absolutePath
-        )
-        return parseContainerExportResult(raw)
+            val raw = NativeEngine.exportRtpContainer(
+                sessionPtr,
+                buildContainerExportRequest(scanGeneration, streamId, format),
+                outDir.absolutePath
+            )
+            parseContainerExportResult(raw)
+        }
     }
 
     /**
@@ -775,32 +824,33 @@ open class RtpRepository internal constructor(
         paramSetsPresentInStream: Boolean? = null,
         onProgress: ((RtpProgress) -> Boolean)? = null
     ): RtpVideoExportResult {
-        val sessionPtr = packetRepository.currentSessionHandle()
-        if (sessionPtr == 0L) {
-            return RtpVideoExportResult(error = "No capture is open.")
-        }
-
-        val raw = NativeEngine.exportRtpVideo(
-            sessionPtr,
-            buildVideoExportRequest(
-                scanGeneration = scanGeneration,
-                streamId = streamId,
-                codec = codec,
-                startAtKeyframe = startAtKeyframe,
-                dropCorrupt = dropCorrupt,
-                paramSets = paramSets,
-                tsRate = tsRate,
-                donDiff = donDiff,
-                paramSetsPresentInStream = paramSetsPresentInStream
-            ),
-            outDir.absolutePath,
-            onProgress?.let { callback ->
-                NativeEngine.RtpProgressCallback { done, total ->
-                    callback(RtpProgress(done, total))
-                }
+        return withSessionRead { sessionPtr ->
+            if (sessionPtr == 0L) {
+                return@withSessionRead RtpVideoExportResult(error = "No capture is open.")
             }
-        )
-        return parseVideoExportResult(raw)
+
+            val raw = NativeEngine.exportRtpVideo(
+                sessionPtr,
+                buildVideoExportRequest(
+                    scanGeneration = scanGeneration,
+                    streamId = streamId,
+                    codec = codec,
+                    startAtKeyframe = startAtKeyframe,
+                    dropCorrupt = dropCorrupt,
+                    paramSets = paramSets,
+                    tsRate = tsRate,
+                    donDiff = donDiff,
+                    paramSetsPresentInStream = paramSetsPresentInStream
+                ),
+                outDir.absolutePath,
+                onProgress?.let { callback ->
+                    NativeEngine.RtpProgressCallback { done, total ->
+                        callback(RtpProgress(done, total))
+                    }
+                }
+            )
+            parseVideoExportResult(raw)
+        }
     }
 
     /**
@@ -913,8 +963,10 @@ open class RtpRepository internal constructor(
         return out
     }
 
-    /** 打开/关闭 `rtp_udp` 族启发式（进程级设置，不需要会话）。 */
+    /** 打开/关闭 `rtp_udp` 族启发式（委托给 [PacketRepository] 以同步更新代次与分析修订）。 */
     fun setRtpHeuristicEnabled(enabled: Boolean): RtpHeuristicResult {
+        val repo = packetRepository as? PacketRepository
+        if (repo != null) return repo.setRtpHeuristicEnabled(enabled)
         val raw = NativeEngine.setRtpHeuristicEnabled(enabled)
         val root = runCatching { JSONObject(raw) }.getOrNull()
             ?: return RtpHeuristicResult(enabled = enabled, error = "Malformed RTP heuristic response.")
@@ -970,18 +1022,19 @@ open class RtpRepository internal constructor(
 
     /** 整体替换会话级动态 PT 覆盖表（fail-closed：任一非法项由原生层拒绝）。 */
     open fun setRtpPayloadOverrides(overrides: List<RtpPayloadOverride>): RtpOverrideResult {
-        val sessionPtr = packetRepository.currentSessionHandle()
-        if (sessionPtr == 0L) {
-            return RtpOverrideResult(error = "No capture is open.", count = 0)
+        return withSessionRead { sessionPtr ->
+            if (sessionPtr == 0L) {
+                return@withSessionRead RtpOverrideResult(error = "No capture is open.", count = 0)
+            }
+            val requestJson = buildOverridesRequest(overrides)
+            val raw = NativeEngine.setRtpPayloadOverrides(sessionPtr, requestJson)
+            val root = runCatching { JSONObject(raw) }.getOrNull()
+                ?: return@withSessionRead RtpOverrideResult(error = "Malformed RTP override response.", count = 0)
+            RtpOverrideResult(
+                error = root.optString("error", ""),
+                count = root.optInt("count", 0)
+            )
         }
-        val requestJson = buildOverridesRequest(overrides)
-        val raw = NativeEngine.setRtpPayloadOverrides(sessionPtr, requestJson)
-        val root = runCatching { JSONObject(raw) }.getOrNull()
-            ?: return RtpOverrideResult(error = "Malformed RTP override response.", count = 0)
-        return RtpOverrideResult(
-            error = root.optString("error", ""),
-            count = root.optInt("count", 0)
-        )
     }
 
     /**
@@ -1231,6 +1284,7 @@ open class RtpRepository internal constructor(
         const val MALFORMED_FRAMES_RESPONSE = "Malformed RTP codec frame response."
         const val MALFORMED_FRAME_INDEX = "Malformed RTP frame index."
         const val MALFORMED_RENDER_RESPONSE = "Malformed RTP PCM render response."
+        const val SESSION_CHANGED_MESSAGE = "Capture session changed."
 
         /**
          * `extractRtpCodecFrames` 对原生能解的编码回的错误短码（RTP4-NAT-06 的契约，

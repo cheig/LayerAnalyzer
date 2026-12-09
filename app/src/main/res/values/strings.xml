@@ -1466,6 +1466,30 @@
     <string name="tls_ca_setup_export_description">The export contains the public certificate only; it never contains the private key.</string>
     <string name="tls_ca_setup_export_done">Exported the public certificate.</string>
     <string name="tls_ca_setup_export_failed">The certificate could not be written.</string>
+    <string name="tls_ca_setup_backup_title">Encrypted backup &amp; restore (.p12)</string>
+    <string name="tls_ca_setup_backup_description">Back up your personal CA with a password so you can restore it after reinstalling or clearing app data without reinstalling the trusted certificate.</string>
+    <string name="tls_ca_setup_backup">Back up CA (.p12)</string>
+    <string name="tls_ca_setup_import">Import CA backup (.p12)</string>
+    <string name="tls_ca_setup_backup_done">Saved the encrypted CA backup.</string>
+    <string name="tls_ca_setup_backup_failed">The backup could not be written.</string>
+    <string name="tls_ca_setup_import_done">Imported the local CA.</string>
+    <string name="tls_ca_setup_backup_dialog_title">Set backup password</string>
+    <string name="tls_ca_setup_backup_warning">This .p12 file contains your encrypted CA private key. Keep it private and never share it with anyone or commit it to a repository.</string>
+    <string name="tls_ca_setup_backup_password_label">Password (at least 6 characters)</string>
+    <string name="tls_ca_setup_backup_password_confirm_label">Confirm password</string>
+    <string name="tls_ca_setup_backup_password_invalid">Use at least %1$d printable characters for the backup password.</string>
+    <string name="tls_ca_setup_backup_password_mismatch">The two passwords do not match.</string>
+    <string name="tls_ca_setup_backup_confirm">Save backup</string>
+    <string name="tls_ca_setup_import_dialog_title">Import CA backup</string>
+    <string name="tls_ca_setup_import_dialog_hint">Enter the password for this .p12/.pfx backup. Leave blank if the file has no password.</string>
+    <string name="tls_ca_setup_import_replace_notice">Importing replaces the current local CA. Stop capture first and remove the old certificate if the new CA has a different fingerprint.</string>
+    <string name="tls_ca_setup_import_password_label">Backup password</string>
+    <string name="tls_ca_setup_import_confirm">Import</string>
+    <string name="tls_ca_setup_error_wrong_password">Incorrect backup password.</string>
+    <string name="tls_ca_setup_error_unsupported">Unsupported CA algorithm; only self-signed RSA CA certificates are supported.</string>
+    <string name="tls_ca_setup_error_expired">The CA certificate is already expired.</string>
+    <string name="tls_ca_setup_error_not_yet_valid">The CA certificate is not yet valid.</string>
+    <string name="tls_ca_setup_error_invalid_format">Invalid CA or PKCS#12 backup file.</string>
     <string name="tls_ca_setup_install">Install certificate</string>
     <string name="tls_ca_setup_install_legacy_hint">Opens the system certificate installer (Android 8–10). Completing it is not proof that any app trusts the CA.</string>
     <string name="tls_ca_setup_install_modern_hint">On Android 11 and later, the standard app installer cannot install a CA. Export the certificate, then install it from Settings: Security → Encryption &amp; credentials → Install a certificate → CA certificate.</string>
@@ -1559,13 +1583,13 @@
     <string name="tls_capture_import_failed">Session bundle could not be imported. Its format, checksums, completeness or size limits did not pass validation, or storage is unavailable.</string>
     <!-- TLS-407: offline user help, also reachable when interception is disabled. -->
     <string name="tls_usage_help_title">TLS usage and limitations</string>
-    <string name="tls_usage_help_status">Current validation covers MI 9, Android 11/API 30, ARM64, 4 KiB pages and Debug builds. Other platforms, the current signed Release, 16 KiB runtime and performance remain unverified. Proxied connections, saved keys and verified decryption are separate results; none means all selected-app traffic was decrypted.</string>
+    <string name="tls_usage_help_status">TLS decryption depends on the Android version, device environment, target app certificate trust and network protocols; not all traffic from selected apps can be decrypted. Proxied connections, saved keys and verified decryption are separate counts; none means all selected-app traffic was decrypted.</string>
     <string name="tls_usage_help_prepare_title">1. Select an app and targets</string>
     <string name="tls_usage_help_prepare">In “VPN Traffic Snapshot”, select one test app you own. Enable “Decrypt TLS for the selected range”, choose “Listed domains only”, add the test host and check candidate ports (443 by default). An empty host list decrypts nothing; bypass rules take priority. “Every candidate TLS connection in the selected apps” requires at least one selected capture app. IPv6 bypasses the VPN when “Capture IPv6 route” is off.</string>
     <string name="tls_usage_help_ca_title">2. Generate and install the CA</string>
     <string name="tls_usage_help_ca">Open “Certificate setup” → “Generate CA” and check its SHA-256 fingerprint. “Export certificate (.cer)” exports only the public certificate. On Android 8–10, use “Install certificate”. On Android 11 and later, export first, then use “Open security settings” to find the system CA certificate installer; paths vary by device. Completing installation does not prove target app trust. Apps targeting API 24 or later do not trust user CAs by default unless the app itself allows them. A ready local CA only describes the local material.</string>
     <string name="tls_usage_help_capture_title">3. Start and stop</string>
-    <string name="tls_usage_help_capture">For the first test, leave UDP/443 blocking off and enable “Keep session keys for this capture”. Tap “Start”, complete system VPN approval, then make the test app open a new HTTPS connection. Tap “Stop”, then “Open saved” to analyze. Changing decryption mode requires stopping and starting again; existing proxied connections may break, with no automatic request replay. Connection limits depend on the package. Current source defaults to 1024 TCP connections, an expanded tier still awaiting capacity acceptance; the capacity check used the 64-connection tier. The independent limit remains 8 concurrent TLS handshakes. Handshake-capacity bypass keeps the original TLS connection and produces no proxy keys; it is not a decryption success. A missing dedicated capacity-bypass counter means unknown, not zero.</string>
+    <string name="tls_usage_help_capture">For the first test, leave UDP/443 blocking off and enable “Keep session keys for this capture”. Tap “Start”, complete system VPN approval, then make the test app open a new HTTPS connection. Tap “Stop”, then “Open saved” to analyze. Changing decryption mode requires stopping and starting again; existing proxied connections may break, with no automatic request replay. Concurrent TLS handshakes are capped (default 8); connections beyond this limit bypass interception with the original TLS handshake, produce no proxy keys, and are not counted as decryption successes.</string>
     <string name="tls_usage_help_analysis_title">4. View and decrypt again</string>
     <string name="tls_usage_help_analysis">Open the saved file or a home “Continue analysis” entry and check segment, packet loss and key completeness notices. Matching retained keys load with the session. With key retention off, decryption is not guaranteed after closing the analysis immediately following capture. For an external PCAP, use “More file actions” → “TLS key log” → “Import key log” to select its NSS file. “Clear analysis keys” resets only the current analysis and keeps saved assets. Once TLS plaintext is observed, select its packet byte source or long-press a packet → “Follow TLS stream”. The stream covers the entire connection, including packets outside the display filter; preview is limited to 1 MiB.</string>
     <string name="tls_usage_help_export_title">5. Export</string>
@@ -1573,7 +1597,7 @@
     <string name="tls_usage_help_cleanup_title">6. Delete and remove the CA</string>
     <string name="tls_usage_help_cleanup">Stop capture and use “Close file”. In the home “Continue analysis” list, open the entry menu, tap “Delete” and confirm to remove the local capture, associated keys and derived caches. Delete separately saved or shared files yourself. In system security settings, find the CA by subject and fingerprint under user trusted credentials and remove it. “Reset CA”, capture deletion and app uninstall do not replace this step. A CA private key cannot decrypt historical captures without their matching session keys.</string>
     <string name="tls_usage_help_limits_title">7. Support limits</string>
-    <string name="tls_usage_help_limits">The core scope is TLS 1.2/1.3 over TCP with HTTP/1.1 and HTTP/2. Real IPv6/dual-stack TLS, system CA installation/removal and other platform trust behavior remain unverified in this round. HTTP/2 Follow is a whole-connection byte stream, not a message browser; HTTP/2 object export is unsupported. Active decryption is not promised for HTTP/3/QUIC, DTLS, ECH, mTLS, TLS-PSK, STARTTLS or nested TLS. Certificate pinning is not bypassed. Blocking UDP/443 only tries TCP fallback and may break connectivity; it does not decrypt HTTP/3. It requires selected-app scope, no bypass rules and candidate port 443.</string>
+    <string name="tls_usage_help_limits">The core scope is TLS 1.2/1.3 over TCP with HTTP/1.1 and HTTP/2. IPv6/dual-stack TLS and CA trust behavior may vary across Android versions and devices. HTTP/2 Follow is a whole-connection byte stream, not a message browser; HTTP/2 object export is unsupported. Active decryption is not supported for HTTP/3/QUIC, DTLS, ECH, mTLS, TLS-PSK, STARTTLS or nested TLS, and certificate pinning is not bypassed. Blocking UDP/443 only attempts TCP fallback and may break connectivity; it does not decrypt HTTP/3 and requires selected-app scope, no bypass rules and candidate port 443.</string>
     <string name="tls_usage_help_errors_title">8. Troubleshooting</string>
     <string name="tls_usage_help_errors">Cannot start: check the engine, rules, local CA and storage. Only a received TLS Alert is classified as downstream TLS rejection. Early EOF/reset or a partial record is an I/O connection closure; a stalled handshake is a timeout. None alone proves pinning. Compare the CA fingerprint and target trust settings; bypass changes affect later connections. Upstream certificate failure: check the chain, host name and clock; keep verification enabled. No plaintext: check IPv6/QUIC, new connections, matching keys, handshake packets and complete segments. Incomplete keys: stop, free storage and inspect integrity; resetting the CA cannot restore old keys. UI history eviction, engine event loss and journal write loss are distinct. Cloud AI analysis requires separate content consent and redaction.</string>
 
@@ -1602,4 +1626,5 @@
     <string name="tls_connection_error_downstream_alert">The client sent a TLS rejection alert. CA trust, certificate pinning, or protocol compatibility may be involved; the alert alone does not establish the exact cause.</string>
     <string name="tls_connection_error_cancelled">The connection was cancelled, for example during capture shutdown. This is not an encrypted-record decryption failure.</string>
     <string name="tls_connection_handshake_capacity_bypass">%1$d connections bypassed because concurrent TLS handshakes reached capacity. These were not intercepted and produced no proxy keys; this is not an encrypted-record decryption failure.</string>
+    <string name="error_no_activity_for_action">No system application is available to handle this action.</string>
 </resources>

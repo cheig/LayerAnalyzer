@@ -11,6 +11,7 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,7 +65,8 @@ class RtpAudioPlayerController(
     private val facade: PlayerFacade,
     private val scope: CoroutineScope,
     private val tickMillis: Long = 50L,
-    private val audioFocus: AudioFocusFacade? = null
+    private val audioFocus: AudioFocusFacade? = null,
+    private val ownsScope: Boolean = false
 ) {
     private val _state = MutableStateFlow<RtpPlayerState>(RtpPlayerState.Idle)
     val state: StateFlow<RtpPlayerState> = _state.asStateFlow()
@@ -183,6 +185,7 @@ class RtpAudioPlayerController(
         currentPath = null
         _positionMs.value = 0L
         _state.value = RtpPlayerState.Idle
+        if (ownsScope) scope.cancel()
     }
 
     fun setMuted(left: Boolean, right: Boolean) {

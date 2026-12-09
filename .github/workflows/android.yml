@@ -129,7 +129,7 @@ jobs:
           if-no-files-found: warn
 
   package:
-    # Use pinned Wireshark 4.0.10; upgrades/backports are follow-up maintenance.
+    # Use the pinned Wireshark native libraries from native-deps.json; upgrades/backports are tracked separately.
     # Build a signed candidate; device validation precedes publishing the draft.
     if: github.event_name == 'push' && github.event.deleted != true && startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_APK_PACKAGING == 'true'
     needs: [unit-tests, native-tests, tls-tests, build]

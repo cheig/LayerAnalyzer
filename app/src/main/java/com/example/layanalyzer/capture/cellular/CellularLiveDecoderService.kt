@@ -30,9 +30,12 @@ class CellularLiveDecoderService : Service() {
         thread = HandlerThread("cellular-live-dissection").apply { start() }
         handler = Handler(thread.looper)
         messenger = Messenger(Handler(Looper.getMainLooper()) { message ->
-            if (!destroyed && message.sendingUid == Process.myUid() && message.replyTo != null &&
-                (message.what == CellularLiveWire.SUMMARIES || message.what == CellularLiveWire.DETAILS)) {
-                enqueue(message.what, message.data, message.replyTo)
+            if (message.sendingUid == Process.myUid() && message.replyTo != null) {
+                if (destroyed) {
+                    sendReply(message.data, message.replyTo, unavailableBundle())
+                } else if (message.what == CellularLiveWire.SUMMARIES || message.what == CellularLiveWire.DETAILS) {
+                    enqueue(message.what, message.data, message.replyTo)
+                }
             }
             true
         })
@@ -40,15 +43,17 @@ class CellularLiveDecoderService : Service() {
 
     override fun onBind(intent: Intent): IBinder = messenger.binder
 
+    private fun unavailableBundle() = Bundle().apply { putString("error", "decoder_unavailable") }
+
+    private fun sendReply(request: Bundle, to: Messenger, response: Bundle) {
+        response.putLong("requestId", request.getLong("requestId"))
+        response.putLong("generation", request.getLong("generation", -1))
+        runCatching { to.send(Message.obtain(null, CellularLiveWire.RESPONSE).apply { data = response }) }
+    }
+
     private fun enqueue(kind: Int, request: Bundle, to: Messenger) {
-        fun reply(response: Bundle) {
-            response.putLong("requestId", request.getLong("requestId"))
-            response.putLong("generation", request.getLong("generation", -1))
-            runCatching { to.send(Message.obtain(null, CellularLiveWire.RESPONSE).apply { data = response }) }
-        }
-        fun unavailable() = Bundle().apply { putString("error", "decoder_unavailable") }
         if (outstanding.get() >= 2) {
-            reply(unavailable())
+            sendReply(request, to, unavailableBundle())
             return
         }
         outstanding.incrementAndGet()
@@ -59,11 +64,14 @@ class CellularLiveDecoderService : Service() {
             val watchdog = Runnable { if (active.compareAndSet(true, false)) Process.killProcess(Process.myPid()) }
             try {
                 val remaining = NATIVE_TIMEOUT_MS - (android.os.SystemClock.elapsedRealtime() - age)
-                if (remaining <= 0) { reply(Bundle().apply { putString("error", "timeout") }); return@post }
+                if (remaining <= 0) { sendReply(request, to, Bundle().apply { putString("error", "timeout") }); return@post }
                 main.postDelayed(watchdog, remaining)
                 val response = try { CellularLiveNativeDecoder.decode(this, kind, request) }
-                    catch (_: Exception) { unavailable() }
-                if (active.compareAndSet(true, false)) reply(response)
+                    catch (error: Exception) {
+                        android.util.Log.w("CellularLiveDecoder", "实时解码失败", error)
+                        unavailableBundle()
+                    }
+                if (active.compareAndSet(true, false)) sendReply(request, to, response)
             } finally {
                 active.set(false)
                 main.removeCallbacks(watchdog)
@@ -71,7 +79,7 @@ class CellularLiveDecoderService : Service() {
             }
         }) {
             outstanding.decrementAndGet()
-            reply(unavailable())
+            sendReply(request, to, unavailableBundle())
         }
     }
 

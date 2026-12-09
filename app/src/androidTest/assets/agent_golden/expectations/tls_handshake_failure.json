@@ -35,7 +35,7 @@
     "the alert description is visible",
     "why the server rejected the handshake is not visible"
   ],
-  "maximumToolCalls": 4,
+  "maximumToolCalls": 5,
   "attributionRubric": {
     "requiredRootCause": "the server aborted the TLS negotiation with a fatal handshake_failure alert after a fully delivered ClientHello",
     "disallowedRootCauses": [

@@ -140,7 +140,9 @@ internal fun CellularTimelineDialog(onOpen: (Uri) -> Unit, onDismiss: () -> Unit
             else TextButton(enabled = canSave, onClick = {
                 message = null
                 awaitingDestination = true
-                create.launch("cellular-timeline.pcapng")
+                if (!create.safeLaunch("cellular-timeline.pcapng", context)) {
+                    awaitingDestination = false
+                }
             }) { Text(stringResource(R.string.cell_timeline_save)) }
         },
         dismissButton = {
@@ -153,7 +155,8 @@ internal fun CellularTimelineDialog(onOpen: (Uri) -> Unit, onDismiss: () -> Unit
 
 @Composable
 private fun TimelineInput(label: Int, uri: Uri?, enabled: Boolean, onSelect: (Uri?) -> Unit) {
-    val resolver = LocalContext.current.contentResolver
+    val context = LocalContext.current
+    val resolver = context.contentResolver
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) onSelect(it) }
     var name by remember(uri) { mutableStateOf<String?>(null) }
     LaunchedEffect(uri) {
@@ -168,7 +171,7 @@ private fun TimelineInput(label: Int, uri: Uri?, enabled: Boolean, onSelect: (Ur
     Column {
         Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
         Row {
-            TextButton(enabled = enabled, onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
+            TextButton(enabled = enabled, onClick = { picker.safeLaunch(arrayOf("*/*"), context) }, modifier = Modifier.weight(1f)) {
                 Text(name ?: stringResource(if (uri == null) R.string.cell_timeline_choose else R.string.cell_timeline_selected), maxLines = 2)
             }
             if (uri != null) TextButton(enabled = enabled, onClick = { onSelect(null) }) { Text(stringResource(R.string.cell_timeline_clear)) }

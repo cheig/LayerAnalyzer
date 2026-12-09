@@ -125,7 +125,7 @@
     <string name="cell_coverage_record_statuses">记录状态：%1$s</string>
     <string name="cell_coverage_content_statuses">内容状态：%1$s</string>
     <string name="cell_coverage_reference">仅限参考样本（252）：%1$s</string>
-    <string name="cell_coverage_reference_environment">合成参考环境：x86_64 Android 14 模拟器 · Windows TShark 4.4.5</string>
+    <string name="cell_coverage_reference_environment">以下协议覆盖状态基于离线合成参考样本，实际机型与基带固件支持情况以实测为准。</string>
     <string name="cell_coverage_verification">App 验证：%1$s · 桌面验证：%2$s</string>
     <string name="cell_coverage_synthetic_pass">合成通过</string>
     <string name="cell_capture_history_tab">采集历史</string>

@@ -132,10 +132,10 @@ void RtpStreamCollector::onPacket(packet_info *pinfo,
     found->second.out.key = key;
   }
   StreamState &state = found->second;
+  // Wireshark 5.0 的 info_payload_len 已扣除 RTP padding，此处不再二次扣减。
   state.payload_evidence.observe(
-      rtp_info->info_payload_len, rtp_info->info_all_data_present != FALSE,
-      rtp_info->info_is_srtp != FALSE, rtp_info->info_padding_set != FALSE,
-      rtp_info->info_padding_count);
+      rtp_info->info_payload_len, rtp_info->info_all_data_present,
+      rtp_info->info_is_srtp, false, 0u);
 
   // 首包判断要在喂给 analysis 之前完成（analysis 的 stats 在 onPacket 后才同步）。
   const bool first_packet = !state.analysis.stats().has_first_packet;

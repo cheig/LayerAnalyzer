@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -330,8 +331,10 @@ fun ProtocolAgentScreen(
     // Tool results remain in the ViewModel for the model/context contract, but
     // the public step trace already presents the same result in a more useful
     // form. Rendering both creates a duplicate tool entry for every call.
-    val visibleMessages = uiState.messages.filterNot {
-        it.role == AgentConversationRole.Tool
+    val visibleMessages = remember(uiState.messages) {
+        uiState.messages.filterNot {
+            it.role == AgentConversationRole.Tool
+        }
     }
     val submit: () -> Unit = {
         val trimmed = question.trim()
@@ -354,9 +357,13 @@ fun ProtocolAgentScreen(
     var expandedRoundKey by rememberSaveable(currentFile.localPath, "round-accordion-v1") {
         mutableStateOf<String?>(null)
     }
-    val rounds = buildTranscriptRounds(visibleMessages, uiState.report)
+    val rounds = remember(visibleMessages, uiState.report) {
+        buildTranscriptRounds(visibleMessages, uiState.report)
+    }
     val lastRoundKey = rounds.lastOrNull()?.key
-    val archivedReports = orphanArchivedRounds(rounds, uiState.report, uiState.pastReports)
+    val archivedReports = remember(rounds, uiState.report, uiState.pastReports) {
+        orphanArchivedRounds(rounds, uiState.report, uiState.pastReports)
+    }
     val selectedPastReport = archivedReports.firstOrNull {
         it.stableId == selectedPastReportId
     }
@@ -393,38 +400,62 @@ fun ProtocolAgentScreen(
     // The rendered list is a pure plan; scroll positioning reads the same plan,
     // so an index can never drift from what is on screen (the old hand-mirrored
     // counter skipped two conditional item types and pointed at the wrong row).
-    val plan = agentListItemPlan(
-        rounds = rounds,
-        expandedRoundKey = expandedRoundKey,
-        fallbackReport = fallbackReport,
-        showScenarioPackage = scenarioPackage != null,
-        // The local provider is deletable; an empty provider list or a
-        // selection that no longer resolves to a configured provider must not
-        // advertise a gateway account for a provider that does not exist.
-        showGatewayAccount = settings.activeProvider != null &&
-            settings.providerId != AgentSettings.LOCAL_PROVIDER_ID &&
-            !settings.byokConfigured,
-        interruptedJobRunId = interruptedJob?.takeIf { !isRunning }?.runId,
-        showSuggestions = visibleMessages.isEmpty() && !isRunning,
-        hasToolActivity = uiState.toolActivities.isNotEmpty() || uiState.modelInteractions.isNotEmpty(),
-        isRunning = isRunning,
-        error = uiState.error,
-        showPartialReportWarning = uiState.phase == AgentRunPhase.FailedWithPartialReport,
-        completionWarningMessage = uiState.completionWarning?.userMessage,
-        tokenUsage = uiState.tokenUsage,
-        isCancelled = uiState.phase == AgentRunPhase.Cancelled,
-        singleSummaryMode = uiState.analysisMode == AgentAnalysisMode.SingleSummary
-    )
+    val showScenarioPackage = scenarioPackage != null
+    // The local provider is deletable; an empty provider list or a
+    // selection that no longer resolves to a configured provider must not
+    // advertise a gateway account for a provider that does not exist.
+    val showGatewayAccount = settings.activeProvider != null &&
+        settings.providerId != AgentSettings.LOCAL_PROVIDER_ID &&
+        !settings.byokConfigured
+    val interruptedJobRunId = interruptedJob?.takeIf { !isRunning }?.runId
+    val showSuggestions = visibleMessages.isEmpty() && !isRunning
+    val hasToolActivity = uiState.toolActivities.isNotEmpty() || uiState.modelInteractions.isNotEmpty()
+    val plan = remember(
+        rounds,
+        expandedRoundKey,
+        fallbackReport,
+        showScenarioPackage,
+        showGatewayAccount,
+        interruptedJobRunId,
+        showSuggestions,
+        hasToolActivity,
+        isRunning,
+        uiState.error,
+        uiState.phase,
+        uiState.completionWarning,
+        uiState.tokenUsage,
+        uiState.analysisMode
+    ) {
+        agentListItemPlan(
+            rounds = rounds,
+            expandedRoundKey = expandedRoundKey,
+            fallbackReport = fallbackReport,
+            showScenarioPackage = showScenarioPackage,
+            showGatewayAccount = showGatewayAccount,
+            interruptedJobRunId = interruptedJobRunId,
+            showSuggestions = showSuggestions,
+            hasToolActivity = hasToolActivity,
+            isRunning = isRunning,
+            error = uiState.error,
+            showPartialReportWarning = uiState.phase == AgentRunPhase.FailedWithPartialReport,
+            completionWarningMessage = uiState.completionWarning?.userMessage,
+            tokenUsage = uiState.tokenUsage,
+            isCancelled = uiState.phase == AgentRunPhase.Cancelled,
+            singleSummaryMode = uiState.analysisMode == AgentAnalysisMode.SingleSummary
+        )
+    }
 
     // The plan still describes the run-setup entries — it is the contract the
     // JVM tests pin — but the screen renders them inside one folded
     // [AgentRunConfigBar] instead of three full cards. Dropping their
     // placeholders here is what keeps the list and the scroll math in step:
     // every index below is looked up in this same filtered list.
-    val renderedPlan = plan.filterNot {
-        it.key == AgentScopeSpec.key ||
-            it.key == AgentModelSpec.key ||
-            it.key == AgentScenarioPackageSpec.key
+    val renderedPlan = remember(plan) {
+        plan.filterNot {
+            it.key == AgentScopeSpec.key ||
+                it.key == AgentModelSpec.key ||
+                it.key == AgentScenarioPackageSpec.key
+        }
     }
 
     // Follow the trace while a run is producing steps, but only while the user
@@ -617,7 +648,7 @@ fun ProtocolAgentScreen(
                             // the place to continue.
                             AgentSuggestedQuestions(
                                 playbooks = playbooks,
-                                enabled = true,
+                                enabled = !isRunning,
                                 expanded = scenariosExpanded,
                                 onExpandedChange = { scenariosExpanded = it },
                                 onEditScenario = onEditScenario,
@@ -627,8 +658,10 @@ fun ProtocolAgentScreen(
                                 onNewScenario = onNewScenario,
                                 onScenarioCopied = onScenarioCopied
                             ) { playbook ->
-                                onPlaybookUsed(playbook.id)
-                                onSubmitQuestion(playbook.suggestedQuestion(scenarioQuestionPrefix), scope, null, null)
+                                if (!isRunning) {
+                                    onPlaybookUsed(playbook.id)
+                                    onSubmitQuestion(playbook.suggestedQuestion(scenarioQuestionPrefix), scope, null, null)
+                                }
                             }
 
                         is AgentRoundHeaderSpec -> AgentRoundHeader(
@@ -3074,7 +3107,9 @@ private fun AgentSavedSessionDialog(
         text = {
             // The saved dialog mirrors the live report: host-confirmed tool
             // results stay hidden, the underlying session still keeps them.
-            val visibleFindings = saved.report.findings.filterNot { it.isHostConfirmedToolResult }
+            val visibleFindings = remember(saved.report.findings) {
+                saved.report.findings.filterNot { it.isHostConfirmedToolResult }
+            }
             LazyColumn(
                 modifier = Modifier.height(420.dp),
                 verticalArrangement = Arrangement.spacedBy(AnalyzerSpacing.CardGap)
@@ -3100,7 +3135,7 @@ private fun AgentSavedSessionDialog(
                         AgentMarkdownText(saved.report.summary)
                     }
                 }
-                items(visibleFindings, key = { it.id.ifBlank { it.title } }) { finding ->
+                itemsIndexed(visibleFindings, key = { index, it -> "$index-${it.id.ifBlank { it.title }}" }) { _, finding ->
                     AgentFindingCard(
                         finding = finding,
                         onFrameClick = { frame -> if (canOpenFrames) onFrameClick(frame) },
@@ -3183,8 +3218,9 @@ private fun AgentPastReportDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.agent_past_reports_dialog_title)) },
         text = {
-            val visibleFindings =
+            val visibleFindings = remember(round.report.findings) {
                 round.report.findings.filterNot { it.isHostConfirmedToolResult }
+            }
             LazyColumn(
                 modifier = Modifier.height(420.dp),
                 verticalArrangement = Arrangement.spacedBy(AnalyzerSpacing.CardGap)
@@ -3202,7 +3238,7 @@ private fun AgentPastReportDialog(
                         AgentMarkdownText(round.report.summary)
                     }
                 }
-                items(visibleFindings, key = { it.id.ifBlank { it.title } }) { finding ->
+                itemsIndexed(visibleFindings, key = { index, it -> "$index-${it.id.ifBlank { it.title }}" }) { _, finding ->
                     AgentFindingCard(
                         finding = finding,
                         onFrameClick = { frame -> frame.let(onFrameClick) },
@@ -3372,11 +3408,14 @@ internal fun formatAgentSavedSessionTime(
     formatAgentDateTime(it, locale, timeZone)
 }
 
+private val AGENT_DATE_TIME_FORMATTER: java.time.format.DateTimeFormatter =
+    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+
 private fun formatAgentDateTime(
     millis: Long,
     locale: java.util.Locale,
     timeZone: java.util.TimeZone
-): String = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", locale).run {
-    this.timeZone = timeZone
-    format(java.util.Date(millis))
-}
+): String = AGENT_DATE_TIME_FORMATTER
+    .withLocale(locale)
+    .withZone(timeZone.toZoneId())
+    .format(java.time.Instant.ofEpochMilli(millis))

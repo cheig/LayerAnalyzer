@@ -5,7 +5,7 @@ internal data class CellularMessageType(val key: String, val name: String, val g
 internal object CellularMessageTypes {
     private data class RrcChoice(val bits: Int, val outerChoice: Boolean, val types: Map<Int, CellularMessageType>)
 
-    // Top-level unaligned PER CHOICEs from 36.331, 38.331 and 25.331, checked against Wireshark 4.0.10.
+    // Top-level unaligned PER CHOICEs from 36.331, 38.331 and 25.331, checked against Wireshark 5.0.0.
     private val rrcChoices = mapOf(
         "lte" to mapOf(
             "ul.ccch" to rrc(1, 0 to "RRC Connection Reestablishment Request", 1 to "RRC Connection Request"),

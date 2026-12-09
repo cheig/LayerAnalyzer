@@ -705,7 +705,8 @@ internal class TlsCaptureCoordinator(
             TlsCertificateErrorCode.CAPTURE_ACTIVE -> TlsErrorCode.NOT_READY
             TlsCertificateErrorCode.UNSUPPORTED -> TlsErrorCode.UNSUPPORTED
             TlsCertificateErrorCode.CAPACITY_EXCEEDED -> TlsErrorCode.CAPACITY_EXCEEDED
-            TlsCertificateErrorCode.INVALID_ARGUMENT -> TlsErrorCode.INVALID_ARGUMENT
+            TlsCertificateErrorCode.INVALID_ARGUMENT,
+            TlsCertificateErrorCode.WRONG_PASSWORD -> TlsErrorCode.INVALID_ARGUMENT
             TlsCertificateErrorCode.ALREADY_EXISTS,
             TlsCertificateErrorCode.INVALID_FORMAT,
             TlsCertificateErrorCode.DISK_FULL,

@@ -61,7 +61,7 @@ internal object CellularFullCapture {
             // destruction only requests stop; it must not release this worker's lock.
             val wakeLock = AndroidCellularWakeLock.acquireCapture(app, request.catalogLimits.captureMaxSeconds)
             try {
-                val repository = CellularRawRepository(app)
+                val repository = CellularRawRepository(app.noBackupFilesDir, File(app.filesDir, "captures"))
                 CellularLiveCapture.reset()
                 mutable.value = FullCaptureProgress(FullCapturePhase.Authorizing, request = request)
                 thread(name = "cellular-full-capture") {
@@ -172,7 +172,8 @@ internal object CellularFullCapture {
                         phase = FullCapturePhase.Ready
                 }
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            android.util.Log.w("CellularFullCapture", "蜂窝抓包运行失败", error)
             phase = if (unsafe) FullCapturePhase.CleanupUnknown else if (writer != null)
                 FullCapturePhase.SaveFailed else FullCapturePhase.Denied
         } finally {

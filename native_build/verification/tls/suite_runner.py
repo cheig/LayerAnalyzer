@@ -90,7 +90,7 @@ def execute(args) -> tuple[dict, int]:
               "manifestSha256": sha256(manifest_bytes), "gatePassed": False,
               "environment": {"os": platform.platform(), "python": platform.python_version(), "hostAbi": platform.machine()},
               "desktop": {"status": "FAILED"}, "android": {"status": "NOT_RUN", "requiredAbi": "arm64-v8a"},
-              "comparison": {"desktopPinned": "3.6.0", "embeddedPinned": "4.0.10", "status": "NOT_RUN",
+              "comparison": {"desktopPinned": "3.6.0", "embeddedPinned": "5.0.0", "status": "NOT_RUN",
                              "fixtures": []}}
     desktop_path = output / "desktop.json"
     with (output / "desktop.log").open("w", encoding="utf-8") as log:

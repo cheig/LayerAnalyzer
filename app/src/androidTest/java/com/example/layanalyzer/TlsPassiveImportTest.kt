@@ -246,16 +246,9 @@ class TlsPassiveImportTest {
                     assertNotEquals("raw", node.dataSourceId)
                     val source = sources.getValue(requireNotNull(node.dataSourceId))
                     val bytes = repository.readPacketDataSource(snapshot, source, node.start, node.length, revision).bytes
-                    // Wireshark renders FT_BYTES (http2.data.data) as colon-hex and FT_STRING
-                    // (http.file_data, per `tshark -G fields`) as a quoted string; the range is the
-                    // byte-exact source of truth for both.
+                    // Wireshark 5.0.0 将 http.file_data 与 http2.data.data 统一定义为 FT_BYTES，均以冒号十六进制渲染。
                     val rendered = requireNotNull(node.filterValue)
-                    if (fixture.http2) {
-                        assertEquals(bytes.joinToString(":") { "%02x".format(it) }, rendered)
-                    } else {
-                        assertTrue("FT_STRING body field must render its bytes",
-                            rendered.length > 2 && rendered.first() == '"' && rendered.last() == '"')
-                    }
+                    assertEquals(bytes.joinToString(":") { "%02x".format(it) }, rendered)
                     body.write(bytes)
                 }
                 node.children.forEach(::visit)

@@ -22,7 +22,7 @@ def main():
                      'third-part/hev-task-system/include/hev-task.h', 'third-part/yaml/src/api.c']:
         if not (tunnel / relative).exists():
             failures.append('Missing vendored source: ' + relative)
-    for relative, expected in [('include/wireshark', 635), ('third_party/wireshark-reference', 29)]:
+    for relative, expected in [('include/wireshark', 350), ('third_party/wireshark-reference', 29)]:
         actual = sum(p.is_file() for p in (cpp / relative).rglob('*'))
         if actual != expected:
             failures.append(f'{relative}: expected {expected} files, found {actual}')

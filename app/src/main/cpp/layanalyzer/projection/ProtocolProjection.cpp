@@ -202,7 +202,7 @@ bool populate_packet_summary(WiresharkSession *session, int frameIdx,
       !has_cellular_envelope(pinfo)) {
     std::string inferredProto = infer_protocol_from_packet(
         frame.rec.rec_header.packet_header.pkt_encap,
-        &frame.buf,
+        &frame.rec.data,
         frame.rec.rec_header.packet_header.caplen);
     if (!is_unusable_protocol_label(inferredProto)) {
       summary.protocol = inferredProto;
@@ -411,13 +411,15 @@ int find_stream_id(proto_node *node, const std::string &fieldName) {
     field_info *finfo = PITEM_FINFO(current);
     if (finfo && finfo->hfinfo && finfo->hfinfo->abbrev &&
         fieldName == finfo->hfinfo->abbrev) {
-      ftenum_t type = fvalue_type_ftenum(&finfo->value);
-      if (type == FT_UINT8 || type == FT_UINT16 || type == FT_UINT24 ||
-          type == FT_UINT32) {
-        return static_cast<int>(fvalue_get_uinteger(&finfo->value));
-      }
-      if (type == FT_UINT64) {
-        return static_cast<int>(fvalue_get_uinteger64(&finfo->value));
+      if (finfo->value) {
+        ftenum_t type = fvalue_type_ftenum(finfo->value);
+        if (type == FT_UINT8 || type == FT_UINT16 || type == FT_UINT24 ||
+            type == FT_UINT32) {
+          return static_cast<int>(fvalue_get_uinteger(finfo->value));
+        }
+        if (type == FT_UINT64) {
+          return static_cast<int>(fvalue_get_uinteger64(finfo->value));
+        }
       }
       if (finfo->rep) {
         const char *text = finfo->rep->representation;
@@ -437,18 +439,22 @@ bool find_boolean_field(proto_node *node, const std::string &fieldName) {
     field_info *finfo = PITEM_FINFO(current);
     if (finfo && finfo->hfinfo && finfo->hfinfo->abbrev &&
         fieldName == finfo->hfinfo->abbrev) {
-      ftenum_t type = fvalue_type_ftenum(&finfo->value);
-      if (type == FT_NONE) return true;
-      if (type == FT_BOOLEAN) {
-        // Wireshark stores FT_BOOLEAN in the 64-bit integer slot; the 32-bit accessor aborts.
-        return fvalue_get_uinteger64(&finfo->value) != 0;
+      if (!finfo->value) {
+        if (finfo->hfinfo->type == FT_NONE) return true;
+      } else {
+        ftenum_t type = fvalue_type_ftenum(finfo->value);
+        if (type == FT_NONE) return true;
+        if (type == FT_BOOLEAN) {
+          // Wireshark stores FT_BOOLEAN in the 64-bit integer slot; the 32-bit accessor aborts.
+          return fvalue_get_uinteger64(finfo->value) != 0;
+        }
+        if (type == FT_UINT8 || type == FT_UINT16 || type == FT_UINT24 ||
+            type == FT_UINT32) {
+          return fvalue_get_uinteger(finfo->value) != 0;
+        }
+        if (type == FT_UINT64) return fvalue_get_uinteger64(finfo->value) != 0;
+        return true;
       }
-      if (type == FT_UINT8 || type == FT_UINT16 || type == FT_UINT24 ||
-          type == FT_UINT32) {
-        return fvalue_get_uinteger(&finfo->value) != 0;
-      }
-      if (type == FT_UINT64) return fvalue_get_uinteger64(&finfo->value) != 0;
-      return true;
     }
     if (find_boolean_field(current, fieldName)) return true;
   }
@@ -464,10 +470,15 @@ bool append_payload_bytes(proto_node *node, const std::string &fieldName,
     if (finfo && finfo->hfinfo && finfo->hfinfo->abbrev &&
         fieldName == finfo->hfinfo->abbrev && finfo->ds_tvb &&
         finfo->start >= 0 && finfo->length > 0) {
-      const guint8 *ptr = tvb_get_ptr(finfo->ds_tvb, finfo->start, finfo->length);
-      if (ptr) {
-        bytes.insert(bytes.end(), ptr, ptr + finfo->length);
-        found = true;
+      const guint captured = tvb_captured_length(finfo->ds_tvb);
+      const guint start = static_cast<guint>(finfo->start);
+      const guint length = static_cast<guint>(finfo->length);
+      if (start <= captured && length <= captured - start) {
+        const guint8 *ptr = tvb_get_ptr(finfo->ds_tvb, finfo->start, finfo->length);
+        if (ptr) {
+          bytes.insert(bytes.end(), ptr, ptr + finfo->length);
+          found = true;
+        }
       }
     }
     if (append_payload_bytes(current, fieldName, bytes)) found = true;

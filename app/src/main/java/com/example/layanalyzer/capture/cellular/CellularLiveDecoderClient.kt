@@ -83,7 +83,10 @@ internal class CellularLiveDecoderClient(context: Context) : CellularLiveDecoder
             if (closed || lost) throw unavailable()
             if (!bound) {
                 bound = context.bindService(Intent(context, CellularLiveDecoderService::class.java), connection, Context.BIND_AUTO_CREATE)
-                if (!bound) throw unavailable()
+                if (!bound) {
+                    runCatching { context.unbindService(connection) }
+                    throw unavailable()
+                }
             }
         }
         val remote = connected.await()
@@ -122,9 +125,10 @@ internal class CellularLiveDecoderClient(context: Context) : CellularLiveDecoder
     override suspend fun close() = withContext(NonCancellable + Dispatchers.Main.immediate) {
         closed = true
         disconnected()
-        if (bound) {
-            context.unbindService(connection)
-            bound = false
+        val wasBound = bound
+        bound = false
+        if (wasBound) {
+            runCatching { context.unbindService(connection) }
         }
     }
 }

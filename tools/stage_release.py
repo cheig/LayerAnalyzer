@@ -348,7 +348,7 @@ def candidate_native_inputs(build, deps, sources, provenance):
     overlay = deps.get('requiredLocalRebuild') or deps.get('localRebuild')
     if overlay:
         kind = 'pinned-archive-plus-local-rebuild'
-        build_record_path = ROOT / 'native_build/provenance/wireshark-4.0.10-r3.json'
+        build_record_path = ROOT / overlay.get('verificationRecord', 'native_build/provenance/wireshark-4.0.10-r3.json')
         local = read_json(build_record_path)
         if (local['baseBinaryArchiveSha256'] != deps['sha256'] or
                 local['baseSourceArchiveSha256'] != sources['sha256'] or

@@ -4,6 +4,7 @@
 
 package com.example.layanalyzer.ai.agent
 
+import com.example.layanalyzer.ai.audit.AgentRunRecord
 import com.example.layanalyzer.model.AgentAnalysisMode
 import com.example.layanalyzer.model.AgentAnalysisPlan
 import com.example.layanalyzer.model.AgentConversationItem
@@ -43,5 +44,10 @@ data class AgentRunSnapshot(
      * outcome that committed its trajectory (completed or partial report).
      * Empty while running and after a cancellation.
      */
-    val transcript: List<AgentModelMessage> = emptyList()
+    val transcript: List<AgentModelMessage> = emptyList(),
+    val conversationId: String? = null,
+    val runId: String? = null,
+    val question: String? = null,
+    val stopReason: AgentStopReason? = null,
+    val lastRunRecord: AgentRunRecord? = null
 )

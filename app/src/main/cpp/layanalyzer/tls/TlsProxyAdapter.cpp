@@ -395,25 +395,61 @@ jobjectArray generateCaMaterial(JNIEnv* env) {
     auto copy = [&](const la_tls_buffer& buffer, uint32_t limit) -> jbyteArray {
         if (buffer.len > limit) return nullptr;
         auto result = env->NewByteArray(static_cast<jsize>(buffer.len));
-        if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(buffer.len),
-                                           reinterpret_cast<const jbyte*>(buffer.data));
+        if (env->ExceptionCheck()) {
+            if (result) env->DeleteLocalRef(result);
+            return nullptr;
+        }
+        if (result) {
+            env->SetByteArrayRegion(result, 0, static_cast<jsize>(buffer.len),
+                                    reinterpret_cast<const jbyte*>(buffer.data));
+            if (env->ExceptionCheck()) {
+                env->DeleteLocalRef(result);
+                return nullptr;
+            }
+        }
         return result;
     };
     auto cert = copy(certificate.value, 65536);
+    if (env->ExceptionCheck()) return nullptr;
     auto key = copy(privateKey.value, 16384);
+    if (env->ExceptionCheck()) {
+        if (cert) env->DeleteLocalRef(cert);
+        return nullptr;
+    }
     jobjectArray result = nullptr;
     auto cls = env->FindClass("[B");
+    if (env->ExceptionCheck()) {
+        if (cls) env->DeleteLocalRef(cls);
+        if (cert) env->DeleteLocalRef(cert);
+        if (key) env->DeleteLocalRef(key);
+        return nullptr;
+    }
     if (cert && key && cls) {
         result = env->NewObjectArray(2, cls, nullptr);
+        if (env->ExceptionCheck()) {
+            if (result) env->DeleteLocalRef(result);
+            env->DeleteLocalRef(cls);
+            env->DeleteLocalRef(cert);
+            env->DeleteLocalRef(key);
+            return nullptr;
+        }
         if (result) {
             env->SetObjectArrayElement(result, 0, cert);
-            env->SetObjectArrayElement(result, 1, key);
+            if (!env->ExceptionCheck()) {
+                env->SetObjectArrayElement(result, 1, key);
+            }
+            if (env->ExceptionCheck()) {
+                env->DeleteLocalRef(result);
+                env->DeleteLocalRef(cls);
+                env->DeleteLocalRef(cert);
+                env->DeleteLocalRef(key);
+                return nullptr;
+            }
         }
     }
     if (cls) env->DeleteLocalRef(cls);
     if (cert) env->DeleteLocalRef(cert);
     if (key) env->DeleteLocalRef(key);
-    if (env->ExceptionCheck()) { if (result) env->DeleteLocalRef(result); result = nullptr; }
     if (!result) { throwCertificateStatus(env, "IO_ERROR"); return nullptr; }
     // Both la_tls_buffer RAII members are cleared and freed by Go on return.
     return result;

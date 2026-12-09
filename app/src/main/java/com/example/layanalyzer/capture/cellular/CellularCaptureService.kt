@@ -7,9 +7,12 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import androidx.core.app.ServiceCompat
 import com.example.layanalyzer.MainActivity
 import com.example.layanalyzer.R
 import com.example.layanalyzer.capture.CaptureOwnership
@@ -33,14 +36,24 @@ internal class CellularCaptureService : Service() {
             return START_NOT_STICKY
         }
         val fullRequest = CellularFullCapture.consent.consumeSubscriptions(intent.getStringExtra(CONSENT_TOKEN))
-        if (running) return START_NOT_STICKY
-        if (fullRequest == null || !InstalledProbe.available) {
-            CellularFullCapture.refused()
-            finishService()
-            return START_NOT_STICKY
-        }
         try {
-            startForeground(NOTIFICATION, notification())
+            // Android 14+ 要求在任何提前返回分支前先完成 startForeground，否则触发超时崩溃。
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION,
+                notification(),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                } else {
+                    0
+                }
+            )
+            if (running) return START_NOT_STICKY
+            if (fullRequest == null || !InstalledProbe.available) {
+                CellularFullCapture.refused()
+                finishService()
+                return START_NOT_STICKY
+            }
             val notifications = getSystemService(NotificationManager::class.java)
             if (!notifications.areNotificationsEnabled() || notifications.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
                 CellularFullCapture.refused(FullCapturePhase.NotificationBlocked)
@@ -66,10 +79,13 @@ internal class CellularCaptureService : Service() {
                     }
                 } else { CaptureOwnership.release(this); finishService() }
             }
-        } catch (_: Exception) {
-            CaptureOwnership.release(this)
-            CellularFullCapture.refused()
-            finishService()
+        } catch (error: Exception) {
+            android.util.Log.w("CellularCaptureService", "启动蜂窝前台服务失败", error)
+            if (!running) {
+                CaptureOwnership.release(this)
+                CellularFullCapture.refused()
+                finishService()
+            }
         }
         return START_NOT_STICKY
     }

@@ -26,7 +26,7 @@ class SuiteGateTest(unittest.TestCase):
         self.device = {f["fixtureId"]: {
             "schemaVersion": 1, "suiteVersion": "tls-golden-v1", "runId": "fresh",
             "fixtureId": f["fixtureId"], "manifestSha256": self.manifest_hash,
-            "passed": True, "abi": "arm64-v8a", "api": 36, "buildType": "debug", "embeddedVersion": "4.0.10",
+            "passed": True, "abi": "arm64-v8a", "api": 36, "buildType": "debug", "embeddedVersion": "5.0.0",
             "tlsEnabled": True, "probeEnabled": False,
             "bodySha256": f["expectedBody"]["sha256"],
             "cases": dict.fromkeys(BASE_CASES | (EXTENDED_CASES if f["fixtureId"] not in OLD_IDS else set()), True)
@@ -89,7 +89,7 @@ class SuiteGateTest(unittest.TestCase):
         original = copy.deepcopy(self.device)
         for key, value in (("abi", "x86_64"), ("api", 25), ("buildType", "emulator"),
                            ("tlsEnabled", False), ("probeEnabled", True), ("tlsEnabled", None),
-                           ("embeddedVersion", "14.0.100")):
+                           ("embeddedVersion", "15.0.00")):
             self.device = copy.deepcopy(original)
             self.device["tls13-h1"][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError): self.compare()

@@ -6,6 +6,7 @@ package com.example.layanalyzer.ui.components
 
 import android.app.Activity
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +15,8 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.view.Surface
+import android.widget.Toast
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -49,6 +52,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -115,18 +119,20 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.MutableState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -269,8 +275,12 @@ import com.example.layanalyzer.ui.components.rtp.VoipCallsScreen
 import com.example.layanalyzer.ui.components.rtp.VoipFilterBuilder
 import com.example.layanalyzer.ui.components.rtp.voipCallTitle
 import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private val CAPTURE_MIME_TYPES = arrayOf(
@@ -500,6 +510,7 @@ internal fun PacketListScreen(
     val rtpPlayerState = rtp.rtpPlayerState
     val rtpPlaybackState = rtp.rtpPlaybackState
     val rtpPlayerPositionMs = rtp.rtpPlayerPositionMs
+    val rtpPlayerPositionMsFlow = rtp.rtpPlayerPositionMsFlow
     val rtpExportState = rtp.rtpExportState
     val onRtpOpenPlayer = rtp.onRtpOpenPlayer
     val onRtpPlayStream = rtp.onRtpPlayStream
@@ -534,6 +545,7 @@ internal fun PacketListScreen(
     val rtpVideoPreviewAvailability = rtp.rtpVideoPreviewAvailability
     val rtpVideoPreviewPlaybackState = rtp.rtpVideoPreviewPlaybackState
     val rtpVideoPreviewPositionMs = rtp.rtpVideoPreviewPositionMs
+    val rtpVideoPreviewPositionMsFlow = rtp.rtpVideoPreviewPositionMsFlow
     val rtpVideoPreviewDurationMs = rtp.rtpVideoPreviewDurationMs
     val onRtpVideoPreviewAvailable = rtp.onRtpVideoPreviewAvailable
     val onRtpOpenVideoPreview = rtp.onRtpOpenVideoPreview
@@ -550,6 +562,7 @@ internal fun PacketListScreen(
     val voipDualTrack = voip.voipDualTrack
     val voipPlayerPlaybackState = voip.voipPlayerPlaybackState
     val voipPlayerPositionMs = voip.voipPlayerPositionMs
+    val voipPlayerPositionMsFlow = voip.voipPlayerPositionMsFlow
     val voipPlayerMuteState = voip.voipPlayerMuteState
     val onVoipPlayerPlayPause = voip.onVoipPlayerPlayPause
     val onVoipPlayerSeek = voip.onVoipPlayerSeek
@@ -570,21 +583,21 @@ internal fun PacketListScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var showExpertDialog by remember { mutableStateOf(false) }
-    var showStatisticsDialog by remember { mutableStateOf(false) }
-    var showCommunicationDialog by remember { mutableStateOf(false) }
-    var showHttpObjects by remember { mutableStateOf(false) }
-    var showRtpStreams by remember { mutableStateOf(false) }
+    var showExpertDialog by rememberSaveable { mutableStateOf(false) }
+    var showStatisticsDialog by rememberSaveable { mutableStateOf(false) }
+    var showCommunicationDialog by rememberSaveable { mutableStateOf(false) }
+    var showHttpObjects by rememberSaveable { mutableStateOf(false) }
+    var showRtpStreams by rememberSaveable { mutableStateOf(false) }
     // RTP3-UI-01: the VoIP call list, reachable from the SIP tab of the
     // communication screen and from the RTP stream page's top bar.
-    var showVoipCalls by remember { mutableStateOf(false) }
+    var showVoipCalls by rememberSaveable { mutableStateOf(false) }
     // Read by RTP3-UI-02 (call detail). Kept next to the flag that opens the
     // list so the detail screen has one obvious place to read it from.
-    var selectedVoipCallId by remember { mutableStateOf<String?>(null) }
+    var selectedVoipCallId by rememberSaveable { mutableStateOf<String?>(null) }
     // RTP3-UI-03: the dual-track player renders above the detail page while this
     // flag is set, so Back from the player returns to the detail (not out of the
     // VoIP pages). It is cleared whenever the VoIP pages are left.
-    var showVoipPlayer by remember { mutableStateOf(false) }
+    var showVoipPlayer by rememberSaveable { mutableStateOf(false) }
     // RTP3-UI-01/02: reload the call list whenever the VoIP pages are entered.
     // Declared here (rather than inside the page branch) so switching between the
     // list and the detail page does not relaunch it — a relaunch would drop the
@@ -599,7 +612,7 @@ internal fun PacketListScreen(
     var pendingRtpHighlight by remember { mutableStateOf<RtpStreamIdentity?>(null) }
     // RTP5-UI-01: the in-app preview page (RTP5-KT-03) renders above the stream list
     // while this flag is set, so Back returns to the list.
-    var showVideoPreview by remember { mutableStateOf(false) }
+    var showVideoPreview by rememberSaveable { mutableStateOf(false) }
     // RTP5-UI-01: which stream has a previewable MP4 and where those two files are.
     // It is the host's ledger rather than the streams page's, because opening the
     // preview swaps that page out (the branch below returns) and KT-03 requires the
@@ -613,8 +626,8 @@ internal fun PacketListScreen(
         if (rtpState !is RtpScanUiState.Done) videoPreviewTargets = emptyMap()
     }
     var showPreferencesDialog by rememberSaveable { mutableStateOf(false) }
-    var showAgentModelSettings by remember { mutableStateOf(false) }
-    var showDecodeAsDialog by remember { mutableStateOf(false) }
+    var showAgentModelSettings by rememberSaveable { mutableStateOf(false) }
+    var showDecodeAsDialog by rememberSaveable { mutableStateOf(false) }
     var showLiveCaptureDialog by rememberSaveable { mutableStateOf(false) }
     var showCellularCapture by rememberSaveable { mutableStateOf(false) }
     val cellularCaptureAvailable = remember { InstalledProbe.available }
@@ -645,8 +658,8 @@ internal fun PacketListScreen(
                 showHttpObjects = true
             } else if (onPrepareCaptureExport(kind, confirmed)) {
                 when (kind) {
-                    TlsCaptureExportKind.CompleteDecryptableSession -> bundleExportPicker.launch("capture-session.zip")
-                    TlsCaptureExportKind.OriginalCapture -> rawCaptureExportPicker.launch(currentFile.displayName)
+                    TlsCaptureExportKind.CompleteDecryptableSession -> bundleExportPicker.safeLaunch("capture-session.zip", context)
+                    TlsCaptureExportKind.OriginalCapture -> rawCaptureExportPicker.safeLaunch(currentFile.displayName, context)
                     TlsCaptureExportKind.SelectedPlaintext -> Unit
                 }
             }
@@ -669,11 +682,11 @@ internal fun PacketListScreen(
     if (showTlsKeyLogDialog) {
         TlsKeyLogImportDialog(tlsKeyLogImportState, currentFile != null,
             onImport = {
-                if (onBeginTlsKeyLogSelection()) keyLogPicker.launch(arrayOf("*/*"))
+                if (onBeginTlsKeyLogSelection()) keyLogPicker.safeLaunch(arrayOf("*/*"), context)
             }, onClear = onClearTlsKeyLog, onCancel = onCancelTlsKeyLogImport,
             onDismiss = { showTlsKeyLogDialog = false })
     }
-    var showEvidenceExportDialog by remember { mutableStateOf(false) }
+    var showEvidenceExportDialog by rememberSaveable { mutableStateOf(false) }
     var pendingEvidenceSelection by remember {
         mutableStateOf(EvidenceExportSelection(EvidenceExportMode.Redacted, EvidenceExportScope.CurrentView))
     }
@@ -713,7 +726,9 @@ internal fun PacketListScreen(
         val permissionIntent = VpnService.prepare(context)
         if (permissionIntent != null) {
             pendingCaptureSettings = settings
-            vpnPermissionLauncher.launch(permissionIntent)
+            if (!vpnPermissionLauncher.safeLaunch(permissionIntent, context)) {
+                pendingCaptureSettings = null
+            }
         } else {
             onStartLiveCapture(settings)
         }
@@ -728,7 +743,9 @@ internal fun PacketListScreen(
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             pendingNotificationCaptureSettings = settings
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (!notificationPermissionLauncher.safeLaunch(Manifest.permission.POST_NOTIFICATIONS, context)) {
+                pendingNotificationCaptureSettings = null
+            }
         } else {
             requestVpnPermission(settings)
         }
@@ -876,7 +893,8 @@ internal fun PacketListScreen(
             onClearExportState = onRtpPlayerClearExportState,
             externalOpenState = rtpExternalOpenState,
             onOpenExternal = onRtpOpenExternal,
-            onClearExternalOpenState = onRtpClearExternalOpenState
+            onClearExternalOpenState = onRtpClearExternalOpenState,
+            positionMsFlow = rtpPlayerPositionMsFlow
         )
         return
     }
@@ -928,7 +946,8 @@ internal fun PacketListScreen(
                 onCancel = {
                     showVoipPlayer = false
                     onVoipClosePlayer()
-                }
+                },
+                positionMsFlow = voipPlayerPositionMsFlow
             )
             return
         }
@@ -1046,7 +1065,8 @@ internal fun PacketListScreen(
                 onPacketClick(frameNumber)
             },
             onAttachSurface = onRtpAttachVideoPreviewSurface,
-            onDetachSurface = onRtpDetachVideoPreviewSurface
+            onDetachSurface = onRtpDetachVideoPreviewSurface,
+            positionMsFlow = rtpVideoPreviewPositionMsFlow
         )
         return
     }
@@ -1058,30 +1078,36 @@ internal fun PacketListScreen(
             onCancel = onRtpCancel,
             onToggleHeuristic = onRtpToggleHeuristic,
             onFilterStream = { stream ->
+                showVideoPreview = false
                 showRtpStreams = false
                 onApplyScenarioStep(RtpFilterBuilder.forStream(stream))
                 onWorkspacePageChange(WorkspacePage.Packets)
             },
             onMapCodec = { stream -> selectedRtpCodecStream = stream },
             onOpenVoipCalls = {
+                showVideoPreview = false
                 showRtpStreams = false
                 showVoipCalls = true
             },
             onBack = {
+                showVideoPreview = false
                 showRtpStreams = false
                 pendingRtpHighlight = null
                 onRtpHighlightStream(null)
             },
             onOpenPlayer = { stream ->
+                showVideoPreview = false
                 showRtpStreams = false
                 onRtpOpenPlayer(stream)
             },
             highlightedStreamId = rtpHighlightedStreamId,
             onPlayStream = { stream ->
+                showVideoPreview = false
                 showRtpStreams = false
                 onRtpPlayStream(stream)
             },
             onPlayStreams = { streams ->
+                showVideoPreview = false
                 showRtpStreams = false
                 onRtpPlayStreams(streams)
             },
@@ -1215,7 +1241,7 @@ internal fun PacketListScreen(
             hasCapture = currentFile != null,
             isOpening = openProgress != null,
             isExporting = exportState.isExporting,
-            onOpenCapture = { filePicker.launch(CAPTURE_MIME_TYPES) },
+            onOpenCapture = { filePicker.safeLaunch(CAPTURE_MIME_TYPES, context) },
             onOpenPanel = { captureActionPanel = it },
             onCloseCapture = onCloseFile
         )
@@ -1323,14 +1349,15 @@ internal fun PacketListScreen(
                 if (currentFile == null) {
                     EmptyCaptureState(
                         recentFiles = recentFiles,
-                        onOpenCapture = { filePicker.launch(CAPTURE_MIME_TYPES) },
+                        onOpenCapture = { filePicker.safeLaunch(CAPTURE_MIME_TYPES, context) },
                         onOpenLiveCapture = { showLiveCaptureDialog = true },
                         onOpenCellularCapture = if (cellularCaptureAvailable) {
                             { showCellularCapture = true }
                         } else null,
                         onOpenRecent = onOpenRecent,
                         onRenameRecent = onRenameRecent,
-                        onDeleteCaptures = onDeleteCaptures
+                        onDeleteCaptures = onDeleteCaptures,
+                        openInProgress = openProgress != null
                     )
                 } else {
                     when (workspacePage) {
@@ -1530,7 +1557,7 @@ internal fun PacketListScreen(
             onAction = { action ->
                 captureActionPanel = null
                 when (action) {
-                    CapturePanelAction.ImportBundle -> bundleImportPicker.launch(arrayOf("application/zip", "application/octet-stream"))
+                    CapturePanelAction.ImportBundle -> bundleImportPicker.safeLaunch(arrayOf("application/zip", "application/octet-stream"), context)
                     CapturePanelAction.ImportCellular -> showCellularImport = true
                     CapturePanelAction.VpnCapture -> showLiveCaptureDialog = true
                     CapturePanelAction.CellularCapture -> showCellularCapture = true
@@ -1539,67 +1566,19 @@ internal fun PacketListScreen(
                         val baseName = file.displayName.substringBeforeLast('.', file.displayName)
                         if (file.cellularTimeline) {
                             timelineExportSource = file
-                            saveTimelineLauncher.launch("$baseName-filtered.pcapng")
-                        } else saveCaptureLauncher.launch("$baseName-filtered.pcap")
+                            if (!saveTimelineLauncher.safeLaunch("$baseName-filtered.pcapng", context)) {
+                                timelineExportSource = null
+                            }
+                        } else {
+                            saveCaptureLauncher.safeLaunch("$baseName-filtered.pcap", context)
+                        }
+                        Unit
                     }
                     CapturePanelAction.ShareFiltered -> onExportFilteredCapture()
                     CapturePanelAction.ExportSession -> advancedCaptureExport = TlsCaptureExportKind.CompleteDecryptableSession
                     CapturePanelAction.ExportPlaintext -> advancedCaptureExport = TlsCaptureExportKind.SelectedPlaintext
                 }
             }
-        )
-    }
-
-    if (showExpertDialog) {
-        LaunchedEffect(expertSummary.analyzed, expertSummary.isLoading) {
-            if (!expertSummary.analyzed && !expertSummary.isLoading) {
-                onRefreshExpertInfo()
-            }
-        }
-        ExpertInfoDialog(
-            summary = expertSummary,
-            onCancel = onCancelExpertInfo,
-            onPacketClick = onPacketClick,
-            onDismiss = { showExpertDialog = false }
-        )
-    }
-
-    if (showStatisticsDialog) {
-        StatisticsDialog(
-            state = statisticsState,
-            onRefresh = onRefreshStatistics,
-            onCancel = onCancelStatistics,
-            onBucketChange = onStatisticsBucketChange,
-            onPacketClick = onPacketClick,
-            onApplyFilter = { filter ->
-                showStatisticsDialog = false
-                onApplyScenarioStep(filter)
-            },
-            onExportTable = onExportStatisticsCsv,
-            onDismiss = { showStatisticsDialog = false }
-        )
-    }
-
-    if (showCommunicationDialog) {
-        CommunicationDialog(
-            state = communicationAnalysis,
-            onRefresh = onRefreshCommunication,
-            onCancel = onCancelCommunication,
-            onPacketClick = onPacketClick,
-            onApplyFilter = { filter ->
-                showCommunicationDialog = false
-                onApplyScenarioStep(filter)
-            },
-            onOpenRtpStreams = {
-                showCommunicationDialog = false
-                showRtpStreams = true
-                onRtpScan(false)
-            },
-            onOpenVoipCalls = {
-                showCommunicationDialog = false
-                showVoipCalls = true
-            },
-            onDismiss = { showCommunicationDialog = false }
         )
     }
 
@@ -1639,26 +1618,6 @@ internal fun PacketListScreen(
         )
     }
 
-    if (showLiveCaptureDialog) {
-        LiveCaptureDialog(
-            state = liveCaptureState,
-            initialSettings = liveCaptureSettings,
-            tlsSnapshot = tlsConnectionSnapshot,
-            tlsSummary = tlsConnectionSummary,
-            onJumpToFrame = onPacketClick,
-            loadTlsCaState = loadTlsCaState,
-            tlsStartBlock = tlsStartBlock,
-            onDismissTlsStartBlock = onDismissTlsStartBlock,
-            onStart = requestCaptureStart,
-            onStop = onStopLiveCapture,
-            onOpenSavedCapture = {
-                showLiveCaptureDialog = false
-                onOpenSavedLiveCapture()
-            },
-            onDismiss = { showLiveCaptureDialog = false }
-        )
-    }
-
     if (showEvidenceExportDialog) {
         EvidenceExportDialog(
             evidenceFramesScopeAvailability = evidenceFramesScopeAvailability,
@@ -1669,7 +1628,7 @@ internal fun PacketListScreen(
             onSave = { mode, scope ->
                 pendingEvidenceSelection = EvidenceExportSelection(mode, scope)
                 showEvidenceExportDialog = false
-                saveEvidenceLauncher.launch("layeranalyzer-evidence-${System.currentTimeMillis()}.zip")
+                saveEvidenceLauncher.safeLaunch("layeranalyzer-evidence-${System.currentTimeMillis()}.zip", context)
             },
             onDismiss = { showEvidenceExportDialog = false }
         )
@@ -1880,38 +1839,51 @@ private fun PreferencesDialog(
         return
     }
     if (showNotices) {
-        val noticeParagraphs = remember {
-            runCatching {
-                val notices = context.assets.open("THIRD_PARTY_NOTICES.txt")
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }.replace("\r\n", "\n")
-                val texts = buildList {
-                    add(notices)
-                    context.assets.list("licenses").orEmpty().filter { it.endsWith(".txt") }
-                        .sorted().forEach { name ->
-                            val license = context.assets.open("licenses/$name")
-                                .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                                .replace("\r\n", "\n")
-                            if (!notices.contains(license.trim())) {
-                                add("$name\n\n$license")
+        var noticeParagraphs by remember { mutableStateOf<List<String>?>(null) }
+        LaunchedEffect(showNotices) {
+            noticeParagraphs = withContext(Dispatchers.IO) {
+                runCatching {
+                    val notices = context.assets.open("THIRD_PARTY_NOTICES.txt")
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }.replace("\r\n", "\n")
+                    val texts = buildList {
+                        add(notices)
+                        context.assets.list("licenses").orEmpty().filter { it.endsWith(".txt") }
+                            .sorted().forEach { name ->
+                                val license = context.assets.open("licenses/$name")
+                                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                                    .replace("\r\n", "\n")
+                                if (!notices.contains(license.trim())) {
+                                    add("$name\n\n$license")
+                                }
                             }
-                        }
-                }
-                // A single Text for all licenses can exceed Compose's layout height limit.
-                // Keep the existing dialog while measuring only visible paragraphs.
-                texts.flatMap { it.split(Regex("\n[ \\t]*\n")) }.filter { it.isNotBlank() }
-            }.getOrElse { listOf(context.getString(R.string.notices_unavailable)) }
+                    }
+                    // A single Text for all licenses can exceed Compose's layout height limit.
+                    // Keep the existing dialog while measuring only visible paragraphs.
+                    texts.flatMap { it.split(Regex("\n[ \\t]*\n")) }.filter { it.isNotBlank() }
+                }.getOrElse { listOf(context.getString(R.string.notices_unavailable)) }
+            }
         }
         AlertDialog(
             onDismissRequest = { showNotices = false },
             confirmButton = { TextButton(onClick = { showNotices = false }) { Text(stringResource(R.string.close)) } },
             title = { Text(stringResource(R.string.third_party_notices)) },
             text = {
-                LazyColumn(
-                    modifier = Modifier.height(420.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(noticeParagraphs) { paragraph ->
-                        Text(paragraph, style = MaterialTheme.typography.bodySmall)
+                val paragraphs = noticeParagraphs
+                if (paragraphs == null) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(420.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.height(420.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(paragraphs) { paragraph ->
+                            Text(paragraph, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
@@ -2182,9 +2154,39 @@ internal fun LiveCaptureScreen(
     LaunchedEffect(Unit) { caState = loadTlsCaState() }
     val validation = TlsInterceptionPolicy.validation(settings)
     val canStart = TlsInterceptionPolicy.canStart(settings)
-    val installedApplications = remember { queryCaptureApplications(context) }
-    val cellularFull by com.example.layanalyzer.capture.cellular.CellularFullCapture.progress.collectAsState()
+    var installedApplications by remember { mutableStateOf<List<CaptureApplication>?>(null) }
+    val cellularFull by com.example.layanalyzer.capture.cellular.CellularFullCapture.progress.collectAsStateWithLifecycle()
     var showApplicationPicker by remember { mutableStateOf(false) }
+    LaunchedEffect(showApplicationPicker) {
+        if (showApplicationPicker && installedApplications == null) {
+            installedApplications = withContext(Dispatchers.IO) {
+                queryCaptureApplications(context)
+            }
+        }
+    }
+    val hasIntegrityReport by produceState(initialValue = false, state.outputPath, state.isCapturing) {
+        val path = state.outputPath
+        value = if (path.isNullOrBlank()) {
+            false
+        } else {
+            withContext(Dispatchers.IO) {
+                val output = File(path)
+                File(output.parentFile, "${output.name}.report.json").isFile
+            }
+        }
+    }
+    // 防止连续双击重复触发启停或完整性报告分享；权限取消或启动被拦截时自动复位
+    var isActionPending by remember(state.isCapturing) { mutableStateOf(false) }
+    LaunchedEffect(tlsStartBlock) {
+        if (tlsStartBlock != null) isActionPending = false
+    }
+    LaunchedEffect(isActionPending) {
+        if (isActionPending) {
+            delay(1000L)
+            isActionPending = false
+        }
+    }
+    var isSharingReport by remember { mutableStateOf(false) }
     var showCertificateSetup by remember { mutableStateOf(false) }
     var showUsageHelp by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -2201,10 +2203,15 @@ internal fun LiveCaptureScreen(
             Surface(tonalElevation = 3.dp) {
                 Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.End) {
                     Button(
-                        onClick = if (state.isCapturing) onStop else { { onStart(settings) } },
+                        onClick = {
+                            if (!isActionPending) {
+                                isActionPending = true
+                                if (state.isCapturing) onStop() else onStart(settings)
+                            }
+                        },
                         // An enabled interception with invalid settings cannot start (C03 7);
                         // stopping a running capture is always allowed.
-                        enabled = state.isCapturing || (canStart && !cellularFull.phase.active)
+                        enabled = !isActionPending && (state.isCapturing || (canStart && !cellularFull.phase.active))
                     ) {
                         Icon(if (state.isCapturing) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -2330,10 +2337,18 @@ internal fun LiveCaptureScreen(
             if (!state.outputPath.isNullOrBlank()) item {
                 val output = File(state.outputPath)
                 Text(output.name, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                val report = File(output.parentFile, "${output.name}.report.json")
                 TextButton({
-                    scope.launch { shareCaptureIntegrityReport(context, output) }
-                }, enabled = report.isFile) { Text(stringResource(R.string.open_integrity_report)) }
+                    if (!isSharingReport) {
+                        isSharingReport = true
+                        scope.launch {
+                            try {
+                                shareCaptureIntegrityReport(context, output)
+                            } finally {
+                                isSharingReport = false
+                            }
+                        }
+                    }
+                }, enabled = hasIntegrityReport && !isSharingReport) { Text(stringResource(R.string.open_integrity_report)) }
                 if (state.segmentPaths.size > 1) Text(stringResource(R.string.rotated_segments_notice, state.segmentPaths.size), style = MaterialTheme.typography.labelSmall)
             }
             item { Text(stringResource(R.string.recent_packets), style = MaterialTheme.typography.titleMedium) }
@@ -2377,281 +2392,11 @@ private fun SettingStepper(label: String, value: String, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun LiveCaptureDialog(
-    state: LiveCaptureState,
-    initialSettings: LiveCaptureSettings,
-    tlsSnapshot: TlsConnectionSnapshot?,
-    tlsSummary: TlsConnectionSummary?,
-    onJumpToFrame: (Long) -> Unit,
-    loadTlsCaState: suspend () -> TlsCaState,
-    tlsStartBlock: TlsStartBlockReason?,
-    onDismissTlsStartBlock: () -> Unit,
-    onStart: (LiveCaptureSettings) -> Unit,
-    onStop: () -> Unit,
-    onOpenSavedCapture: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    // A local draft, committed to the store only by Start (see LiveCaptureScreen).
-    var settings by remember { mutableStateOf(initialSettings) }
-    var caState by remember { mutableStateOf<TlsCaState?>(null) }
-    LaunchedEffect(Unit) { caState = loadTlsCaState() }
-    val validation = TlsInterceptionPolicy.validation(settings)
-    val canStart = TlsInterceptionPolicy.canStart(settings)
-    val installedApplications = remember { queryCaptureApplications(context) }
-    var showApplicationPicker by remember { mutableStateOf(false) }
-    var showCertificateSetup by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            if (state.isCapturing) {
-                Button(onClick = onStop) {
-                    Icon(Icons.Default.Stop, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.stop))
-                }
-            } else {
-                // An enabled interception with invalid settings cannot start (C03 7).
-                Button(onClick = { onStart(settings) }, enabled = canStart) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.start))
-                }
-            }
-        },
-        dismissButton = {
-            Row {
-                TextButton(onClick = onOpenSavedCapture, enabled = state.hasSavedCapture) {
-                    Text(stringResource(R.string.open_saved))
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.close))
-                }
-            }
-        },
-        title = { Text(stringResource(R.string.vpn_snapshot_title)) },
-        text = {
-            Column(modifier = Modifier.widthIn(max = 620.dp)) {
-                Text(
-                    stringResource(R.string.vpn_scope_notice),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    stringResource(R.string.vpn_storage_notice),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                PreferenceSwitch(stringResource(R.string.exclude_layer_analyzer), settings.excludeSelf) {
-                    settings = settings.copy(excludeSelf = it)
-                }
-                PreferenceSwitch(stringResource(R.string.capture_ipv6_route), settings.captureIpv6) {
-                    settings = settings.copy(captureIpv6 = it)
-                }
-                Button(onClick = { showApplicationPicker = true }, enabled = !state.isCapturing) {
-                    Text(if (settings.allowedApplications.isEmpty()) stringResource(R.string.capture_apps_all) else stringResource(R.string.capture_apps_selected, settings.allowedApplications.size))
-                }
-                Text(
-                    if (settings.allowedApplications.isEmpty()) stringResource(R.string.capture_apps_all_description) else settings.allowedApplications.joinToString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.auto_stop), modifier = Modifier.weight(1f))
-                    TextButton(onClick = {
-                        settings = settings.copy(maxDurationMinutes = when (settings.maxDurationMinutes) {
-                            5 -> 15
-                            15 -> 30
-                            else -> 5
-                        })
-                    }) {
-                        Text(stringResource(R.string.minutes_short, settings.maxDurationMinutes))
-                    }
-                    TextButton(onClick = {
-                        val nextMax = when (settings.maxSizeMegabytes) {
-                            64 -> 256
-                            256 -> 512
-                            else -> 64
-                        }
-                        settings = settings.copy(
-                            maxSizeMegabytes = nextMax,
-                            segmentSizeMegabytes = settings.segmentSizeMegabytes.coerceAtMost(nextMax)
-                        )
-                    }) {
-                        Text(stringResource(R.string.megabytes_short, settings.maxSizeMegabytes))
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.segment_rotation), modifier = Modifier.weight(1f))
-                    TextButton(onClick = {
-                        settings = settings.copy(segmentSizeMegabytes = when (settings.segmentSizeMegabytes) {
-                            32 -> 64
-                            64 -> 128
-                            else -> 32
-                        }.coerceAtMost(settings.maxSizeMegabytes))
-                    }) { Text(stringResource(R.string.segment_size, settings.segmentSizeMegabytes)) }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                TlsCaptureSettingsSection(
-                    settings = settings.tls,
-                    status = TlsSettingsStatus(
-                        featureBuilt = BuildConfig.TLS_ENABLED,
-                        caState = caState,
-                        ipv6Captured = settings.captureIpv6,
-                        // The forwarding-layer UDP rule ships with the engine
-                        // (TLS-314): without the engine there is no TCP
-                        // connection to send a client back to, so the control
-                        // stays disabled with its reason.
-                        quicInterceptionAvailable = BuildConfig.TLS_ENABLED
-                    ),
-                    validation = validation,
-                    enabled = TlsModeChangePolicy.acceptsNewRun(state.isCapturing),
-                    onSettingsChange = {
-                        onDismissTlsStartBlock()
-                        settings = settings.copy(tls = it)
-                    },
-                    onOpenCertificateSetup = {
-                        onDismissTlsStartBlock()
-                        showCertificateSetup = true
-                    }
-                )
-                if (settings.tls.enabled && !validation.isValid) {
-                    Text(
-                        stringResource(R.string.tls_capture_blocked_start),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-                tlsStartBlock?.let { reason ->
-                    Text(
-                        stringResource(tlsStartBlockMessage(reason)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-                if (!TlsModeChangePolicy.acceptsNewRun(state.isCapturing)) {
-                    Text(
-                        stringResource(R.string.tls_capture_next_capture_notice),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        stringResource(R.string.tls_capture_mode_change_restart),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        if (state.isCapturing) stringResource(R.string.capture_status_running) else stringResource(R.string.capture_status_stopped),
-                        color = if (state.isCapturing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(stringResource(R.string.captured_packets_bytes, state.packetCount, state.byteCount.formatFileSize()))
-                }
-                if (state.offeredPacketCount > 0L || state.droppedPacketCount > 0L || state.ioErrorCount > 0L) {
-                    val status = when {
-                        state.isCapturing -> stringResource(R.string.capture_writing_status, state.packetCount, state.offeredPacketCount)
-                        state.captureIsComplete -> stringResource(R.string.capture_complete_status, state.packetCount)
-                        else -> stringResource(R.string.capture_incomplete_status, state.droppedPacketCount, state.ioErrorCount)
-                    }
-                    Text(
-                        status,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (state.captureIsComplete || state.isCapturing) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        }
-                    )
-                    state.lastIoError?.let { message ->
-                        Text(message, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                TlsConnectionPreviewSection(
-                    snapshot = tlsSnapshot,
-                    summary = tlsSummary,
-                    onJumpToFrame = onJumpToFrame
-                )
-                if (!state.outputPath.isNullOrBlank()) {
-                    Text(
-                        File(state.outputPath).name,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val report = File(File(state.outputPath).parentFile, "${File(state.outputPath).name}.report.json")
-                    TextButton(onClick = {
-                        scope.launch { shareCaptureIntegrityReport(context, File(state.outputPath)) }
-                    }, enabled = report.isFile) { Text(stringResource(R.string.open_integrity_report)) }
-                    if (state.segmentPaths.size > 1) {
-                        Text(
-                            stringResource(R.string.rotated_segments_notice, state.segmentPaths.size),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(stringResource(R.string.recent_packets), style = MaterialTheme.typography.titleSmall)
-                if (state.recentPackets.isEmpty()) {
-                    Text(stringResource(R.string.no_packets_captured), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    LazyColumn(modifier = Modifier.height(220.dp)) {
-                        items(state.recentPackets, key = { it.number }) { packet ->
-                            LiveCapturePacketRow(packet)
-                            HorizontalDivider()
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.adb_capture_workflow),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    )
-
-    if (showApplicationPicker) {
-        CaptureApplicationPickerDialog(
-            applications = installedApplications,
-            allowedApplications = settings.allowedApplications,
-            onAllowedApplicationsChange = {
-                settings = settings.copy(allowedApplications = it)
-            },
-            onDismiss = { showApplicationPicker = false }
-        )
-    }
-
-    if (showCertificateSetup) {
-        TlsCertificateSetupDialog(
-            captureRunning = state.isCapturing,
-            onDismiss = {
-                showCertificateSetup = false
-                // The wizard may have generated or reset the CA, so the settings
-                // block re-reads the state instead of keeping a stale one.
-                scope.launch { caState = loadTlsCaState() }
-            }
-        )
-    }
-}
-
 private data class CaptureApplication(val label: String, val packageName: String)
 
 @Composable
 private fun CaptureApplicationPickerDialog(
-    applications: List<CaptureApplication>,
+    applications: List<CaptureApplication>?,
     allowedApplications: List<String>,
     onAllowedApplicationsChange: (List<String>) -> Unit,
     onDismiss: () -> Unit
@@ -2659,7 +2404,8 @@ private fun CaptureApplicationPickerDialog(
     var query by rememberSaveable { mutableStateOf("") }
     val filterQuery = query.trim()
     val filteredApplications = remember(applications, filterQuery) {
-        if (filterQuery.isEmpty()) applications else applications.filter {
+        val list = applications.orEmpty()
+        if (filterQuery.isEmpty()) list else list.filter {
             it.label.contains(filterQuery, ignoreCase = true) ||
                 it.packageName.contains(filterQuery, ignoreCase = true)
         }
@@ -2688,7 +2434,11 @@ private fun CaptureApplicationPickerDialog(
                     }
                 )
                 Spacer(Modifier.height(8.dp))
-                if (filteredApplications.isEmpty()) {
+                if (applications == null) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else if (filteredApplications.isEmpty()) {
                     Text(
                         stringResource(R.string.no_matching_capture_apps),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2844,7 +2594,8 @@ internal fun EmptyCaptureState(
     onOpenCellularCapture: (() -> Unit)?,
     onOpenRecent: (RecentCapture) -> Unit,
     onRenameRecent: suspend (RecentCapture, String) -> Unit,
-    onDeleteCaptures: suspend (List<RecentCapture>) -> com.example.layanalyzer.model.CaptureHistoryDeleteResult
+    onDeleteCaptures: suspend (List<RecentCapture>) -> com.example.layanalyzer.model.CaptureHistoryDeleteResult,
+    openInProgress: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -2853,7 +2604,11 @@ internal fun EmptyCaptureState(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.height(20.dp))
-        Button(onClick = onOpenCapture, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        Button(
+            onClick = onOpenCapture,
+            enabled = !openInProgress,
+            modifier = Modifier.fillMaxWidth().height(52.dp)
+        ) {
             Icon(Icons.Default.FolderOpen, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.open_pcap_description))
@@ -3781,8 +3536,8 @@ internal fun EvidenceWorkspace(
     val allVisibleSelected = visibleFrameSet.isNotEmpty() && selectedFrames.value == visibleFrameSet
     val hasAnyEvidence = workspace?.evidenceItems.orEmpty().isNotEmpty()
     val evidenceCount = workspace?.evidenceFrames.orEmpty().size
-    val bookmarks = workspace?.bookmarks.orEmpty().sorted()
-    val notes = workspace?.notes.orEmpty().sortedByDescending { it.updatedAtMillis }
+    val bookmarks = remember(workspace?.bookmarks) { workspace?.bookmarks.orEmpty().sorted() }
+    val notes = remember(workspace?.notes) { workspace?.notes.orEmpty().sortedByDescending { it.updatedAtMillis } }
     val context = LocalContext.current
     // EVL-UI-05: decide whether the analyze entry may run from the compiled
     // evidence filter. Fail-closed — an empty or rejected evidence set yields a
@@ -4267,7 +4022,14 @@ private fun PacketTable(
                             listState = listState,
                             itemCount = packetItems.itemCount,
                             labelProvider = { index ->
-                                packetItems.peek(index)?.let { "#${it.frameNumber} · ${it.time}" } ?: "${index + 1} / ${packetItems.itemCount}"
+                                val count = packetItems.itemCount
+                                if (count <= 0) {
+                                    ""
+                                } else {
+                                    val safeIdx = index.coerceIn(0, count - 1)
+                                    packetItems.peek(safeIdx)?.let { "#${it.frameNumber} · ${it.time}" }
+                                        ?: "${safeIdx + 1} / $count"
+                                }
                             },
                             modifier = Modifier.align(Alignment.CenterEnd)
                         )
@@ -4298,6 +4060,7 @@ private fun PacketFastScrollbar(
     if (itemCount <= 1) return
 
     val scope = rememberCoroutineScope()
+    val currentLabelProvider by rememberUpdatedState(labelProvider)
     var isDragging by remember { mutableStateOf(false) }
     var scrollJob by remember { mutableStateOf<Job?>(null) }
     val handleWidth by animateDpAsState(if (isDragging) 22.dp else 12.dp, label = "fastScrollbarWidth")
@@ -4309,7 +4072,7 @@ private fun PacketFastScrollbar(
         }
     }
     val currentLabel by remember(listState, itemCount) {
-        derivedStateOf { labelProvider(listState.firstVisibleItemIndex) }
+        derivedStateOf { currentLabelProvider(listState.firstVisibleItemIndex) }
     }
 
     fun scrollToPosition(y: Float, height: Int) {
@@ -4431,7 +4194,10 @@ private fun ExpertInfoScreen(
                     if (summary.truncated) Text(stringResource(R.string.expert_truncated_notice, summary.items.size), Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
                     if (summary.items.isEmpty()) Text(stringResource(R.string.no_expert_messages), Modifier.padding(16.dp))
                     else LazyColumn(Modifier.weight(1f)) {
-                        items(summary.items, key = { "${it.frameNumber}-${it.start}-${it.label}" }) { item ->
+                        itemsIndexed(
+                            summary.items,
+                            key = { index, it -> "$index-${it.frameNumber}-${it.start}-${it.label}" }
+                        ) { _, item ->
                             ExpertInfoRow(item) { onPacketClick(item.frameNumber) }
                             HorizontalDivider()
                         }
@@ -4440,79 +4206,6 @@ private fun ExpertInfoScreen(
             }
         }
     }
-}
-
-@Composable
-private fun ExpertInfoDialog(
-    summary: ExpertInfoSummary,
-    onCancel: () -> Unit,
-    onPacketClick: (Long) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            Button(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
-            }
-        },
-        dismissButton = if (summary.isLoading) {
-            { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel_analysis)) } }
-        } else null,
-        title = { Text(stringResource(R.string.expert_info)) },
-        text = {
-            Column(modifier = Modifier.widthIn(max = 560.dp)) {
-                when {
-                    summary.isLoading -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                            Text(stringResource(R.string.analyzing_expert))
-                        }
-                    }
-                    summary.error != null -> {
-                        Text(summary.error, color = MaterialTheme.colorScheme.error)
-                    }
-                    !summary.analyzed -> {
-                        Text(stringResource(R.string.expert_not_analyzed))
-                    }
-                    else -> {
-                        Text(
-                            stringResource(R.string.expert_message_counts, summary.errorPackets, summary.warningPackets, summary.totalItems),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (summary.truncated) {
-                            Text(
-                                stringResource(R.string.expert_truncated_notice, summary.items.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.tertiary
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        if (summary.items.isEmpty()) {
-                            Text(stringResource(R.string.no_expert_messages))
-                        } else {
-                            LazyColumn(modifier = Modifier.height(420.dp)) {
-                                items(summary.items) { item ->
-                                    ExpertInfoRow(
-                                        item = item,
-                                        onClick = {
-                                            onDismiss()
-                                            onPacketClick(item.frameNumber)
-                                        }
-                                    )
-                                    HorizontalDivider()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    )
 }
 
 @Composable
@@ -5030,16 +4723,44 @@ private suspend fun shareCaptureIntegrityReport(context: Context, captureFile: F
     }
 }
 
-fun shareExportResult(context: Context, result: ExportResult) {
-    val file = File(result.filePath)
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = result.mimeType
-        putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_TITLE, result.displayName)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+internal fun <I> ManagedActivityResultLauncher<I, *>.safeLaunch(
+    input: I,
+    context: Context? = null
+): Boolean {
+    return try {
+        launch(input)
+        true
+    } catch (_: ActivityNotFoundException) {
+        context?.let {
+            Toast.makeText(it, R.string.error_no_activity_for_action, Toast.LENGTH_SHORT).show()
+        }
+        false
+    } catch (_: IllegalArgumentException) {
+        context?.let {
+            Toast.makeText(it, R.string.error_no_activity_for_action, Toast.LENGTH_SHORT).show()
+        }
+        false
     }
-    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_file, result.displayName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+fun shareExportResult(context: Context, result: ExportResult) {
+    runCatching {
+        val file = File(result.filePath)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = result.mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TITLE, result.displayName)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(
+            Intent.createChooser(intent, context.getString(R.string.share_file, result.displayName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }.onFailure { error ->
+        if (error is CancellationException) throw error
+        Toast.makeText(context, R.string.error_export_packet_details, Toast.LENGTH_SHORT).show()
+    }
 }
 
 private val HTTP_METHODS = listOf("GET ", "POST ", "PUT ", "DELETE ", "HEAD ", "OPTIONS ", "PATCH ", "CONNECT ", "TRACE ")

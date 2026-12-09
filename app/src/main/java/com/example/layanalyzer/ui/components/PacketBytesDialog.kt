@@ -143,7 +143,9 @@ fun PacketBytesDialog(
         SensitivePlaintextExportDialog(stringResource(R.string.tls_plaintext_export_bytes_scope), {
             confirmSave = false
             pendingSave = displayText
-            saveLauncher.launch(suggestedFileName)
+            if (!saveLauncher.safeLaunch(suggestedFileName, context)) {
+                pendingSave = null
+            }
         }, { confirmSave = false })
     }
 
@@ -267,7 +269,9 @@ fun PacketBytesDialog(
                                 if (source?.kind == PacketDataSourceKind.DecryptedTls) confirmSave = true
                                 else {
                                     pendingSave = displayText
-                                    saveLauncher.launch(suggestedFileName)
+                                    if (!saveLauncher.safeLaunch(suggestedFileName, context)) {
+                                        pendingSave = null
+                                    }
                                 }
                             }
                         },

@@ -162,6 +162,38 @@ class TlsCertificateStorageTest {
         assertNoPlaintextPrivateKey()
     }
 
+    @Test fun realGoCaExportsAndRestoresThroughAndroidPkcs12IntoFreshKeystore() {
+        val original = manager.ensureGenerated()
+        assertEquals(TlsCaState.READY, original.state)
+        val password = "device-backup-pw".toCharArray()
+        val p12 = manager.exportPkcs12Backup(password.copyOf())
+        assertTrue(p12.isNotEmpty())
+
+        val secondId = UUID.randomUUID().toString()
+        val secondAlias = "layeranalyzer.tls.catest.$secondId"
+        val secondDir = File(
+            ApplicationProvider.getApplicationContext<Context>().noBackupFilesDir,
+            "tls-certificate-test-$secondId"
+        )
+        check(secondDir.mkdir())
+        try {
+            val restoredManager = TlsCertificateManager(secondDir, AndroidTlsWrappingKeyProvider(secondAlias))
+            expect(TlsCertificateErrorCode.WRONG_PASSWORD) {
+                restoredManager.importPkcs12Backup(p12, "wrong-pw".toCharArray())
+            }
+            assertEquals(TlsCaState.MISSING, restoredManager.status().state)
+
+            val restored = restoredManager.importPkcs12Backup(p12, password.copyOf())
+            assertEquals(TlsCaState.READY, restored.state)
+            assertEquals(original.certificateSha256, restored.certificateSha256)
+            assertFalse(restored.systemStoreRemovalRequired)
+            restoredManager.openEngineLease().use { lease -> assertLeaseMatches(lease, restored.caId) }
+        } finally {
+            runCatching { store().deleteEntry(secondAlias) }
+            secondDir.deleteRecursively()
+        }
+    }
+
     private fun assertLeaseMatches(lease: TlsCaLease, caId: String?) {
         assertEquals(caId, lease.caId)
         assertTrue(lease.certificateDer.isNotEmpty())

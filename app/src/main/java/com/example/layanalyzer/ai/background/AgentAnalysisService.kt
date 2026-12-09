@@ -11,9 +11,11 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.example.layanalyzer.LayerAnalyzerApplication
 import com.example.layanalyzer.MainActivity
 import com.example.layanalyzer.R
@@ -41,11 +43,18 @@ class AgentAnalysisService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                coordinator?.cancel()
-                stopForegroundCompat()
-                stopSelf()
+                val targetRunId = intent.getStringExtra(EXTRA_RUN_ID)
+                val activeRunId = coordinator?.activeIdentity?.runId
+                if (targetRunId.isNullOrBlank() || targetRunId == activeRunId) {
+                    coordinator?.cancel()
+                    stopForegroundCompat()
+                    stopSelfResult(startId)
+                } else if (activeRunId == null) {
+                    stopForegroundCompat()
+                    stopSelfResult(startId)
+                }
             }
-            else -> startForegroundSafely(intent)
+            else -> startForegroundSafely(intent, startId)
         }
         return START_NOT_STICKY
     }
@@ -57,33 +66,48 @@ class AgentAnalysisService : Service() {
         super.onDestroy()
     }
 
-    private fun startForegroundSafely(intent: Intent?) {
+    private fun startForegroundSafely(intent: Intent?, startId: Int) {
         val conversationId = intent?.getStringExtra(EXTRA_CONVERSATION_ID).orEmpty()
+        val runId = intent?.getStringExtra(EXTRA_RUN_ID).orEmpty()
         val title = intent?.getStringExtra(EXTRA_TITLE)
             ?: getString(R.string.agent_analysis_notification_title)
         ensureNotificationChannel()
         try {
-            startForeground(NOTIFICATION_ID, buildNotification(title, conversationId))
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(title, conversationId, runId),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
         } catch (denied: Exception) {
             // POST_NOTIFICATIONS denied, a background-start restriction or an
             // OEM block only lowers the run's priority; it does not stop the
             // coordinator's coroutine.  Log and continue without the service.
             android.util.Log.w(TAG, "Analysis foreground notification unavailable", denied)
-            stopSelf()
+            stopSelfResult(startId)
         }
     }
 
-    private fun buildNotification(title: String, conversationId: String): Notification {
+    private fun buildNotification(
+        title: String,
+        conversationId: String,
+        runId: String
+    ): Notification {
         val openApp = PendingIntent.getActivity(
             this,
             0,
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
+        val stopIntent = Intent(this, AgentAnalysisService::class.java)
+            .setAction(ACTION_STOP)
+            .apply {
+                if (runId.isNotBlank()) putExtra(EXTRA_RUN_ID, runId)
+            }
         val stop = PendingIntent.getService(
             this,
             1,
-            Intent(this, AgentAnalysisService::class.java).setAction(ACTION_STOP),
+            stopIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val text = if (conversationId.isBlank()) {
@@ -124,16 +148,25 @@ class AgentAnalysisService : Service() {
         private const val CHANNEL_ID = "agent_analysis"
         private const val NOTIFICATION_ID = 4202
         private const val EXTRA_CONVERSATION_ID = "conversationId"
+        private const val EXTRA_RUN_ID = "runId"
         private const val EXTRA_TITLE = "title"
 
         const val ACTION_START = "com.example.layanalyzer.ai.background.START"
         const val ACTION_STOP = "com.example.layanalyzer.ai.background.STOP"
 
-        fun startIntent(context: Context, conversationId: String, title: String? = null): Intent =
+        fun startIntent(
+            context: Context,
+            conversationId: String,
+            title: String? = null,
+            runId: String? = null
+        ): Intent =
             Intent(context, AgentAnalysisService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_CONVERSATION_ID, conversationId)
                 .putExtra(EXTRA_TITLE, title)
+                .apply {
+                    if (!runId.isNullOrBlank()) putExtra(EXTRA_RUN_ID, runId)
+                }
 
         fun stopIntent(context: Context): Intent =
             Intent(context, AgentAnalysisService::class.java).setAction(ACTION_STOP)

@@ -19,7 +19,7 @@ class TlsDissectionProbeTest {
     fun engineReady() {
         assertTrue("Build app and test APK with TLS probe ON", BuildConfig.TLS_PROBE_ENABLED)
         NativeTestSupport.awaitApplicationEngine()
-        assertTrue("The embedded library must be Wireshark 4.0.10", NativeEngine.getVersion().contains("4.0.10"))
+        assertTrue("The embedded library must be Wireshark 5.0.0", NativeEngine.getVersion().contains("5.0.0"))
     }
 
     @Test fun tls12H1() = checkFixture("tls12-h1")

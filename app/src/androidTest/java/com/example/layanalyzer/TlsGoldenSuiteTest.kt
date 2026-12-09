@@ -21,7 +21,7 @@ class TlsGoldenSuiteTest(private val id: String) {
         NativeTestSupport.awaitApplicationEngine()
         assertTrue("The release golden suite must use a TLS ON candidate", BuildConfig.TLS_ENABLED)
         assertFalse("The release golden suite must use production JNI", BuildConfig.TLS_PROBE_ENABLED)
-        assertTrue(NativeEngine.getVersion().contains("4.0.10"))
+        assertTrue(NativeEngine.getVersion().contains("5.0.0"))
     }
 
     @Test fun goldenNegativesAndClearReload() {

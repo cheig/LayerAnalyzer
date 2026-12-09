@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.layanalyzer.R
 import com.example.layanalyzer.capture.cellular.*
 import com.example.layanalyzer.model.RecentCapture
@@ -46,8 +47,8 @@ internal fun CellularFullCaptureScreen(
     onDeleteHistory: (suspend (List<RecentCapture>) -> com.example.layanalyzer.model.CaptureHistoryDeleteResult)? = null
 ) {
     val context = LocalContext.current
-    val progress by captureProgress.collectAsState()
-    val live by CellularLiveCapture.state.collectAsState()
+    val progress by captureProgress.collectAsStateWithLifecycle()
+    val live by CellularLiveCapture.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(if (progress.phase.active || live.captureId != null) 0 else 1) }
     val historyActions = remember(tab) { CaptureHistoryActions() }
     val deleting = historyActions.deleting
@@ -280,7 +281,10 @@ internal fun CellularFullCaptureScreen(
                 val token = CellularFullCapture.consent.confirmSubscriptions(confirmed)
                 if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     pending = token
-                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    if (!permission.safeLaunch(Manifest.permission.POST_NOTIFICATIONS, context)) {
+                        pending = null
+                        CellularFullCapture.consent.cancel()
+                    }
                 } else CellularCaptureService.startFull(context, token)
             }
         )

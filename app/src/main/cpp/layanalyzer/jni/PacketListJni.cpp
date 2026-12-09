@@ -61,16 +61,25 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
     set_last_error("Wireshark engine is shutting down.");
     return 0;
   }
+  if (!jPath) {
+    set_last_error("Capture path is null.");
+    return 0;
+  }
   const char *path = env->GetStringUTFChars(jPath, nullptr);
-  std::string path_str(path ? path : "");
+  if (!path) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    set_last_error("Failed to read capture path.");
+    return 0;
+  }
+  std::string path_str(path);
+  env->ReleaseStringUTFChars(jPath, path);
   int err = 0;
   gchar *err_info = nullptr;
   clear_last_error();
 
   LOGI("Opening pcap file");
 
-  wtap *wth = wtap_open_offline(path, WTAP_TYPE_AUTO, &err, &err_info, TRUE);
-  env->ReleaseStringUTFChars(jPath, path);
+  wtap *wth = wtap_open_offline(path_str.c_str(), WTAP_TYPE_AUTO, &err, &err_info, true, "WIRESHARK");
 
   if (!wth) {
     set_last_error("Failed to open file: " +
@@ -110,11 +119,24 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
   jmethodID progress_method = nullptr;
   if (progressCallback) {
     jclass callback_cls = env->GetObjectClass(progressCallback);
-    progress_method = env->GetMethodID(callback_cls, "onProgress", "(IJJ)Z");
+    if (callback_cls) {
+      progress_method = env->GetMethodID(callback_cls, "onProgress", "(IJJ)Z");
+      env->DeleteLocalRef(callback_cls);
+    }
+    if (env->ExceptionCheck()) {
+      env->ExceptionClear();
+      progress_method = nullptr;
+    }
   }
 
+  const uint64_t cancel_gen = current_cancel_generation();
   int64_t data_offset = 0;
-  while (wtap_read(wth, &index_frame.rec, &index_frame.buf, &err, &err_info, &data_offset)) {
+  while (wtap_read(wth, &index_frame.rec, &err, &err_info, &data_offset)) {
+    if (long_operation_cancelled(cancel_gen)) {
+      set_last_error("Capture indexing was cancelled.");
+      delete session;
+      return 0;
+    }
     const bool has_interface_id =
         (index_frame.rec.presence_flags & WTAP_HAS_INTERFACE_ID) != 0;
     const int interface_id = has_interface_id
@@ -210,9 +232,14 @@ Java_com_example_layanalyzer_NativeEngine_closeFile(JNIEnv *env,
                                                     jobject /* this */,
                                                     jlong sessionPtr) {
   (void)env;
-  std::unique_lock<std::shared_mutex> lifetime_lock(g_native_mutex);
-  if (auto session = remove_session_locked(sessionPtr)) {
-    LOGI("Closing session with %zu frames", session->frame_offsets.size());
+  // 先在注册表写锁外声明 closing，确保释放 g_native_mutex 后再执行耗时的会话析构。
+  std::shared_ptr<WiresharkSession> closing;
+  {
+    std::unique_lock<std::shared_mutex> lifetime_lock(g_native_mutex);
+    closing = remove_session_locked(sessionPtr);
+  }
+  if (closing) {
+    LOGI("Closing session with %zu frames", closing->frame_offsets.size());
   }
 }
 
@@ -240,32 +267,46 @@ extern "C" JNIEXPORT jobjectArray JNICALL
 Java_com_example_layanalyzer_NativeEngine_getPacketSummaries(
     JNIEnv *env, jobject /* this */, jlong sessionPtr, jint startIndex,
     jint count) {
+  if (!ensure_packet_summary_refs(env)) return nullptr;
+
   auto session = acquire_session(sessionPtr);
   if (!session || !session->wth) {
     LOGE("getPacketSummaries: Invalid session");
-    return nullptr;
+    return env->NewObjectArray(0, g_packet_summary_class, nullptr);
   }
 
   InteractiveReadGuard interactive_guard(session);
-  const int total_frames = visible_frame_count(session);
-  const int actual_count =
-      startIndex >= 0 && startIndex < total_frames && count > 0
-          ? std::min(count, total_frames - startIndex)
-          : 0;
+  // 在单次 state_mutex 读锁下原子切片目标帧下标，避免与筛选切换并发时总数/索引不一致。
+  std::vector<int> frame_indices;
+  {
+    std::shared_lock<std::shared_mutex> state_lock(session->state_mutex);
+    const bool has_filter = !session->active_filter.empty();
+    const int total_frames = has_filter
+        ? static_cast<int>(session->filtered_frames.size())
+        : static_cast<int>(session->frame_offsets.size());
+    const int actual_count =
+        startIndex >= 0 && startIndex < total_frames && count > 0
+            ? std::min(count, total_frames - startIndex)
+            : 0;
+    frame_indices.reserve(static_cast<size_t>(actual_count));
+    for (int page_index = 0; page_index < actual_count; ++page_index) {
+      const int visible_index = startIndex + page_index;
+      frame_indices.push_back(has_filter
+                                  ? session->filtered_frames[visible_index]
+                                  : visible_index);
+    }
+  }
 
-  if (!ensure_packet_summary_refs(env)) return nullptr;
-  jobjectArray result =
-      env->NewObjectArray(actual_count, g_packet_summary_class, nullptr);
-  if (!result) {
+  jobjectArray result = env->NewObjectArray(
+      static_cast<jsize>(frame_indices.size()), g_packet_summary_class, nullptr);
+  if (!result || env->ExceptionCheck()) {
     LOGE("Failed to create packet summary result array");
+    if (result) env->DeleteLocalRef(result);
     return nullptr;
   }
 
-  int result_index = 0;
-  for (int page_index = 0; page_index < actual_count; ++page_index) {
-    const int frame_index = visible_frame_at(session, startIndex + page_index);
-    if (frame_index < 0) continue;
-
+  jsize result_index = 0;
+  for (int frame_index : frame_indices) {
     CachedPacketSummary summary =
         get_or_build_packet_summary(session, frame_index);
 
@@ -274,20 +315,71 @@ Java_com_example_layanalyzer_NativeEngine_getPacketSummaries(
     jstring protocol = new_java_string(env, summary.protocol);
     jstring info = new_java_string(env, summary.info);
     jstring interface_name = new_java_string(env, summary.interface_name);
+    if (env->ExceptionCheck() || !source || !destination || !protocol ||
+        !info || !interface_name) {
+      if (source) env->DeleteLocalRef(source);
+      if (destination) env->DeleteLocalRef(destination);
+      if (protocol) env->DeleteLocalRef(protocol);
+      if (info) env->DeleteLocalRef(info);
+      if (interface_name) env->DeleteLocalRef(interface_name);
+      env->DeleteLocalRef(result);
+      return nullptr;
+    }
+
     jobject summary_object = env->NewObject(
         g_packet_summary_class, g_packet_summary_ctor, frame_index + 1,
         summary.timestamp, source, destination, protocol, summary.length,
         summary.source_port, summary.destination_port, info,
         static_cast<jint>(summary.interface_id), interface_name);
-    if (summary_object) {
-      env->SetObjectArrayElement(result, result_index++, summary_object);
-      env->DeleteLocalRef(summary_object);
-    }
     env->DeleteLocalRef(source);
     env->DeleteLocalRef(destination);
     env->DeleteLocalRef(protocol);
     env->DeleteLocalRef(info);
     env->DeleteLocalRef(interface_name);
+
+    if (env->ExceptionCheck()) {
+      if (summary_object) env->DeleteLocalRef(summary_object);
+      env->DeleteLocalRef(result);
+      return nullptr;
+    }
+    if (!summary_object) {
+      break;
+    }
+
+    env->SetObjectArrayElement(result, result_index++, summary_object);
+    env->DeleteLocalRef(summary_object);
+    if (env->ExceptionCheck()) {
+      env->DeleteLocalRef(result);
+      return nullptr;
+    }
+  }
+
+  if (static_cast<size_t>(result_index) < frame_indices.size()) {
+    jobjectArray trimmed = env->NewObjectArray(
+        result_index, g_packet_summary_class, nullptr);
+    if (!trimmed || env->ExceptionCheck()) {
+      if (trimmed) env->DeleteLocalRef(trimmed);
+      env->DeleteLocalRef(result);
+      return nullptr;
+    }
+    for (jsize i = 0; i < result_index; ++i) {
+      jobject elem = env->GetObjectArrayElement(result, i);
+      if (env->ExceptionCheck()) {
+        if (elem) env->DeleteLocalRef(elem);
+        env->DeleteLocalRef(trimmed);
+        env->DeleteLocalRef(result);
+        return nullptr;
+      }
+      env->SetObjectArrayElement(trimmed, i, elem);
+      if (elem) env->DeleteLocalRef(elem);
+      if (env->ExceptionCheck()) {
+        env->DeleteLocalRef(trimmed);
+        env->DeleteLocalRef(result);
+        return nullptr;
+      }
+    }
+    env->DeleteLocalRef(result);
+    result = trimmed;
   }
   return result;
 }

@@ -408,6 +408,7 @@ class ProtocolAgentViewModel(
     private var activeJob: Job? = null
 
     /** Bumped per run so a late listener callback cannot write stale state. */
+    @Volatile
     private var runGeneration: Long = 0L
 
     /** Retained so [retry] can resend the same question under a new run. */
@@ -589,6 +590,7 @@ class ProtocolAgentViewModel(
     /** Abandon the transcript and report; the next question starts clean. */
     fun startNewConversation() {
         cancel()
+        runCoordinator?.resetSnapshot()
         resetConversation()
     }
 
@@ -685,9 +687,18 @@ class ProtocolAgentViewModel(
         (settings as? MutableAgentSettingsStore)?.acceptCurrentConsent()
         _consentPrompt.value = null
         pendingConsentRun = null
+        if (isRunning()) {
+            publishTransient(concurrentRunError())
+            return
+        }
         val session = coordinator.state.value
         if (!session.hasSession || session.fileFingerprint.isBlank()) {
             publishTransient(noCaptureError())
+            return
+        }
+        val fingerprint = conversationFingerprint
+        if (pending.appendQuestion && fingerprint != null && fingerprint != session.fileFingerprint) {
+            publishTransient(sessionChangedError())
             return
         }
         startRun(
@@ -699,7 +710,9 @@ class ProtocolAgentViewModel(
             pending.identity,
             history = committedTranscript,
             playbookId = pending.playbookId,
-            displayFilterOverride = pending.displayFilterOverride
+            displayFilterOverride = pending.displayFilterOverride,
+            evidenceFrameCount = pending.evidenceFrameCount,
+            priorContext = null
         )
     }
 
@@ -1159,7 +1172,7 @@ class ProtocolAgentViewModel(
         conversationCreatedAtMillis = job.startedAtMillis.takeIf { it > 0L } ?: clock()
 
         val privacyMode = job.privacyMode.let {
-            if (it == AgentPrivacyMode.LocalOnly) it else it
+            if (it == AgentPrivacyMode.LocalOnly) it else it.selectableMetadataMode()
         }
         conversationPrivacyMode = privacyMode
 
@@ -1190,7 +1203,8 @@ class ProtocolAgentViewModel(
             identity = identity,
             // The resumed run is a new round of this conversation, so it
             // replays whatever earlier rounds committed.
-            history = committedTranscript
+            history = committedTranscript,
+            priorContext = priorContext
         )
     }
 
@@ -1220,7 +1234,7 @@ class ProtocolAgentViewModel(
             if (_restoredSession.value?.conversationId == conversationId) {
                 _restoredSession.value = null
             }
-            _deletingSavedSessionIds.value = _deletingSavedSessionIds.value - conversationId
+            _deletingSavedSessionIds.update { it - conversationId }
             refreshSavedSessionsNow(coordinator.state.value.fileFingerprint)
             refreshLocalDataUsageNow()
             if (!removed) {
@@ -1569,7 +1583,7 @@ class ProtocolAgentViewModel(
                 playbookUsageStore?.clear(playbookId)
                 refreshPlaybooksFromStore()
             }
-            _deletingScenarioIds.value = _deletingScenarioIds.value - playbookId
+            _deletingScenarioIds.update { it - playbookId }
         }
     }
 
@@ -1679,7 +1693,8 @@ class ProtocolAgentViewModel(
          * different filter correctly reports the scope change.
          */
         displayFilterOverride: String? = null,
-        evidenceFrameCount: Int? = null
+        evidenceFrameCount: Int? = null,
+        priorContext: AgentPriorContext? = null
     ) {
         if (blockFullCellular(session)) return
         runGeneration += 1
@@ -1690,7 +1705,7 @@ class ProtocolAgentViewModel(
         // the finished round is archived first; a first question starts a new
         // conversation and carries nothing over.
         val pastReportsForRun = archivePriorRound(base, appendQuestion)
-        val priorContext = if (appendQuestion) {
+        val resolvedPriorContext = priorContext ?: if (appendQuestion) {
             reportQuestion?.let { priorQuestion ->
                 base.report?.let { priorReport ->
                     AgentPriorContext.from(priorQuestion, priorReport)
@@ -1773,13 +1788,14 @@ class ProtocolAgentViewModel(
                     privacyMode = runPrivacyMode,
                     appendQuestion = appendQuestion,
                     identity = identity,
-                    priorContext = priorContext,
+                    priorContext = resolvedPriorContext,
                     history = history,
-                    visibleMessages = base.messages,
-                    visibleModelInteractions = base.modelInteractions,
+                    visibleMessages = if (appendQuestion) base.messages else emptyList(),
+                    visibleModelInteractions = if (appendQuestion) base.modelInteractions else emptyList(),
                     playbookId = playbookId,
                     displayFilterOverride = displayFilterOverride,
-                    evidenceFrameCount = evidenceFrameCount
+                    evidenceFrameCount = evidenceFrameCount,
+                    pastReports = pastReportsForRun
                 )
             )
             if (!started) publishTransient(concurrentRunError())
@@ -1788,83 +1804,90 @@ class ProtocolAgentViewModel(
 
         publishJob(AgentRunPhase.Preparing)
         activeJob = runScope.launch {
-            val result = try {
-                agent.run(
-                    question = question,
-                    scope = scope,
-                    privacyMode = runPrivacyMode,
-                    listener = RunListener(generation),
-                    priorContext = priorContext,
-                    identity = identity,
-                    history = history,
-                    playbookId = playbookId,
-                    displayFilterOverride = displayFilterOverride,
-                    evidenceFrameCount = evidenceFrameCount
-                )
-            } catch (cancelled: CancellationException) {
-                // cancel() already published the terminal state.
-                throw cancelled
-            }
-
-            if (generation != runGeneration) return@launch
-
-            // A refusal from the Agent carries no identity; keep the previous
-            // one rather than blanking it.
-            result.identity?.let { resultIdentity ->
-                _uiState.value = _uiState.value.copy(
-                    conversationId = resultIdentity.conversationId,
-                    runId = resultIdentity.runId
-                )
-            }
-            _uiState.value = _uiState.value.copy(tokenUsage = result.tokenUsage)
-            _lastRunRecord.value = result.runRecord
-            lastRunCacheHits = result.cacheHitArgumentHashes
-
-            when (val outcome = result.outcome) {
-                is AgentRunOutcome.Completed -> {
-                    reportQuestion = question
-                    committedTranscript = result.finalTranscript
-                    saveAnalysisAutomatically(
-                        outcome.report, question, session, runPrivacyMode,
-                        pastReports = _uiState.value.pastReports
+            try {
+                val result = try {
+                    agent.run(
+                        question = question,
+                        scope = scope,
+                        privacyMode = runPrivacyMode,
+                        listener = RunListener(generation),
+                        priorContext = resolvedPriorContext,
+                        identity = identity,
+                        history = history,
+                        playbookId = playbookId,
+                        displayFilterOverride = displayFilterOverride,
+                        evidenceFrameCount = evidenceFrameCount
                     )
-                    publishCompleted(
-                        report = outcome.report,
-                        activities = result.activities,
-                        analysisMode = result.analysisMode,
-                        stopReason = outcome.stopReason
-                    )
+                } catch (cancelled: CancellationException) {
+                    // cancel() already published the terminal state.
+                    throw cancelled
                 }
-                is AgentRunOutcome.Failed -> {
-                    if (outcome.report != null) reportQuestion = question
-                    // A failed run without a partial report commits nothing: the
-                    // next follow-up replays what earlier rounds established.
-                    if (outcome.report != null) committedTranscript = result.finalTranscript
-                    outcome.report?.let {
-                        saveAnalysisAutomatically(
-                            it, question, session, runPrivacyMode,
-                            pastReports = _uiState.value.pastReports
+
+                if (generation != runGeneration) return@launch
+
+                // A refusal from the Agent carries no identity; keep the previous
+                // one rather than blanking it.
+                result.identity?.let { resultIdentity ->
+                    _uiState.update { current ->
+                        current.copy(
+                            conversationId = resultIdentity.conversationId,
+                            runId = resultIdentity.runId
                         )
                     }
-                    publishFailed(outcome.error, outcome.report, result.analysisMode)
                 }
-                is AgentRunOutcome.FailedWithPartialReport -> {
-                    reportQuestion = question
-                    committedTranscript = result.finalTranscript
-                    saveAnalysisAutomatically(
-                        outcome.report, question, session, runPrivacyMode,
-                        pastReports = _uiState.value.pastReports
-                    )
-                    publishFailed(
-                        outcome.error,
-                        outcome.report,
-                        result.analysisMode,
-                        partialFailure = true
-                    )
+                _uiState.update { current -> current.copy(tokenUsage = result.tokenUsage) }
+                _lastRunRecord.value = result.runRecord
+                lastRunCacheHits = result.cacheHitArgumentHashes
+
+                when (val outcome = result.outcome) {
+                    is AgentRunOutcome.Completed -> {
+                        reportQuestion = question
+                        committedTranscript = result.finalTranscript
+                        saveAnalysisAutomatically(
+                            outcome.report, question, session, runPrivacyMode,
+                            pastReports = _uiState.value.pastReports
+                        )
+                        publishCompleted(
+                            report = outcome.report,
+                            activities = result.activities,
+                            analysisMode = result.analysisMode,
+                            stopReason = outcome.stopReason
+                        )
+                    }
+                    is AgentRunOutcome.Failed -> {
+                        if (outcome.report != null) reportQuestion = question
+                        // A failed run without a partial report commits nothing: the
+                        // next follow-up replays what earlier rounds established.
+                        if (outcome.report != null) committedTranscript = result.finalTranscript
+                        outcome.report?.let {
+                            saveAnalysisAutomatically(
+                                it, question, session, runPrivacyMode,
+                                pastReports = _uiState.value.pastReports
+                            )
+                        }
+                        publishFailed(outcome.error, outcome.report, result.analysisMode)
+                    }
+                    is AgentRunOutcome.FailedWithPartialReport -> {
+                        reportQuestion = question
+                        committedTranscript = result.finalTranscript
+                        saveAnalysisAutomatically(
+                            outcome.report, question, session, runPrivacyMode,
+                            pastReports = _uiState.value.pastReports
+                        )
+                        publishFailed(
+                            outcome.error,
+                            outcome.report,
+                            result.analysisMode,
+                            partialFailure = true
+                        )
+                    }
+                    is AgentRunOutcome.Cancelled -> publishCancelled()
                 }
-                is AgentRunOutcome.Cancelled -> publishCancelled()
+            } finally {
+                if (generation == runGeneration) {
+                    activeJob = null
+                }
             }
-            activeJob = null
         }
     }
 
@@ -1935,74 +1958,101 @@ class ProtocolAgentViewModel(
             // report and its phase always land together.
             if (phase == AgentRunPhase.Completed ||
                 phase == AgentRunPhase.Failed ||
+                phase == AgentRunPhase.FailedWithPartialReport ||
                 phase == AgentRunPhase.Cancelled
             ) {
                 return
             }
-            _uiState.value = _uiState.value.copy(
-                phase = phase,
-                activeTool = if (phase == AgentRunPhase.RunningTool) {
-                    _uiState.value.activeTool
-                } else {
-                    null
-                }
-            )
-            publishJob(phase)
+            var updated = false
+            _uiState.update { current ->
+                if (generation != runGeneration) return@update current
+                updated = true
+                current.copy(
+                    phase = phase,
+                    activeTool = if (phase == AgentRunPhase.RunningTool) {
+                        current.activeTool
+                    } else {
+                        null
+                    }
+                )
+            }
+            if (updated && generation == runGeneration) {
+                publishJob(phase)
+            }
         }
 
         override fun onToolActivity(activity: AgentToolActivity) {
             if (generation != runGeneration) return
-            val current = _uiState.value
-            val running = activity.status == AgentToolActivityStatus.Running ||
-                activity.status == AgentToolActivityStatus.Queued
-            // The loop reports the same call twice (running, then finished), so
-            // merge on id rather than appending a duplicate row.
-            val merged = current.toolActivities.toMutableList()
-            val index = merged.indexOfFirst { it.toolCallId == activity.toolCallId }
-            if (index >= 0) merged[index] = activity else merged += activity
+            var updatedPhase: AgentRunPhase? = null
+            _uiState.update { current ->
+                if (generation != runGeneration) return@update current
+                val running = activity.status == AgentToolActivityStatus.Running ||
+                    activity.status == AgentToolActivityStatus.Queued
+                // The loop reports the same call twice (running, then finished), so
+                // merge on id rather than appending a duplicate row.
+                val merged = current.toolActivities.toMutableList()
+                val index = merged.indexOfFirst { it.toolCallId == activity.toolCallId }
+                if (index >= 0) merged[index] = activity else merged += activity
 
-            _uiState.value = current.copy(
-                activeTool = if (running) activity else null,
-                toolActivities = merged,
-                completedSteps = merged.count { it.status != AgentToolActivityStatus.Running &&
-                    it.status != AgentToolActivityStatus.Queued }
-            )
-            publishJob(_uiState.value.phase)
+                updatedPhase = current.phase
+                current.copy(
+                    activeTool = if (running) activity else null,
+                    toolActivities = merged,
+                    completedSteps = merged.count {
+                        it.status != AgentToolActivityStatus.Running &&
+                            it.status != AgentToolActivityStatus.Queued
+                    }
+                )
+            }
+            val phase = updatedPhase
+            if (phase != null && generation == runGeneration) {
+                publishJob(phase)
+            }
         }
 
         override fun onMessage(item: AgentConversationItem) {
             if (generation != runGeneration) return
-            val current = _uiState.value
-            val merged = current.messages.toMutableList()
-            // A re-emitted id replaces what is already on screen instead of
-            // appearing twice. The loop mints a fresh id per message, so this
-            // is a guard against a replayed item rather than the normal path.
-            val index = item.id.takeIf { it.isNotBlank() }
-                ?.let { id -> merged.indexOfFirst { it.id == id } }
-                ?: -1
-            if (index >= 0) merged[index] = item else merged += item
-            _uiState.value = current.copy(messages = merged)
+            _uiState.update { current ->
+                if (generation != runGeneration) return@update current
+                val merged = current.messages.toMutableList()
+                // A re-emitted id replaces what is already on screen instead of
+                // appearing twice. The loop mints a fresh id per message, so this
+                // is a guard against a replayed item rather than the normal path.
+                val index = item.id.takeIf { it.isNotBlank() }
+                    ?.let { id -> merged.indexOfFirst { it.id == id } }
+                    ?: -1
+                if (index >= 0) merged[index] = item else merged += item
+                current.copy(messages = merged)
+            }
         }
 
         override fun onModelInteraction(interaction: AgentModelInteraction) {
             if (generation != runGeneration) return
-            val current = _uiState.value
-            _uiState.value = current.copy(
-                modelInteractions = current.modelInteractions + interaction
-            )
+            _uiState.update { current ->
+                if (generation != runGeneration) return@update current
+                current.copy(
+                    modelInteractions = current.modelInteractions + interaction
+                )
+            }
         }
 
         override fun onStreamingUpdate(text: String) {
             if (generation != runGeneration) return
-            _uiState.value = _uiState.value.copy(streamingText = text)
+            _uiState.update { current ->
+                if (generation != runGeneration) return@update current
+                current.copy(streamingText = text)
+            }
         }
 
         override fun onAnalysisPlan(plan: AgentAnalysisPlan, completedSteps: Int) {
             if (generation != runGeneration) return
-            _uiState.value = _uiState.value.copy(
-                analysisPlan = plan,
-                completedPlanSteps = completedSteps.coerceIn(0, plan.steps.size)
-            )
+            _uiState.update { current ->
+                if (generation != runGeneration) return@update current
+                current.copy(
+                    analysisPlan = plan,
+                    completedPlanSteps = completedSteps.coerceIn(0, plan.steps.size)
+                )
+            }
         }
     }
 
@@ -2015,17 +2065,18 @@ class ProtocolAgentViewModel(
         stopReason: AgentStopReason
     ) {
         val warning = completionWarning(stopReason)
-        val current = _uiState.value
-        _uiState.value = current.copy(
-            phase = AgentRunPhase.Completed,
-            activeTool = null,
-            report = report,
-            error = null,
-            completionWarning = warning,
-            toolActivities = if (activities.isEmpty()) current.toolActivities else activities,
-            analysisMode = analysisMode,
-            streamingText = ""
-        )
+        _uiState.update { current ->
+            current.copy(
+                phase = AgentRunPhase.Completed,
+                activeTool = null,
+                report = report,
+                error = null,
+                completionWarning = warning,
+                toolActivities = if (activities.isEmpty()) current.toolActivities else activities,
+                analysisMode = analysisMode,
+                streamingText = ""
+            )
+        }
         publishJob(AgentRunPhase.Completed, warning?.code)
     }
 
@@ -2035,31 +2086,32 @@ class ProtocolAgentViewModel(
         analysisMode: AgentAnalysisMode,
         partialFailure: Boolean = false
     ) {
-        val current = _uiState.value
-        _uiState.value = current.copy(
-            phase = if (partialFailure) {
-                AgentRunPhase.FailedWithPartialReport
-            } else {
-                AgentRunPhase.Failed
-            },
-            activeTool = null,
-            // Keep whatever the run confirmed before it failed.
-            report = partialReport ?: current.report,
-            error = error,
-            completionWarning = null,
-            analysisMode = analysisMode,
-            streamingText = "",
-            // A run that ended with a report in hand states its failure where
-            // the report is — the partial-result warning inside the report card
-            // and the error card under it — so it raises no "分析失败" bubble
-            // next to the conclusion it did produce.  Only a run that ends with
-            // nothing to show adds the bubble.
-            messages = if (partialFailure || current.messages.any { it.error == error }) {
-                current.messages
-            } else {
-                current.messages + errorMessage(error)
-            }
-        )
+        _uiState.update { current ->
+            current.copy(
+                phase = if (partialFailure) {
+                    AgentRunPhase.FailedWithPartialReport
+                } else {
+                    AgentRunPhase.Failed
+                },
+                activeTool = null,
+                // Keep whatever the run confirmed before it failed.
+                report = partialReport ?: current.report,
+                error = error,
+                completionWarning = null,
+                analysisMode = analysisMode,
+                streamingText = "",
+                // A run that ended with a report in hand states its failure where
+                // the report is — the partial-result warning inside the report card
+                // and the error card under it — so it raises no "分析失败" bubble
+                // next to the conclusion it did produce.  Only a run that ends with
+                // nothing to show adds the bubble.
+                messages = if (partialFailure || current.messages.any { it.error == error }) {
+                    current.messages
+                } else {
+                    current.messages + errorMessage(error)
+                }
+            )
+        }
         publishJob(
             if (partialFailure) AgentRunPhase.FailedWithPartialReport else AgentRunPhase.Failed,
             error.code
@@ -2067,11 +2119,13 @@ class ProtocolAgentViewModel(
     }
 
     private fun publishCancelled() {
-        _uiState.value = _uiState.value.copy(
-            phase = AgentRunPhase.Cancelled,
-            activeTool = null,
-            streamingText = ""
-        )
+        _uiState.update { current ->
+            current.copy(
+                phase = AgentRunPhase.Cancelled,
+                activeTool = null,
+                streamingText = ""
+            )
+        }
         publishJob(AgentRunPhase.Cancelled)
     }
 
@@ -2181,6 +2235,14 @@ class ProtocolAgentViewModel(
         }
         runScope.launch {
             coordinator.jobState.collect { job ->
+                val ui = _uiState.value
+                if (job.phase == AnalysisJobPhase.Completed &&
+                    coordinator.snapshot.value.phase == AgentRunPhase.Idle &&
+                    coordinator.snapshot.value.runId == null &&
+                    ui.phase != AgentRunPhase.Idle
+                ) {
+                    return@collect
+                }
                 _analysisJob.value = job
             }
         }
@@ -2190,47 +2252,73 @@ class ProtocolAgentViewModel(
 
     private fun applyCoordinatorSnapshot(snap: AgentRunSnapshot) {
         val base = _uiState.value
-        _uiState.value = base.copy(
-            phase = snap.phase,
-            conversationId = conversationId ?: snap.report?.let { base.conversationId },
-            runId = latestRunId,
-            messages = snap.messages,
-            modelInteractions = snap.modelInteractions,
-            activeTool = snap.activeTool,
-            completedSteps = snap.completedSteps,
-            report = snap.report ?: base.report,
-            error = snap.error,
-            completionWarning = snap.completionWarning,
-            toolActivities = snap.toolActivities,
-            analysisMode = snap.analysisMode,
-            tokenUsage = snap.tokenUsage,
-            streamingText = snap.streamingText,
-            analysisPlan = snap.analysisPlan,
-            completedPlanSteps = snap.completedPlanSteps
-        )
+        if (snap.phase == AgentRunPhase.Idle && snap.runId == null && base.phase != AgentRunPhase.Idle) {
+            return
+        }
+        val warning = snap.stopReason?.let(::completionWarning) ?: snap.completionWarning
+        snap.lastRunRecord?.let { _lastRunRecord.value = it }
+        if (!snap.question.isNullOrBlank()) {
+            lastQuestion = snap.question
+            if (snap.report != null) reportQuestion = snap.question
+        }
+        if (!snap.conversationId.isNullOrBlank()) {
+            conversationId = snap.conversationId
+        }
+        if (!snap.runId.isNullOrBlank()) {
+            latestRunId = snap.runId
+        }
+        _uiState.update { current ->
+            current.copy(
+                phase = snap.phase,
+                conversationId = snap.conversationId
+                    ?: conversationId
+                    ?: snap.report?.let { current.conversationId },
+                runId = snap.runId ?: latestRunId ?: current.runId,
+                messages = snap.messages,
+                modelInteractions = snap.modelInteractions,
+                activeTool = snap.activeTool,
+                completedSteps = snap.completedSteps,
+                report = snap.report ?: current.report,
+                error = snap.error,
+                completionWarning = warning,
+                toolActivities = snap.toolActivities,
+                analysisMode = snap.analysisMode,
+                tokenUsage = snap.tokenUsage,
+                streamingText = snap.streamingText,
+                analysisPlan = snap.analysisPlan,
+                completedPlanSteps = snap.completedPlanSteps
+            )
+        }
 
         // Save exactly once per run, on a terminal outcome that produced a
         // report, keyed by the run id so a follow-up updates the conversation.
         val terminalWithReport = when (snap.phase) {
             AgentRunPhase.Completed,
-            AgentRunPhase.FailedWithPartialReport -> snap.report != null
+            AgentRunPhase.FailedWithPartialReport,
             AgentRunPhase.Failed -> snap.report != null
             else -> false
         }
-        val runId = latestRunId
+        val runId = snap.runId ?: latestRunId
         if (terminalWithReport && runId != null && runId != lastPersistedRunId) {
             lastPersistedRunId = runId
             // The run committed its trajectory; the next follow-up replays it.
             if (snap.transcript.isNotEmpty()) committedTranscript = snap.transcript
-            snap.report?.let { report ->
-                runScope.launch {
-                    saveAnalysisAutomatically(
-                        report,
-                        lastQuestion.orEmpty(),
-                        coordinator.state.value,
-                        _uiState.value.privacyMode,
-                        pastReports = _uiState.value.pastReports
-                    )
+            if (runCoordinator?.handlesTerminalAutoSave == true) {
+                // 协调器已在后台持久化报告，ViewModel 仅刷新列表与本地用量，避免重复写盘
+                refreshSavedSessions()
+                refreshLocalDataUsage()
+            } else {
+                snap.report?.let { report ->
+                    val questionForSave = snap.question ?: lastQuestion.orEmpty()
+                    runScope.launch {
+                        saveAnalysisAutomatically(
+                            report,
+                            questionForSave,
+                            coordinator.state.value,
+                            _uiState.value.privacyMode,
+                            pastReports = _uiState.value.pastReports
+                        )
+                    }
                 }
             }
         }
@@ -2326,6 +2414,7 @@ class ProtocolAgentViewModel(
             // A report about a capture that is no longer open must not stay on
             // screen as if it described the new one.  AI-14 is what lets a user
             // keep one deliberately, by saving it to the workspace first.
+            runCoordinator?.resetSnapshot()
             resetConversation()
         }
         if (wasRunning) {
@@ -2452,7 +2541,7 @@ class ProtocolAgentViewModel(
         }
 
     private fun publishTransient(error: AgentError) {
-        _uiState.value = _uiState.value.copy(transientError = error)
+        _uiState.update { it.copy(transientError = error) }
     }
 
     private fun completionWarning(stopReason: AgentStopReason): AgentError? = when (stopReason) {

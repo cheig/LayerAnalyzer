@@ -1,10 +1,10 @@
 # LayerAnalyzer
 
-The pinned Wireshark 4.0.10 libraries have no security backports, and the upstream 4.0 series is out of support. See the [security maintenance assessment](docs/wireshark-security-maintenance.md) for known issues, unresolved checks, and APK validation limits.
+The embedded engine has been upgraded to upstream-supported Wireshark 5.0.0 (with statically linked `libxml2 2.14.6`). See the [security maintenance assessment](docs/wireshark-security-maintenance.md) for historical 4.0.10 audit records and ongoing maintenance scope.
 
 [简体中文](README.md)
 
-LayerAnalyzer is an Android packet capture and analysis application built with Wireshark 4.0.10, Kotlin, Jetpack Compose, and C++ JNI.
+LayerAnalyzer is an Android packet capture and analysis application built with Wireshark 5.0.0, Kotlin, Jetpack Compose, and C++ JNI.
 
 Original author and maintainer: [cheig](https://github.com/cheig). Upstream project: [cheig/LayerAnalyzer](https://github.com/cheig/LayerAnalyzer). Original code Copyright (c) 2026 cheig; see [AUTHORS.md](AUTHORS.md) for authorship and contributions and [COPYRIGHT](COPYRIGHT) for the copyright notice.
 
@@ -13,7 +13,7 @@ Original author and maintainer: [cheig](https://github.com/cheig). Upstream proj
 - Open PCAP/PCAPNG files, browse packets and protocol trees, inspect bytes, and apply Wireshark display filters.
 - Inspect protocol statistics, conversations, TCP/UDP streams, and exported HTTP objects.
 - Capture device traffic through Android's VPN interface with the user's VPN permission.
-- [Decrypt TLS](docs/vpn_tls_decryption_usage.md) using a matching NSS key log, or opt in to a local VPN proxy for authorized TLS 1.2/1.3 over TCP traffic. Active proxying is off by default.
+- [Decrypt TLS](docs/vpn_tls_decryption_usage.md) using a matching NSS key log, or opt in to a local VPN proxy for authorized TLS 1.2/1.3 over TCP traffic (including encrypted PKCS#12 `.p12` CA backup and restore). Active proxying is off by default.
 - Analyze SIP/RTP/RTCP streams and calls; play or export supported audio and video.
 - Cellular signaling analysis & capture: import and inspect offline LTE/NR RRC, NAS, and IMS/SIP sessions with multi-format exports; optionally start user-initiated root cellular capture on supported ARM64 devices and manage unified capture history with filtering and sorting.
 - Optionally use an AI service with your own API key. Privacy settings control the data sent to the provider, and analysis reports reference packet evidence.
@@ -38,7 +38,7 @@ The screenshots show the Chinese interface. Click any screenshot to view the ful
 
 ## Install
 
-Download the ARM64 APK and SHA256SUMS from [GitHub Releases](https://github.com/cheig/LayerAnalyzer/releases). Each release documents its validation scope. This repository provides the complete application source. Packaging continues with the pinned Wireshark 4.0.10 / r3 native libraries; upgrades and security backports are follow-up maintenance work. Development build instructions follow. See the [maintenance assessment](docs/wireshark-security-maintenance.md) for known issues.
+Download the ARM64 APK and SHA256SUMS from [GitHub Releases](https://github.com/cheig/LayerAnalyzer/releases). Each release documents its validation scope. This repository provides the complete application source. Packaging uses the pinned Wireshark 5.0.0-r1 native libraries; development build instructions follow. See the [maintenance assessment](docs/wireshark-security-maintenance.md) for historical baseline records.
 
 Open Preferences → About LayerAnalyzer in the app to view the author and project address, copy the address, or open the project repository.
 
@@ -70,11 +70,11 @@ The pinned dependency release provides the binary ZIP, complete native source, b
 
 ## Native dependencies and source
 
-The native bundle is hosted in [LayerAnalyzer_libs](https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-4.0.10-r3). It contains both supported ABIs and is approximately 152 MiB compressed.
+The native bundle is hosted in [LayerAnalyzer_libs](https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-5.0.0-r1). It contains both supported ABIs and is approximately 182 MiB compressed.
 
-[native-sources.json](native_build/native-sources.json) pins the corresponding source archive, its checksum, upstream revisions, and local modifications. The archive includes complete source inputs for Wireshark, GLib, libgcrypt, libgpg-error, c-ares, libffi, PCRE2, zlib, and libiconv, together with Android build scripts and patches. The 29 Wireshark reference files under `app/src/main/cpp/third_party/wireshark-reference/` are additional porting references, not the full corresponding source.
+[native-sources.json](native_build/native-sources.json) pins the corresponding source archive, its checksum, upstream revisions, and local modifications. The archive includes complete source inputs for Wireshark 5.0.0, libxml2 2.14.6, GLib, libgcrypt, libgpg-error, c-ares, libffi, PCRE2, zlib, and libiconv, together with Android build scripts and patches. The 29 Wireshark reference files under `app/src/main/cpp/third_party/wireshark-reference/` are additional porting references, not the full corresponding source.
 
-Rebuild the native inputs on Linux or WSL2 with the Linux NDK. The r3 source archive includes the build-script adjustments and resolver-lifetime fix; do not reapply the patches. See [build instructions](CONTRIBUTING.md#原生依赖重建) and [native provenance](docs/native-provenance.md).
+Rebuild the native inputs on Linux or WSL2 with the Linux NDK. The `wireshark-5.0.0-r1` source archive includes the two Android build patches and scripts; do not reapply the patches. See [build instructions](CONTRIBUTING.md#原生依赖重建) and [native provenance](docs/native-provenance.md).
 
 ## Tests and contributions
 

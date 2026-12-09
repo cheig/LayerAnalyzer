@@ -44,6 +44,7 @@ import androidx.paging.cachedIn
 import androidx.annotation.StringRes
 import com.example.layanalyzer.data.PacketPagingSource
 import com.example.layanalyzer.data.PacketRepository
+import com.example.layanalyzer.data.StaleCaptureAnalysisException
 import com.example.layanalyzer.data.CaptureSessionCoordinator
 import com.example.layanalyzer.data.ScanQueueProbe
 import com.example.layanalyzer.data.CaptureAnalysisRevision
@@ -272,6 +273,7 @@ class PacketListViewModel(
     suspend fun loadTlsCaState(): TlsCaState = withContext(Dispatchers.IO) { tlsCaManager.status().state }
 
     private var openJob: Job? = null
+    private var closeJob: Job? = null
     private var startCaptureJob: Job? = null
     private var filterJob: Job? = null
     private var filterValidationJob: Job? = null
@@ -289,14 +291,21 @@ class PacketListViewModel(
     private var packetContextJob: Job? = null
     private var tlsFollowJob: Job? = null
     private var tlsFollowExportJob: Job? = null
+    private var statisticsExportJob: Job? = null
+    private var evidenceExportJob: Job? = null
+    private var httpObjectExportJob: Job? = null
+    private var decodeAsJob: Job? = null
     private var tlsFollowGeneration: Long = 0
     private var pendingEvidenceDestination: Uri? = null
     private var preferencesJob: Job? = null
+    private var openGeneration: Long = 0
     private var analysisGeneration: Long = 0
     private var searchRequestGeneration: Long = 0
     private var preferencesRequestGeneration: Long = 0
     private var sessionGeneration: Long = 0
     private val preferencesMutex = Mutex()
+    private val decodeAsMutex = Mutex()
+    private val workspaceSaveMutex = Mutex()
 
     private val pagerGeneration = MutableStateFlow(0)
 
@@ -578,20 +587,33 @@ class PacketListViewModel(
                 draftExpression = restoredFilter,
                 appliedExpression = activeFilter,
                 syntaxStatus = FilterSyntaxStatus.Valid,
-                visibleCount = repository.getVisibleFrameCount(),
-                totalCount = repository.getFrameCount()
+                visibleCount = safeVisibleFrameCount(),
+                totalCount = safeFrameCount()
             )
             applyDisplayFilter()
         } else if (restoredFile != null) {
             _displayFilterUiState.value = DisplayFilterUiState(
                 syntaxStatus = FilterSyntaxStatus.Valid,
-                visibleCount = repository.getVisibleFrameCount(),
-                totalCount = repository.getFrameCount()
+                visibleCount = safeVisibleFrameCount(),
+                totalCount = safeFrameCount()
             )
         }
     }
 
+    private fun safeVisibleFrameCount(): Int = try {
+        repository.getVisibleFrameCount()
+    } catch (_: StaleCaptureAnalysisException) {
+        0
+    }
+
+    private fun safeFrameCount(): Int = try {
+        repository.getFrameCount()
+    } catch (_: StaleCaptureAnalysisException) {
+        0
+    }
+
     fun openCaptureUri(uri: Uri, fallbackName: String? = null, confirmedLargeFile: Boolean = false) {
+        val generation = ++openGeneration
         openJob?.cancel()
         _largeCaptureWarning.value = null
         openJob = viewModelScope.launch {
@@ -600,19 +622,24 @@ class PacketListViewModel(
             try {
                 val metadata = withContext(Dispatchers.IO) { queryMetadata(uri, fallbackName) }
                 if (!confirmedLargeFile && metadata.sizeBytes > LARGE_FILE_WARNING_BYTES) {
-                    _openProgress.value = null
-                    _largeCaptureWarning.value = LargeCaptureWarning(uri, metadata.displayName, metadata.sizeBytes, fallbackName)
+                    if (generation == openGeneration) {
+                        _openProgress.value = null
+                        _largeCaptureWarning.value = LargeCaptureWarning(uri, metadata.displayName, metadata.sizeBytes, fallbackName)
+                    }
                     return@launch
                 }
                 prepareForFileSwitch()
-                copyUriToPrivateStorage(uri, metadata)
+                closeJob?.join()
+                copyUriToPrivateStorage(uri, metadata, generation)
             } catch (e: CancellationException) {
-                if (isActive) _openProgress.value = null
+                if (generation == openGeneration) _openProgress.value = null
                 throw e
             } catch (e: Exception) {
                 ensureActive() // a late provider failure belongs to the cancelled request
-                _openProgress.value = null
-                _openError.value = e.message ?: text(R.string.error_open_capture)
+                if (generation == openGeneration) {
+                    _openProgress.value = null
+                    _openError.value = e.message ?: text(R.string.error_open_capture)
+                }
             }
         }
     }
@@ -628,25 +655,27 @@ class PacketListViewModel(
     }
 
     fun openRecentCapture(recent: RecentCapture) {
+        val generation = ++openGeneration
         openJob?.cancel()
         prepareForFileSwitch()
         openJob = viewModelScope.launch {
             _openError.value = null
             _openProgress.value = OpenProgress(text(R.string.progress_opening_file, recent.displayName))
             try {
+                closeJob?.join()
                 val rawId = recent.cellularRaw?.captureId ?: com.example.layanalyzer.data.CellularRawRepository.captureIdForFile(File(recent.localPath))
                 if (rawId != null) {
                     val job = currentCoroutineContext()
                     val rawRepository = com.example.layanalyzer.data.CellularRawRepository(appContext)
                     val file = withContext(Dispatchers.IO) { rawRepository.readable(rawId) { !job.isActive } }
-                    openPreparedFile(PreparedCapture(file, recent.displayName, file.length()))
+                    openPreparedFile(PreparedCapture(file, recent.displayName, file.length()), openGenerationToken = generation)
                     return@launch
                 }
                 val artifactId = withContext(Dispatchers.IO) {
                     captureArtifactRepository.captureIdForAnalysisFile(File(recent.localPath))
                 }
                 if (artifactId != null) {
-                    openArtifactCapture(artifactId, recent.displayName)
+                    openArtifactCapture(artifactId, recent.displayName, openGenerationToken = generation)
                     return@launch
                 }
                 openPreparedFile(
@@ -654,18 +683,23 @@ class PacketListViewModel(
                         file = File(recent.localPath),
                         displayName = recent.displayName,
                         sizeBytes = recent.sizeBytes
-                    )
+                    ),
+                    openGenerationToken = generation
                 )
             } catch (e: CancellationException) {
-                _openProgress.value = null
+                if (generation == openGeneration) _openProgress.value = null
+                throw e
             } catch (e: Exception) {
-                _openProgress.value = null
-            _openError.value = e.message ?: text(R.string.error_open_recent_capture)
+                if (generation == openGeneration) {
+                    _openProgress.value = null
+                    _openError.value = e.message ?: text(R.string.error_open_recent_capture)
+                }
             }
         }
     }
 
     fun cancelOpen() {
+        openGeneration++
         openJob?.cancel()
         openJob = null
         _openProgress.value = null
@@ -750,16 +784,29 @@ class PacketListViewModel(
 
     fun closeFile() {
         cancelCaptureExport()
+        statisticsExportJob?.cancel()
+        evidenceExportJob?.cancel()
+        httpObjectExportJob?.cancel()
+        decodeAsJob?.cancel()
         pendingCaptureExport = null
         activeArtifactId = null
         tlsImportController.invalidate()
+        openGeneration++
         sessionGeneration++
         sessionCoordinator.invalidateSession()
-        openJob?.cancel()
+        val previousOpenJob = openJob
+        val previousCloseJob = closeJob
+        previousOpenJob?.cancel()
+        openJob = null
         filterJob?.cancel()
         markAnalysisStale()
         _isFiltering.value = false
-        repository.closeFile()
+        // 立即重置 UI 状态并将原生关闭卸载到 IO 线程，避免主线程 ANR；串行等待前序打开/关闭结束。
+        closeJob = viewModelScope.launch(Dispatchers.IO) {
+            previousCloseJob?.join()
+            previousOpenJob?.join()
+            repository.closeFile()
+        }
         sessionPrefs.edit().clear().apply()
         _currentFile.value = null
         _workspacePage.value = WorkspacePage.Packets
@@ -868,12 +915,15 @@ class PacketListViewModel(
         val generation = analysisGeneration
         val analysisRevision = repository.currentAnalysisRevision()
         val expectedSession = sessionCoordinator.currentToken()
-        beginAnalysisJob(AnalysisScope.CurrentFilter, text(R.string.job_applying_filter), repository.getVisibleFrameCount().toLong())
+        beginAnalysisJob(AnalysisScope.CurrentFilter, text(R.string.job_applying_filter), _displayFilterUiState.value.visibleCount.toLong())
         filterJob = viewModelScope.launch {
             _isFiltering.value = true
             try {
-                val result = withContext(Dispatchers.IO) {
-                    sessionCoordinator.applyUserFilter(requestedFilter, expectedSession)
+                val (result, visibleCount, totalCount) = withContext(Dispatchers.IO) {
+                    val applied = sessionCoordinator.applyUserFilter(requestedFilter, expectedSession)
+                    val visible = if (applied.success) applied.filteredCount else repository.getVisibleFrameCount()
+                    val total = repository.getFrameCount()
+                    Triple(applied, visible, total)
                 }
                 if (!isActive || (generation != analysisGeneration || !repository.isAnalysisCurrent(analysisRevision))) return@launch
                 _filterResult.value = result
@@ -890,7 +940,7 @@ class PacketListViewModel(
                         syntaxStatus = FilterSyntaxStatus.Valid,
                         syntaxError = null,
                         visibleCount = result.filteredCount,
-                        totalCount = repository.getFrameCount()
+                        totalCount = totalCount
                     )
                     sessionPrefs.edit().putString("displayFilter", requestedFilter).apply()
                     _workspace.value?.let { workspace ->
@@ -904,8 +954,8 @@ class PacketListViewModel(
                     _displayFilterUiState.value = _displayFilterUiState.value.copy(
                         syntaxStatus = FilterSyntaxStatus.Invalid,
                         syntaxError = result.error,
-                        visibleCount = repository.getVisibleFrameCount(),
-                        totalCount = repository.getFrameCount()
+                        visibleCount = visibleCount,
+                        totalCount = totalCount
                     )
                 }
             } finally {
@@ -982,7 +1032,7 @@ class PacketListViewModel(
         val requestGeneration = searchRequestGeneration
         val generation = analysisGeneration
         val analysisRevision = repository.currentAnalysisRevision()
-        beginAnalysisJob(AnalysisScope.CurrentFilter, text(R.string.job_searching_packets), repository.getVisibleFrameCount().toLong())
+        beginAnalysisJob(AnalysisScope.CurrentFilter, text(R.string.job_searching_packets), _displayFilterUiState.value.visibleCount.toLong())
         searchJob = viewModelScope.launch {
             _searchState.value = state.copy(isSearching = true, error = null)
             try {
@@ -991,6 +1041,7 @@ class PacketListViewModel(
                         repository.searchPackets(state.mode, query)
                     }
                 }
+                result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
                 if (
                     !isActive ||
                     (generation != analysisGeneration || !repository.isAnalysisCurrent(analysisRevision)) ||
@@ -1139,45 +1190,51 @@ class PacketListViewModel(
                     withContext(Dispatchers.IO) {
                         repository.setNameResolutionEnabled(next.nameResolutionEnabled)
                     }
-                }
-                if (
-                    !isActive ||
-                    requestGeneration != preferencesRequestGeneration
-                ) {
-                    return@launch
-                }
-                if (espDecryptionChanged) {
-                    val espResult = withContext(Dispatchers.IO) {
-                        repository.setEspDecryptionMode(next.espDecryptionMode)
+                    if (!isActive || requestGeneration != preferencesRequestGeneration) {
+                        return@withLock
                     }
-                    if (!espResult.isSuccess) {
-                        // fail-closed：原生拒绝了就回滚，内存与持久化都要回到旧值
-                        _preferences.value = EspDecryptionPreferenceOps.resolve(previous, next, espResult.error)
-                            .copy(offlineFeatures = _preferences.value.offlineFeatures)
-                        saveAnalyzerPreferences(_preferences.value)
-                        _espDecryptionNotice.value = espResult.error
-                        return@launch
+                    if (espDecryptionChanged) {
+                        val espResult = withContext(Dispatchers.IO) {
+                            repository.setEspDecryptionMode(next.espDecryptionMode)
+                        }
+                        if (!isActive || requestGeneration != preferencesRequestGeneration) {
+                            return@withLock
+                        }
+                        if (!espResult.isSuccess) {
+                            // fail-closed：原生拒绝了就回滚，内存与持久化都要回到旧值
+                            _preferences.value = EspDecryptionPreferenceOps.resolve(previous, next, espResult.error)
+                                .copy(offlineFeatures = _preferences.value.offlineFeatures)
+                            saveAnalyzerPreferences(_preferences.value)
+                            _espDecryptionNotice.value = espResult.error
+                            return@withLock
+                        }
+                        reportEspDecryptionOutcome(espResult)
                     }
-                    reportEspDecryptionOutcome(espResult)
-                }
-                if (heuristicChanged) {
-                    val result = withContext(Dispatchers.IO) {
-                        repository.setRtpHeuristicEnabled(next.rtpHeuristicEnabled)
-                    }
-                    if (!result.isSuccess) {
-                        // fail-closed：原生拒绝了就回滚，内存与持久化都要回到旧值
-                        _preferences.value = RtpHeuristicPreferenceOps.resolve(previous, next, result.error)
-                            .copy(offlineFeatures = _preferences.value.offlineFeatures)
-                        saveAnalyzerPreferences(_preferences.value)
-                        _exportState.value = ExportUiState(error = result.error)
+                    if (heuristicChanged) {
+                        val result = withContext(Dispatchers.IO) {
+                            repository.setRtpHeuristicEnabled(next.rtpHeuristicEnabled)
+                        }
+                        if (!isActive || requestGeneration != preferencesRequestGeneration) {
+                            return@withLock
+                        }
+                        if (!result.isSuccess) {
+                            // fail-closed：原生拒绝了就回滚，内存与持久化都要回到旧值
+                            _preferences.value = RtpHeuristicPreferenceOps.resolve(previous, next, result.error)
+                                .copy(offlineFeatures = _preferences.value.offlineFeatures)
+                            saveAnalyzerPreferences(_preferences.value)
+                            _exportState.value = ExportUiState(error = result.error)
+                            _rtpHeuristicApplyVersion.value += 1
+                            return@withLock
+                        }
+                        val filterToReapply = _displayFilterUiState.value.appliedExpression
+                        sessionCoordinator.applyUserFilter(filterToReapply, sessionCoordinator.currentToken())
+                        if (!isActive || requestGeneration != preferencesRequestGeneration) {
+                            return@withLock
+                        }
                         _rtpHeuristicApplyVersion.value += 1
-                        return@launch
                     }
-                    val filterToReapply = _displayFilterUiState.value.appliedExpression
-                    sessionCoordinator.applyUserFilter(filterToReapply, sessionCoordinator.currentToken())
-                    _rtpHeuristicApplyVersion.value += 1
+                    pagerGeneration.value += 1
                 }
-                pagerGeneration.value += 1
             } finally {
                 if (requestGeneration == preferencesRequestGeneration) {
                     preferencesJob = null
@@ -1188,24 +1245,33 @@ class PacketListViewModel(
 
     fun exportFilteredCaptureForShare() {
         val info = _currentFile.value ?: return
+        captureExportJob?.cancel()
         captureExportUsesNative = true
         captureExportJob = viewModelScope.launch {
+            val owner = coroutineContext[Job]
             _exportState.value = ExportUiState(isExporting = true, canCancelCaptureExport = true)
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    val extension = if (info.cellularTimeline) "pcapng" else "pcap"
-                    val fileName = "filtered-${System.currentTimeMillis()}.$extension"
-                    val file = createExportFile(fileName)
-                    exportUserFilteredCapture(file, info)
-                    val mime = if (info.cellularTimeline) com.example.layanalyzer.data.CellularTimeline.MIME
-                        else "application/vnd.tcpdump.pcap"
-                    ExportResult(file.absolutePath, fileName, mime)
+            try {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val extension = if (info.cellularTimeline) "pcapng" else "pcap"
+                        val fileName = "filtered-${System.currentTimeMillis()}.$extension"
+                        val file = createExportFile(fileName)
+                        exportUserFilteredCapture(file, info)
+                        val mime = if (info.cellularTimeline) com.example.layanalyzer.data.CellularTimeline.MIME
+                            else "application/vnd.tcpdump.pcap"
+                        ExportResult(file.absolutePath, fileName, mime)
+                    }
                 }
+                result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                if (captureExportJob === owner) {
+                    _exportState.value = result.fold(
+                        onSuccess = { ExportUiState(message = text(R.string.export_filtered_complete), shareResult = it) },
+                        onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_filtered_capture)) }
+                    )
+                }
+            } finally {
+                if (captureExportJob === owner) captureExportJob = null
             }
-            _exportState.value = result.fold(
-                onSuccess = { ExportUiState(message = text(R.string.export_filtered_complete), shareResult = it) },
-                onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_filtered_capture)) }
-            )
         }
     }
 
@@ -1294,6 +1360,9 @@ class PacketListViewModel(
                         else R.string.tls_capture_export_failed
                     ))
                 }
+                if (error is CancellationException) throw error
+            } finally {
+                if (captureExportJob === owner) captureExportJob = null
             }
         }
     }
@@ -1307,34 +1376,47 @@ class PacketListViewModel(
     }
 
     fun importTlsCaptureBundle(uri: Uri) {
+        val generation = ++openGeneration
         openJob?.cancel()
         prepareForFileSwitch()
         openJob = viewModelScope.launch {
             _openError.value = null
             _openProgress.value = OpenProgress(text(R.string.tls_capture_import_progress))
             try {
+                closeJob?.join()
                 val id = withContext(Dispatchers.IO) {
                     val work = coroutineContext
                     appContext.contentResolver.openInputStream(uri)?.use {
                         tlsCaptureBundle.importComplete(it) { work.ensureActive() }
                     } ?: error("BUNDLE_UNAVAILABLE")
                 }
-                openArtifactCapture(id)
-            } catch (_: CancellationException) {
-                _openProgress.value = null
+                openArtifactCapture(id, openGenerationToken = generation)
+            } catch (e: CancellationException) {
+                if (generation == openGeneration) _openProgress.value = null
+                throw e
             } catch (_: Exception) {
-                _openProgress.value = null
-                _openError.value = text(R.string.tls_capture_import_failed)
+                if (generation == openGeneration) {
+                    _openProgress.value = null
+                    _openError.value = text(R.string.tls_capture_import_failed)
+                }
             }
         }
     }
 
-    private suspend fun openArtifactCapture(captureId: String, displayName: String? = null) {
+    private suspend fun openArtifactCapture(
+        captureId: String,
+        displayName: String? = null,
+        openGenerationToken: Long = openGeneration
+    ) {
         when (val resolution = resolveSavedCaptureOpen(captureArtifactRepository.legacyCaptureFile(captureId))) {
             is SavedCaptureOpenResolution.Open -> {
                 val plan = resolution.plan
                 val name = displayName ?: withContext(Dispatchers.IO) { captureDisplayNames.read(plan.analysisFile) }
-                openPreparedFile(PreparedCapture(plan.analysisFile, name ?: "$captureId.pcap", plan.byteLength), plan)
+                openPreparedFile(
+                    PreparedCapture(plan.analysisFile, name ?: "$captureId.pcap", plan.byteLength),
+                    plan,
+                    openGenerationToken = openGenerationToken
+                )
             }
             else -> error("CAPTURE_CONTEXT_MISSING")
         }
@@ -1342,29 +1424,40 @@ class PacketListViewModel(
 
     fun exportStatisticsCsv(table: String) {
         val statistics = _statisticsState.value.statistics ?: return
-        viewModelScope.launch(Dispatchers.IO) {
+        statisticsExportJob?.cancel()
+        statisticsExportJob = viewModelScope.launch {
+            val owner = coroutineContext[Job]
             _exportState.value = ExportUiState(isExporting = true)
-            val result = runCatching {
-                val file = createExportFile("$table-${System.currentTimeMillis()}.csv")
-                file.bufferedWriter().use { writer ->
-                    if (table == "conversations") {
-                        writer.appendLine("type,endpoint_a,port_a,endpoint_b,port_b,packets,bytes,start_time,duration,a_to_b,b_to_a")
-                        statistics.conversations.forEach { row ->
-                            writer.appendLine(listOf(row.type, row.endpointA, row.portA, row.endpointB, row.portB, row.packets, row.bytes, row.startTime, row.duration, row.aToBPackets, row.bToAPackets).joinToString(",") { csvCell(it) })
+            try {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val file = createExportFile("$table-${System.currentTimeMillis()}.csv")
+                        file.bufferedWriter().use { writer ->
+                            if (table == "conversations") {
+                                writer.appendLine("type,endpoint_a,port_a,endpoint_b,port_b,packets,bytes,start_time,duration,a_to_b,b_to_a")
+                                statistics.conversations.forEach { row ->
+                                    writer.appendLine(listOf(row.type, row.endpointA, row.portA, row.endpointB, row.portB, row.packets, row.bytes, row.startTime, row.duration, row.aToBPackets, row.bToAPackets).joinToString(",") { csvCell(it) })
+                                }
+                            } else {
+                                writer.appendLine("type,address,port,packets,bytes,sent_packets,received_packets")
+                                statistics.endpoints.forEach { row ->
+                                    writer.appendLine(listOf(row.type, row.address, row.port, row.packets, row.bytes, row.sentPackets, row.receivedPackets).joinToString(",") { csvCell(it) })
+                                }
+                            }
                         }
-                    } else {
-                        writer.appendLine("type,address,port,packets,bytes,sent_packets,received_packets")
-                        statistics.endpoints.forEach { row ->
-                            writer.appendLine(listOf(row.type, row.address, row.port, row.packets, row.bytes, row.sentPackets, row.receivedPackets).joinToString(",") { csvCell(it) })
-                        }
+                        ExportResult(file.absolutePath, file.name, "text/csv")
                     }
                 }
-                ExportResult(file.absolutePath, file.name, "text/csv")
+                result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                if (statisticsExportJob === owner) {
+                    _exportState.value = result.fold(
+                        onSuccess = { ExportUiState(message = text(R.string.export_csv_complete), shareResult = it) },
+                        onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_csv)) }
+                    )
+                }
+            } finally {
+                if (statisticsExportJob === owner) statisticsExportJob = null
             }
-            _exportState.value = result.fold(
-                onSuccess = { ExportUiState(message = text(R.string.export_csv_complete), shareResult = it) },
-                onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_csv)) }
-            )
         }
     }
 
@@ -1404,10 +1497,13 @@ class PacketListViewModel(
     ) {
         val info = _currentFile.value ?: return
         val plan = EvidenceExportPlanner.planFor(mode, scope)
-        viewModelScope.launch {
-            beginAnalysisJob(currentScope(), text(R.string.job_building_evidence), repository.getVisibleFrameCount().toLong())
+        evidenceExportJob?.cancel()
+        evidenceExportJob = viewModelScope.launch {
+            val owner = coroutineContext[Job]
+            beginAnalysisJob(currentScope(), text(R.string.job_building_evidence), _displayFilterUiState.value.visibleCount.toLong())
             _exportState.value = ExportUiState(isExporting = true)
-            val result = runCatching {
+            try {
+                val result = runCatching {
                 withContext(Dispatchers.IO) {
                     val workspace = _workspace.value
                     // Fail closed before any work: the evidence-frame scope
@@ -1632,27 +1728,35 @@ class PacketListViewModel(
                     ExportResult(packageFile.absolutePath, packageFile.name, "application/zip")
                 }
             }
-            _exportState.value = result.fold(
-                onSuccess = { generated ->
-                    _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Completed, message = text(R.string.job_evidence_ready))
-                    val destination = pendingEvidenceDestination.also { pendingEvidenceDestination = null }
-                    if (destination == null) {
-                        ExportUiState(message = text(R.string.evidence_package_complete, mode.name), shareResult = generated)
-                    } else {
-                        runCatching {
-                            withContext(Dispatchers.IO) {
-                                appContext.contentResolver.openOutputStream(destination, "w")?.use { output ->
-                                    File(generated.filePath).inputStream().use { input -> input.copyTo(output) }
-                                } ?: throw IllegalStateException(text(R.string.error_write_destination))
+            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            if (evidenceExportJob === owner) {
+                _exportState.value = result.fold(
+                    onSuccess = { generated ->
+                        _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Completed, message = text(R.string.job_evidence_ready))
+                        val destination = pendingEvidenceDestination.also { pendingEvidenceDestination = null }
+                        if (destination == null) {
+                            ExportUiState(message = text(R.string.evidence_package_complete, mode.name), shareResult = generated)
+                        } else {
+                            val copyResult = runCatching {
+                                withContext(Dispatchers.IO) {
+                                    appContext.contentResolver.openOutputStream(destination, "w")?.use { output ->
+                                        File(generated.filePath).inputStream().use { input -> input.copyTo(output) }
+                                    } ?: throw IllegalStateException(text(R.string.error_write_destination))
+                                }
                             }
-                        }.fold(
-                            onSuccess = { ExportUiState(message = "证据包已保存到所选位置。") },
-                            onFailure = { ExportUiState(error = it.message ?: text(R.string.error_save_evidence)) }
-                        )
-                    }
-                },
-                onFailure = { _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Failed, errorCode = "EVIDENCE_EXPORT_FAILED", message = it.message); ExportUiState(error = it.message ?: text(R.string.error_generate_evidence)) }
-            )
+                            copyResult.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                            copyResult.fold(
+                                onSuccess = { ExportUiState(message = "证据包已保存到所选位置。") },
+                                onFailure = { ExportUiState(error = it.message ?: text(R.string.error_save_evidence)) }
+                            )
+                        }
+                    },
+                    onFailure = { _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Failed, errorCode = "EVIDENCE_EXPORT_FAILED", message = it.message); ExportUiState(error = it.message ?: text(R.string.error_generate_evidence)) }
+                )
+            }
+            } finally {
+                if (evidenceExportJob === owner) evidenceExportJob = null
+            }
         }
     }
 
@@ -1731,39 +1835,48 @@ class PacketListViewModel(
 
     fun saveFilteredCapture(uri: Uri) {
         val info = _currentFile.value ?: return
+        captureExportJob?.cancel()
         captureExportUsesNative = true
         captureExportJob = viewModelScope.launch {
+            val owner = coroutineContext[Job]
             _exportState.value = ExportUiState(isExporting = true, canCancelCaptureExport = true)
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    val extension = if (info.cellularTimeline) "pcapng" else "pcap"
-                    val temporary = createExportFile(".${UUID.randomUUID()}.$extension")
-                    try {
-                        exportUserFilteredCapture(temporary, info)
-                        appContext.contentResolver.openOutputStream(uri, "w")?.use { output ->
-                            temporary.inputStream().use { input ->
-                                val buffer = ByteArray(65536)
-                                while (true) {
-                                    ensureActive()
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    output.write(buffer, 0, count)
+            try {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val extension = if (info.cellularTimeline) "pcapng" else "pcap"
+                        val temporary = createExportFile(".${UUID.randomUUID()}.$extension")
+                        try {
+                            exportUserFilteredCapture(temporary, info)
+                            appContext.contentResolver.openOutputStream(uri, "w")?.use { output ->
+                                temporary.inputStream().use { input ->
+                                    val buffer = ByteArray(65536)
+                                    while (true) {
+                                        ensureActive()
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        output.write(buffer, 0, count)
+                                    }
                                 }
+                            } ?: throw IllegalStateException(text(R.string.error_write_destination))
+                        } catch (failure: Exception) {
+                            if (info.cellularTimeline) withContext(kotlinx.coroutines.NonCancellable) {
+                                runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, uri) }
                             }
-                        } ?: throw IllegalStateException(text(R.string.error_write_destination))
-                    } catch (failure: Exception) {
-                        if (info.cellularTimeline) withContext(kotlinx.coroutines.NonCancellable) {
-                            runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, uri) }
+                            throw failure
+                        } finally {
+                            temporary.delete()
                         }
-                        throw failure
-                    } finally {
-                        temporary.delete()
+                    }
+                    ExportUiState(message = text(R.string.export_saved_location, info.displayName))
+                }
+                result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                if (captureExportJob === owner) {
+                    _exportState.value = result.getOrElse {
+                        ExportUiState(error = it.message ?: text(R.string.error_save_filtered_capture))
                     }
                 }
-                ExportUiState(message = text(R.string.export_saved_location, info.displayName))
-            }
-            _exportState.value = result.getOrElse {
-                ExportUiState(error = it.message ?: text(R.string.error_save_filtered_capture))
+            } finally {
+                if (captureExportJob === owner) captureExportJob = null
             }
         }
     }
@@ -1826,7 +1939,15 @@ class PacketListViewModel(
                 // (step 2, C05/C08).
                 putExtra(LiveCaptureVpnService.EXTRA_TLS_SETTINGS, TlsCaptureSettingsJson.encode(frozen.tls))
             }
-            ContextCompat.startForegroundService(appContext, intent)
+            try {
+                ContextCompat.startForegroundService(appContext, intent)
+            } catch (error: IllegalStateException) {
+                LiveCaptureStore.fail(error.message ?: text(R.string.error_capture_notification))
+                return@launch
+            } catch (error: SecurityException) {
+                LiveCaptureStore.fail(error.message ?: text(R.string.error_capture_notification))
+                return@launch
+            }
         }
     }
 
@@ -1878,6 +1999,7 @@ class PacketListViewModel(
             _openError.value = text(R.string.error_saved_capture_missing)
             return
         }
+        val generation = ++openGeneration
         openJob?.cancel()
         prepareForFileSwitch()
         openJob = viewModelScope.launch {
@@ -1885,6 +2007,7 @@ class PacketListViewModel(
             _savedCaptureOpenInfo.value = null
             _openProgress.value = OpenProgress(text(R.string.progress_opening_file, savedCapture.name))
             try {
+                closeJob?.join()
                 when (val resolution = resolveSavedCaptureOpen(savedCapture)) {
                     is SavedCaptureOpenResolution.DirectOpen ->
                         openPreparedFile(
@@ -1892,11 +2015,14 @@ class PacketListViewModel(
                                 file = savedCapture,
                                 displayName = savedCapture.name,
                                 sizeBytes = savedCapture.length()
-                            )
+                            ),
+                            openGenerationToken = generation
                         )
                     is SavedCaptureOpenResolution.Unavailable -> {
-                        _openProgress.value = null
-                        _openError.value = text(openFailureMessage(resolution.failure))
+                        if (generation == openGeneration) {
+                            _openProgress.value = null
+                            _openError.value = text(openFailureMessage(resolution.failure))
+                        }
                     }
                     is SavedCaptureOpenResolution.Open -> {
                         val plan = resolution.plan
@@ -1906,16 +2032,20 @@ class PacketListViewModel(
                                 displayName = savedCapture.name,
                                 sizeBytes = plan.byteLength
                             ),
-                            plan
+                            plan,
+                            openGenerationToken = generation
                         )
                     }
-                    SavedCaptureOpenResolution.None -> _openProgress.value = null
+                    SavedCaptureOpenResolution.None -> if (generation == openGeneration) _openProgress.value = null
                 }
             } catch (e: CancellationException) {
-                _openProgress.value = null
+                if (generation == openGeneration) _openProgress.value = null
+                throw e
             } catch (e: Exception) {
-                _openProgress.value = null
-                _openError.value = e.message ?: text(R.string.error_open_live_capture)
+                if (generation == openGeneration) {
+                    _openProgress.value = null
+                    _openError.value = e.message ?: text(R.string.error_open_live_capture)
+                }
             }
         }
     }
@@ -2124,6 +2254,7 @@ class PacketListViewModel(
     fun closeTlsFollow() {
         tlsFollowJob?.cancel()
         tlsFollowExportJob?.cancel()
+        tlsFollowExportJob = null
         _tlsFollowViewer.value = null
         _tlsFollowExportState.value = ExportUiState()
     }
@@ -2143,56 +2274,61 @@ class PacketListViewModel(
         val expected = repository.currentAnalysisRevision()
         tlsFollowExportJob?.cancel()
         tlsFollowExportJob = viewModelScope.launch {
+            val owner = coroutineContext[Job]
             _tlsFollowExportState.value = ExportUiState(isExporting = true)
-            val exported = try {
-                withContext(Dispatchers.IO) {
-                    repository.withCaptureExport(expected) {
-                        val file = createExportFile(
-                            TlsFollowUiState.defaultExportFileName(viewer.frameNumber, viewer.result.streamId)
-                        )
-                        try {
-                            val report = repository.exportTlsFollowStream(viewer.frameNumber, expected, file.absolutePath)
-                            when (val outcome = TlsFollowUiState.exportOutcome(report)) {
-                                is TlsFollowExportOutcome.Success -> ExportResult(
-                                    filePath = file.absolutePath,
-                                    displayName = file.name,
-                                    mimeType = "application/octet-stream"
-                                ) to text(
-                                    if (outcome.truncated) R.string.tls_follow_export_truncated
-                                    else R.string.tls_follow_exported,
-                                    outcome.byteLength
-                                )
-                                TlsFollowExportOutcome.Cancelled -> {
-                                    file.delete()
-                                    null
+            try {
+                val exported = try {
+                    withContext(Dispatchers.IO) {
+                        repository.withCaptureExport(expected) {
+                            val file = createExportFile(
+                                TlsFollowUiState.defaultExportFileName(viewer.frameNumber, viewer.result.streamId)
+                            )
+                            try {
+                                val report = repository.exportTlsFollowStream(viewer.frameNumber, expected, file.absolutePath)
+                                when (val outcome = TlsFollowUiState.exportOutcome(report)) {
+                                    is TlsFollowExportOutcome.Success -> ExportResult(
+                                        filePath = file.absolutePath,
+                                        displayName = file.name,
+                                        mimeType = "application/octet-stream"
+                                    ) to text(
+                                        if (outcome.truncated) R.string.tls_follow_export_truncated
+                                        else R.string.tls_follow_exported,
+                                        outcome.byteLength
+                                    )
+                                    TlsFollowExportOutcome.Cancelled -> {
+                                        file.delete()
+                                        null
+                                    }
+                                    is TlsFollowExportOutcome.Failed -> {
+                                        file.delete()
+                                        throw TlsFollowException(outcome.errorCode.wireName)
+                                    }
                                 }
-                                is TlsFollowExportOutcome.Failed -> {
-                                    file.delete()
-                                    throw TlsFollowException(outcome.errorCode.wireName)
-                                }
+                            } catch (error: Throwable) {
+                                file.delete()
+                                throw error
                             }
-                        } catch (error: Throwable) {
-                            file.delete()
-                            throw error
                         }
                     }
+                } catch (e: CancellationException) {
+                    if (tlsFollowExportJob === owner && repository.isAnalysisCurrent(expected)) {
+                        _tlsFollowExportState.value = ExportUiState(error = text(R.string.tls_follow_export_cancelled))
+                    }
+                    throw e
+                } catch (e: Exception) {
+                    if (tlsFollowExportJob === owner && repository.isAnalysisCurrent(expected)) {
+                        _tlsFollowExportState.value = ExportUiState(error = text(R.string.error_tls_follow_export))
+                    }
+                    return@launch
                 }
-            } catch (e: CancellationException) {
-                if (repository.isAnalysisCurrent(expected)) {
-                    _tlsFollowExportState.value = ExportUiState(error = text(R.string.tls_follow_export_cancelled))
+                if (tlsFollowExportJob !== owner || !repository.isAnalysisCurrent(expected)) return@launch
+                _tlsFollowExportState.value = if (exported == null) {
+                    ExportUiState(error = text(R.string.tls_follow_export_cancelled))
+                } else {
+                    ExportUiState(message = exported.second, shareResult = exported.first)
                 }
-                return@launch
-            } catch (e: Exception) {
-                if (repository.isAnalysisCurrent(expected)) {
-                    _tlsFollowExportState.value = ExportUiState(error = text(R.string.error_tls_follow_export))
-                }
-                return@launch
-            }
-            if (!repository.isAnalysisCurrent(expected)) return@launch
-            _tlsFollowExportState.value = if (exported == null) {
-                ExportUiState(error = text(R.string.tls_follow_export_cancelled))
-            } else {
-                ExportUiState(message = exported.second, shareResult = exported.first)
+            } finally {
+                if (tlsFollowExportJob === owner) tlsFollowExportJob = null
             }
         }
     }
@@ -2243,26 +2379,35 @@ class PacketListViewModel(
 
     fun exportHttpObjectForShare(entry: HttpObjectEntry) {
         val expected = repository.currentAnalysisRevision()
-        viewModelScope.launch {
+        httpObjectExportJob?.cancel()
+        httpObjectExportJob = viewModelScope.launch {
+            val owner = coroutineContext[Job]
             _exportState.value = ExportUiState(isExporting = true)
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    repository.withCaptureExport(expected) {
-                        val payload = repository.getHttpObjectPayload(entry.id, expected)
-                        check(payload.isNotEmpty() || entry.size == 0L) {
-                            text(R.string.error_http_object_payload)
+            try {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        repository.withCaptureExport(expected) {
+                            val payload = repository.getHttpObjectPayload(entry.id, expected)
+                            check(payload.isNotEmpty() || entry.size == 0L) {
+                                text(R.string.error_http_object_payload)
+                            }
+                            val displayName = sanitizeFileName(entry.filename)
+                            val file = createExportFile("${System.currentTimeMillis()}-$displayName")
+                            file.outputStream().use { it.write(payload) }
+                            ExportResult(file.absolutePath, displayName, entry.contentType)
                         }
-                        val displayName = sanitizeFileName(entry.filename)
-                        val file = createExportFile("${System.currentTimeMillis()}-$displayName")
-                        file.outputStream().use { it.write(payload) }
-                        ExportResult(file.absolutePath, displayName, entry.contentType)
                     }
                 }
+                result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                if (httpObjectExportJob === owner) {
+                    _exportState.value = result.fold(
+                        onSuccess = { if (repository.isAnalysisCurrent(expected)) ExportUiState(message = text(R.string.http_object_exported), shareResult = it) else ExportUiState() },
+                        onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_http_object)) }
+                    )
+                }
+            } finally {
+                if (httpObjectExportJob === owner) httpObjectExportJob = null
             }
-            _exportState.value = result.fold(
-                onSuccess = { if (repository.isAnalysisCurrent(expected)) ExportUiState(message = text(R.string.http_object_exported), shareResult = it) else ExportUiState() },
-                onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_http_object)) }
-            )
         }
     }
 
@@ -2270,42 +2415,51 @@ class PacketListViewModel(
         val expected = repository.currentAnalysisRevision()
         val objects = _httpObjectsState.value.objects
         if (objects.isEmpty()) return
-        viewModelScope.launch {
+        httpObjectExportJob?.cancel()
+        httpObjectExportJob = viewModelScope.launch {
+            val owner = coroutineContext[Job]
             _exportState.value = ExportUiState(isExporting = true)
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    repository.withCaptureExport(expected) {
-                        val displayName = "http-objects-${System.currentTimeMillis()}.zip"
-                        val file = createExportFile(displayName)
-                        val usedNames = mutableSetOf<String>()
-                        ZipOutputStream(file.outputStream()).use { zip ->
-                            objects.forEach { entry ->
-                                val payload = repository.getHttpObjectPayload(entry.id, expected)
-                                check(payload.isNotEmpty() || entry.size == 0L) {
-                                    text(R.string.error_http_object_payload)
+            try {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        repository.withCaptureExport(expected) {
+                            val displayName = "http-objects-${System.currentTimeMillis()}.zip"
+                            val file = createExportFile(displayName)
+                            val usedNames = mutableSetOf<String>()
+                            ZipOutputStream(file.outputStream()).use { zip ->
+                                objects.forEach { entry ->
+                                    val payload = repository.getHttpObjectPayload(entry.id, expected)
+                                    check(payload.isNotEmpty() || entry.size == 0L) {
+                                        text(R.string.error_http_object_payload)
+                                    }
+                                    val baseName = sanitizeFileName(entry.filename)
+                                    var name = baseName
+                                    var suffix = 2
+                                    while (!usedNames.add(name)) {
+                                        val extension = baseName.substringAfterLast('.', "")
+                                        val stem = baseName.substringBeforeLast('.', baseName)
+                                        name = if (extension.isBlank()) "$stem-$suffix" else "$stem-$suffix.$extension"
+                                        suffix++
+                                    }
+                                    zip.putNextEntry(ZipEntry(name))
+                                    zip.write(payload)
+                                    zip.closeEntry()
                                 }
-                                val baseName = sanitizeFileName(entry.filename)
-                                var name = baseName
-                                var suffix = 2
-                                while (!usedNames.add(name)) {
-                                    val extension = baseName.substringAfterLast('.', "")
-                                    val stem = baseName.substringBeforeLast('.', baseName)
-                                    name = if (extension.isBlank()) "$stem-$suffix" else "$stem-$suffix.$extension"
-                                    suffix++
-                                }
-                                zip.putNextEntry(ZipEntry(name))
-                                zip.write(payload)
-                                zip.closeEntry()
                             }
+                            ExportResult(file.absolutePath, displayName, "application/zip")
                         }
-                        ExportResult(file.absolutePath, displayName, "application/zip")
                     }
                 }
+                result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                if (httpObjectExportJob === owner) {
+                    _exportState.value = result.fold(
+                        onSuccess = { if (repository.isAnalysisCurrent(expected)) ExportUiState(message = text(R.string.http_objects_exported), shareResult = it) else ExportUiState() },
+                        onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_http_objects)) }
+                    )
+                }
+            } finally {
+                if (httpObjectExportJob === owner) httpObjectExportJob = null
             }
-            _exportState.value = result.fold(
-                onSuccess = { if (repository.isAnalysisCurrent(expected)) ExportUiState(message = text(R.string.http_objects_exported), shareResult = it) else ExportUiState() },
-                onFailure = { ExportUiState(error = it.message ?: text(R.string.error_export_http_objects)) }
-            )
         }
     }
 
@@ -2340,29 +2494,41 @@ class PacketListViewModel(
         val expectedSessionHandle = repository.currentSessionHandle()
         val expectedSession = sessionCoordinator.currentToken()
         val targetSessionGeneration = sessionGeneration
-        viewModelScope.launch {
-            markAnalysisStale()
-            val result = withContext(Dispatchers.IO) {
-                repository.applyDecodeAsRule(rule, expectedSessionHandle)
-            }
-            if (!isActive || targetSessionGeneration != sessionGeneration) return@launch
-            if (result.success) {
-                // A Decode As rule changes what the engine reports for the same
-                // frames, so every Agent tool result cached for this capture is
-                // now describing the previous dissection.
-                sessionCoordinator.bumpAnalysisConfigVersion()
-                val filterToReapply = _displayFilterUiState.value.appliedExpression
-                val refreshedFilter = withContext(Dispatchers.IO) {
-                    sessionCoordinator.applyUserFilter(filterToReapply, expectedSession)
+        decodeAsJob = viewModelScope.launch {
+            decodeAsMutex.withLock {
+                if (!isActive || targetSessionGeneration != sessionGeneration) return@withLock
+                val lockedConflicts = _decodeAsRules.value.any { existing ->
+                    existing.transport == rule.transport && existing.ports.any(rule.ports::contains)
                 }
-                if (!isActive || targetSessionGeneration != sessionGeneration) return@launch
-                _decodeAsRules.value = _decodeAsRules.value + rule
-                if (refreshedFilter.success) {
-                    _filterResult.value = refreshedFilter
+                if (lockedConflicts) {
+                    _exportState.value = ExportUiState(
+                        error = text(R.string.error_decode_as_conflict)
+                    )
+                    return@withLock
                 }
-                pagerGeneration.value += 1
-            } else {
-                _exportState.value = ExportUiState(error = result.error ?: text(R.string.error_apply_decode_as))
+                markAnalysisStale()
+                val result = withContext(Dispatchers.IO) {
+                    repository.applyDecodeAsRule(rule, expectedSessionHandle)
+                }
+                if (!isActive || targetSessionGeneration != sessionGeneration) return@withLock
+                if (result.success) {
+                    // A Decode As rule changes what the engine reports for the same
+                    // frames, so every Agent tool result cached for this capture is
+                    // now describing the previous dissection.
+                    sessionCoordinator.bumpAnalysisConfigVersion()
+                    val filterToReapply = _displayFilterUiState.value.appliedExpression
+                    val refreshedFilter = withContext(Dispatchers.IO) {
+                        sessionCoordinator.applyUserFilter(filterToReapply, expectedSession)
+                    }
+                    if (!isActive || targetSessionGeneration != sessionGeneration) return@withLock
+                    _decodeAsRules.value = _decodeAsRules.value + rule
+                    if (refreshedFilter.success) {
+                        _filterResult.value = refreshedFilter
+                    }
+                    pagerGeneration.value += 1
+                } else {
+                    _exportState.value = ExportUiState(error = result.error ?: text(R.string.error_apply_decode_as))
+                }
             }
         }
     }
@@ -2371,23 +2537,26 @@ class PacketListViewModel(
         val expectedSessionHandle = repository.currentSessionHandle()
         val expectedSession = sessionCoordinator.currentToken()
         val targetSessionGeneration = sessionGeneration
-        viewModelScope.launch {
-            markAnalysisStale()
-            withContext(Dispatchers.IO) {
-                repository.resetDecodeAsRule(rule, expectedSessionHandle)
+        decodeAsJob = viewModelScope.launch {
+            decodeAsMutex.withLock {
+                if (!isActive || targetSessionGeneration != sessionGeneration) return@withLock
+                markAnalysisStale()
+                withContext(Dispatchers.IO) {
+                    repository.resetDecodeAsRule(rule, expectedSessionHandle)
+                }
+                if (!isActive || targetSessionGeneration != sessionGeneration) return@withLock
+                sessionCoordinator.bumpAnalysisConfigVersion()
+                val filterToReapply = _displayFilterUiState.value.appliedExpression
+                val refreshedFilter = withContext(Dispatchers.IO) {
+                    sessionCoordinator.applyUserFilter(filterToReapply, expectedSession)
+                }
+                if (!isActive || targetSessionGeneration != sessionGeneration) return@withLock
+                _decodeAsRules.value = _decodeAsRules.value.filterNot { it.id == rule.id }
+                if (refreshedFilter.success) {
+                    _filterResult.value = refreshedFilter
+                }
+                pagerGeneration.value += 1
             }
-            if (!isActive || targetSessionGeneration != sessionGeneration) return@launch
-            sessionCoordinator.bumpAnalysisConfigVersion()
-            val filterToReapply = _displayFilterUiState.value.appliedExpression
-            val refreshedFilter = withContext(Dispatchers.IO) {
-                sessionCoordinator.applyUserFilter(filterToReapply, expectedSession)
-            }
-            if (!isActive || targetSessionGeneration != sessionGeneration) return@launch
-            _decodeAsRules.value = _decodeAsRules.value.filterNot { it.id == rule.id }
-            if (refreshedFilter.success) {
-                _filterResult.value = refreshedFilter
-            }
-            pagerGeneration.value += 1
         }
     }
 
@@ -2773,8 +2942,11 @@ class PacketListViewModel(
         }
         val expected = repository.currentAnalysisRevision()
         viewModelScope.launch(Dispatchers.IO) {
-            if (repository.isAnalysisCurrent(expected)) {
-                runCatching { repository.withCaptureExport(expected) { workspaceStore.save(workspace) } }
+            workspaceSaveMutex.withLock {
+                val latest = _workspace.value?.takeIf { it.fileFingerprint == workspace.fileFingerprint } ?: workspace
+                if (repository.isAnalysisCurrent(expected)) {
+                    runCatching { repository.withCaptureExport(expected) { workspaceStore.save(latest) } }
+                }
             }
         }
     }
@@ -2803,7 +2975,7 @@ class PacketListViewModel(
         val generation = analysisGeneration
         val analysisRevision = repository.currentAnalysisRevision()
         communicationJob = viewModelScope.launch {
-            beginAnalysisJob(currentScope(), text(R.string.job_analyzing_communication), repository.getVisibleFrameCount().toLong())
+            beginAnalysisJob(currentScope(), text(R.string.job_analyzing_communication), _displayFilterUiState.value.visibleCount.toLong())
             _communicationAnalysis.value = _communicationAnalysis.value.copy(isLoading = true, error = null)
             val result = runCatching {
                 withContext(Dispatchers.IO) { repository.buildCommunicationAnalysis() }
@@ -2846,6 +3018,7 @@ class PacketListViewModel(
      * file it owns — never the original PCAP or a segment.
      */
     private suspend fun openPreparedFile(prepared: PreparedCapture, plan: CaptureOpenPlan.Open? = null,
+                                         openGenerationToken: Long = openGeneration,
                                          onNativeOpened: () -> Unit = {}) {
         val opening = currentCoroutineContext()
         if (!prepared.file.exists()) {
@@ -2864,14 +3037,14 @@ class PacketListViewModel(
                     displayName = prepared.displayName,
                     sizeBytes = prepared.sizeBytes
                 ) { framesIndexed, bytesRead, totalBytes ->
-                    if (!opening.isActive) return@openFile false
+                    if (!opening.isActive || openGenerationToken != openGeneration) return@openFile false
                     _openProgress.value = OpenProgress(
                         message = text(R.string.progress_indexing_file, prepared.displayName),
                         framesIndexed = framesIndexed,
                         bytesRead = bytesRead,
                         totalBytes = totalBytes
                     )
-                    opening.isActive
+                    opening.isActive && openGenerationToken == openGeneration
                 }.onSuccess { onNativeOpened() }
             }
 
@@ -2890,7 +3063,7 @@ class PacketListViewModel(
             activeArtifactId = plan?.takeIf { it.scope == CaptureOpenScope.WholeCapture &&
                 it.captureMode != com.example.layanalyzer.model.CaptureMode.CellularSignaling }?.captureId
             _workspacePage.value = WorkspacePage.Packets
-            _openProgress.value = null
+            if (openGenerationToken == openGeneration) _openProgress.value = null
             _displayFilter.value = ""
             _filterResult.value = DisplayFilterResult(success = true, filteredCount = info.frameCount)
             _displayFilterUiState.value = DisplayFilterUiState(
@@ -2912,7 +3085,7 @@ class PacketListViewModel(
             pagerGeneration.value += 1
             if (plan != null) {
                 _savedCaptureOpenInfo.value = describeOpenPlan(plan)
-                if (plan.requiresSecretLease) applyRetainedSecrets(plan)
+                if (plan.requiresSecretLease) applyRetainedSecrets(plan, openGenerationToken)
             }
             if (com.example.layanalyzer.data.CellularRawRepository.captureIdForFile(prepared.file) != null) {
                 _workspace.value = null
@@ -2927,7 +3100,12 @@ class PacketListViewModel(
                         repository.currentFile()?.localPath == info.localPath
                     ) {
                         _workspace.value = restored
-                        if (restored.displayFilter.isNotBlank()) {
+                        val filterUi = _displayFilterUiState.value
+                        if (restored.displayFilter.isNotBlank() &&
+                            filterUi.draftExpression.isBlank() &&
+                            filterUi.appliedExpression.isBlank() &&
+                            !_isFiltering.value
+                        ) {
                             updateDisplayFilter(restored.displayFilter)
                             applyDisplayFilter()
                         }
@@ -2949,20 +3127,27 @@ class PacketListViewModel(
      * configuration succeeds or rolls back; a failure leaves the capture open and
      * undecrypted and says so, rather than pretending the text is complete.
      */
-    private suspend fun applyRetainedSecrets(plan: CaptureOpenPlan.Open) {
+    private suspend fun applyRetainedSecrets(
+        plan: CaptureOpenPlan.Open,
+        openGenerationToken: Long = openGeneration
+    ) {
         val assetId = plan.secretAssetId ?: return
-        _openProgress.value = OpenProgress(text(R.string.progress_tls_loading_keys))
+        if (openGenerationToken == openGeneration) {
+            _openProgress.value = OpenProgress(text(R.string.progress_tls_loading_keys))
+        }
         var acquired = false
         try {
             val result = com.example.layanalyzer.data.withTlsAnalysisLease(acquire = { checkCancelled ->
                 tlsSecretStore.acquireLease(plan.captureId, assetId, checkCancelled).also { acquired = true }
             }) { lease ->
                 configureTlsSecrets(lease, progress = { done, total ->
-                    _openProgress.value = OpenProgress(
-                        message = text(R.string.progress_tls_loading_keys),
-                        framesIndexed = done,
-                        totalBytes = total.toLong()
-                    )
+                    if (openGenerationToken == openGeneration) {
+                        _openProgress.value = OpenProgress(
+                            message = text(R.string.progress_tls_loading_keys),
+                            framesIndexed = done,
+                            totalBytes = total.toLong()
+                        )
+                    }
                 })
             }
             _savedCaptureOpenInfo.value = _savedCaptureOpenInfo.value?.copy(
@@ -2976,7 +3161,7 @@ class PacketListViewModel(
             _openError.value = text(R.string.error_tls_configure_capture)
             _savedCaptureOpenInfo.value = _savedCaptureOpenInfo.value?.copy(decryptionComplete = false)
         } finally {
-            _openProgress.value = null
+            if (openGenerationToken == openGeneration) _openProgress.value = null
         }
     }
 
@@ -3025,6 +3210,10 @@ class PacketListViewModel(
 
     private fun prepareForFileSwitch() {
         cancelCaptureExport()
+        statisticsExportJob?.cancel()
+        evidenceExportJob?.cancel()
+        httpObjectExportJob?.cancel()
+        decodeAsJob?.cancel()
         pendingCaptureExport = null
         activeArtifactId = null
         tlsImportController.invalidate()
@@ -3036,7 +3225,11 @@ class PacketListViewModel(
         _isFiltering.value = false
     }
 
-    private suspend fun copyUriToPrivateStorage(uri: Uri, metadata: PreparedMetadata) {
+    private suspend fun copyUriToPrivateStorage(
+        uri: Uri,
+        metadata: PreparedMetadata,
+        openGenerationToken: Long = openGeneration
+    ) {
         val message = text(R.string.progress_copying_file, metadata.displayName)
         var lastProgress = -1L
         OrdinaryCaptureImport(
@@ -3051,14 +3244,20 @@ class PacketListViewModel(
             progress = { copied ->
                 if (lastProgress < 0 || copied - lastProgress >= 1024 * 1024) {
                     withContext(Dispatchers.Main.immediate) {
-                        _openProgress.value = OpenProgress(message, bytesRead = copied,
-                            totalBytes = metadata.sizeBytes.takeIf { it >= copied } ?: -1L)
+                        if (openGenerationToken == openGeneration) {
+                            _openProgress.value = OpenProgress(message, bytesRead = copied,
+                                totalBytes = metadata.sizeBytes.takeIf { it >= copied } ?: -1L)
+                        }
                     }
                     lastProgress = copied
                 }
             }
         ) { file, actualBytes, adopted ->
-            openPreparedFile(PreparedCapture(file, metadata.displayName, actualBytes), onNativeOpened = adopted)
+            openPreparedFile(
+                PreparedCapture(file, metadata.displayName, actualBytes),
+                openGenerationToken = openGenerationToken,
+                onNativeOpened = adopted
+            )
         }
     }
 
@@ -3238,6 +3437,7 @@ class PacketListViewModel(
         tlsImportController.invalidate()
         sessionGeneration++
         openJob?.cancel()
+        closeJob?.cancel()
         filterJob?.cancel()
         filterValidationJob?.cancel()
         searchJob?.cancel()
@@ -3246,6 +3446,10 @@ class PacketListViewModel(
         httpObjectsJob?.cancel()
         packetContextJob?.cancel()
         preferencesJob?.cancel()
+        statisticsExportJob?.cancel()
+        evidenceExportJob?.cancel()
+        httpObjectExportJob?.cancel()
+        decodeAsJob?.cancel()
         repository.cancelLongRunningOperations()
         super.onCleared()
     }

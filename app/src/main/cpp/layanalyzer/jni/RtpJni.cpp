@@ -1585,8 +1585,17 @@ Java_com_example_layanalyzer_NativeEngine_scanRtpStreams(
   std::vector<int> frames;
   std::string filter_expression;
   if (limit_to_display_filter) {
-    frames = snapshot_visible_frames(session);
+    // 在同一把 state_mutex 读锁下原子复制可见帧列表与 active_filter，避免状态错配。
+    std::shared_lock<std::shared_mutex> state_lock(session->state_mutex);
     filter_expression = session->active_filter;
+    if (!session->active_filter.empty()) {
+      frames = session->filtered_frames;
+    } else {
+      frames.reserve(session->frame_offsets.size());
+      for (size_t index = 0; index < session->frame_offsets.size(); ++index) {
+        frames.push_back(static_cast<int>(index));
+      }
+    }
   } else {
     frames.reserve(session->frame_offsets.size());
     for (size_t index = 0; index < session->frame_offsets.size(); ++index) {
@@ -1594,6 +1603,8 @@ Java_com_example_layanalyzer_NativeEngine_scanRtpStreams(
     }
   }
 
+  // 在注册全局 tap 前持有 tap_scan_mutex 直至摘除完毕（始终保持 tap_scan_mutex 在 dissect_mutex 外层）。
+  std::unique_lock<std::mutex> tap_lock(session->tap_scan_mutex);
   layanalyzer::rtp::RtpStreamCollector collector(session.get(),
                                                  first_frame_abs_ms);
   std::string tap_error;
@@ -1658,6 +1669,7 @@ Java_com_example_layanalyzer_NativeEngine_scanRtpStreams(
     std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
     collector.removeTap();
   }
+  tap_lock.unlock();
 
   const long long take_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                                 std::chrono::steady_clock::now() - scan_start)
@@ -3090,8 +3102,9 @@ Java_com_example_layanalyzer_NativeEngine_setRtpHeuristicEnabled(JNIEnv *env,
       "rtp_udp", "rtp_stun", "rtp_classicstun", "rtp_rtsp"};
   json failed = json::array();
   for (const char *name : kHeuristicNames) {
-    if (proto_enable_heuristic_by_name(name, next_enabled ? TRUE : FALSE) ==
-        FALSE) {
+    const bool ok = next_enabled ? proto_enable_heuristic_by_name(name)
+                                 : proto_disable_heuristic_by_name(name);
+    if (!ok) {
       failed.push_back(name);
     }
   }

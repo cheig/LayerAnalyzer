@@ -513,7 +513,7 @@ class ProtocolAnalysisAgent(
         // Argument hashes of the steps the cache answered.  The hash is already
         // the audit boundary's own identifier, so recording which ones were
         // served from cache adds no new information about what was read.
-        val cacheHitHashes = linkedSetOf<String>()
+        val cacheHitHashes = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         val loop = AgentLoop(
             toolRunner = AgentToolRunner(
                 registry = registry,

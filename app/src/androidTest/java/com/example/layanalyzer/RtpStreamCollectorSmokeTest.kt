@@ -5,9 +5,9 @@
 package com.example.layanalyzer
 
 import android.content.Context
-import android.net.ConnectivityManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
@@ -76,45 +76,21 @@ class RtpStreamCollectorSmokeTest {
         @JvmStatic
         @BeforeClass
         fun initializeEngine() {
+            NativeTestSupport.awaitApplicationEngine()
             appContext = ApplicationProvider.getApplicationContext()
-            copyAssetFolder(appContext, "wireshark-data", File(appContext.filesDir, "wireshark-data"))
+            val testContext = InstrumentationRegistry.getInstrumentation().context
             captureFile = copyAssetFile(
-                appContext,
+                testContext,
                 "rtp/sip_g711a_bidirectional.pcap",
                 File(appContext.cacheDir, "rtp-sip-g711a-bidirectional.pcap")
-            )
-
-            val connectivityManager = appContext.getSystemService(ConnectivityManager::class.java)
-            if (connectivityManager != null) NativeEngine.initCaresAndroid(connectivityManager)
-
-            assertTrue(
-                "Native engine initialization failed",
-                NativeEngine.initEngine(appContext.filesDir.absolutePath)
             )
         }
 
         @JvmStatic
         @AfterClass
         fun cleanupEngine() {
-            NativeEngine.cleanup()
-        }
-
-        private fun copyAssetFolder(context: Context, assetPath: String, targetDir: File) {
-            targetDir.mkdirs()
-            val children = context.assets.list(assetPath).orEmpty()
-            if (children.isEmpty()) {
-                copyAssetFile(context, assetPath, targetDir)
-                return
-            }
-
-            for (child in children) {
-                val childAssetPath = "$assetPath/$child"
-                val grandChildren = context.assets.list(childAssetPath).orEmpty()
-                if (grandChildren.isEmpty()) {
-                    copyAssetFile(context, childAssetPath, File(targetDir, child))
-                } else {
-                    copyAssetFolder(context, childAssetPath, File(targetDir, child))
-                }
+            if (::captureFile.isInitialized) {
+                captureFile.delete()
             }
         }
 

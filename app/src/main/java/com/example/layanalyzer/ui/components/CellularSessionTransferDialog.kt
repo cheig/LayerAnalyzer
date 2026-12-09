@@ -186,8 +186,14 @@ internal fun CellularSessionExportDialog(captureId: String, captureName: String,
             TextButton(enabled = enabled, onClick = {
                 status = null
                 waitingForPicker = true
-                destination.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType(format.mime).putExtra(Intent.EXTRA_TITLE, format.suggestedFilename(captureName)))
+                if (!destination.safeLaunch(
+                        Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType(format.mime).putExtra(Intent.EXTRA_TITLE, format.suggestedFilename(captureName)),
+                        context
+                    )
+                ) {
+                    waitingForPicker = false
+                }
             }) { Text(stringResource(R.string.cell_transfer_choose_location)) }
         },
         dismissButton = {
@@ -245,7 +251,7 @@ internal fun CellularSessionImportDialog(onImported: (String) -> Unit, onDismiss
             }
         },
         confirmButton = {
-            TextButton(enabled = operation == null, onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
+            TextButton(enabled = operation == null, onClick = { picker.safeLaunch(arrayOf("application/zip", "application/octet-stream"), context) }) {
                 Text(stringResource(R.string.cell_transfer_choose_zip))
             }
         },

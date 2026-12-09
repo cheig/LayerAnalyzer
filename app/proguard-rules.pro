@@ -30,6 +30,7 @@
 -keep class com.example.layanalyzer.core.PacketSummary { *; }
 -keep class com.example.layanalyzer.capture.Tun2SocksBridge { *; }
 -keep interface com.example.layanalyzer.capture.tls.TlsPlatformCallbacks { *; }
+-keep interface com.example.layanalyzer.capture.tls.TlsUpstreamCallbacks { *; }
 -keepclassmembers class * implements com.example.layanalyzer.capture.tls.TlsPlatformCallbacks { public *; }
 # JNI FindClass + ThrowNew uses this exact class name and String constructor.
 # Kotlin references to the enum constructor do not protect either from R8.

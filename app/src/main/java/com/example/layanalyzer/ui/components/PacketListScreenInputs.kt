@@ -60,6 +60,7 @@ import com.example.layanalyzer.viewmodel.RtpVideoPreviewUiState
 import com.example.layanalyzer.viewmodel.TlsConnectionSummary
 import com.example.layanalyzer.viewmodel.TlsFollowViewerState
 import com.example.layanalyzer.viewmodel.VoipCallsUiState
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Grouped inputs of [PacketListScreen].
@@ -246,6 +247,7 @@ internal data class PacketListRtpInputs(
     val rtpPlayerState: RtpPlayerUiState = RtpPlayerUiState(),
     val rtpPlaybackState: RtpPlayerState = RtpPlayerState.Idle,
     val rtpPlayerPositionMs: Long = 0L,
+    val rtpPlayerPositionMsFlow: StateFlow<Long>? = null,
     val rtpExportState: RtpExportUiState = RtpExportUiState.Idle,
     val onRtpOpenPlayer: (RtpStream) -> Unit = {},
     val onRtpPlayStream: (RtpStream) -> Unit = {},
@@ -299,6 +301,7 @@ internal data class PacketListRtpInputs(
     val rtpVideoPreviewAvailability: RtpVideoPreviewAvailability = RtpVideoPreviewAvailability.NoExport,
     val rtpVideoPreviewPlaybackState: RtpPlayerState = RtpPlayerState.Idle,
     val rtpVideoPreviewPositionMs: Long = 0L,
+    val rtpVideoPreviewPositionMsFlow: StateFlow<Long>? = null,
     val rtpVideoPreviewDurationMs: Long = 0L,
     /** RTP5-UI-01: a finished MP4 export, handed to `refreshVideoPreviewAvailability`. */
     val onRtpVideoPreviewAvailable: (RtpStream, String, String) -> Unit = { _, _, _ -> },
@@ -335,6 +338,8 @@ internal data class PacketListVoipInputs(
     val voipPlayerPlaybackState: RtpPlayerState = RtpPlayerState.Idle,
     /** RTP3-UI-03: the VoIP audio controller's playhead, in milliseconds. */
     val voipPlayerPositionMs: Long = 0L,
+    /** RTP3-UI-03: 高频播放位置流，在播放器页面内局部收集以避免顶层 20Hz 重组。 */
+    val voipPlayerPositionMsFlow: StateFlow<Long>? = null,
     /** RTP3-UI-03: left/right channel mute of the dual-track player. */
     val voipPlayerMuteState: RtpTrackMuteState = RtpTrackMuteState(),
     /** RTP3-UI-03: play/pause the VoIP audio controller. */

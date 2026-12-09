@@ -23,9 +23,17 @@ Java_com_example_layanalyzer_NativeEngine_followStream(JNIEnv *env,
     root["error"] = "No capture is open.";
     return new_java_string(env, dump_json(root));
   }
-  const char *protocolChars = env->GetStringUTFChars(jProtocol, nullptr);
-  std::string protocol = lowercase_copy(protocolChars ? protocolChars : "tcp");
-  env->ReleaseStringUTFChars(jProtocol, protocolChars);
+  std::string protocol = "tcp";
+  if (jProtocol) {
+    const char *protocolChars = env->GetStringUTFChars(jProtocol, nullptr);
+    if (!protocolChars) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      root["error"] = "Failed to read stream protocol.";
+      return new_java_string(env, dump_json(root));
+    }
+    protocol = lowercase_copy(protocolChars);
+    env->ReleaseStringUTFChars(jProtocol, protocolChars);
+  }
   std::string streamField = protocol == "udp" ? "udp.stream" : "tcp.stream";
   std::string payloadField = protocol == "udp" ? "udp.payload" : "tcp.payload";
 
@@ -73,11 +81,17 @@ Java_com_example_layanalyzer_NativeEngine_followStream(JNIEnv *env,
     }
   }
   root["directionKnown"] = direction_known;
+  root["truncated"] = false;
+  // 限制单次 Follow Stream 累计载荷与记录数，避免超大流导致 OOM。
+  constexpr size_t kMaxFollowStreamBytes = 2u * 1024u * 1024u;
+  constexpr size_t kMaxFollowStreamRecords = 8192u;
+  size_t accumulated_bytes = 0;
   for (int i : visible_frames) {
     if (long_operation_cancelled(cancel_generation)) {
       root["error"] = "Operation cancelled.";
       break;
     }
+    bool reached_cap = false;
     {
       std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
       DissectedFrame frame;
@@ -89,22 +103,32 @@ Java_com_example_layanalyzer_NativeEngine_followStream(JNIEnv *env,
       std::vector<guint8> bytes;
       bool hasPayload = append_payload_bytes(frame.edt->tree, payloadField, bytes);
       if (!hasPayload) {
-        const guint8 *data = ws_buffer_start_ptr(&frame.buf);
-        size_t length = packet_data_length(&frame.rec, &frame.buf);
+        const guint8 *data = ws_buffer_start_ptr(&frame.rec.data);
+        size_t length = packet_data_length(&frame.rec, &frame.rec.data);
         if (data && length > 0) bytes.assign(data, data + length);
       }
-      json record;
-      record["frameNumber"] = i + 1;
-      record["direction"] = direction_known ? (source == client ? "client" : "server") : "unknown";
-      record["source"] = source;
-      record["destination"] = dest;
-      record["length"] = static_cast<int>(bytes.size());
-      record["payload"] = hasPayload;
-      record["ascii"] = bytes_to_ascii(bytes);
-      record["text"] = bytes_to_utf8_text(bytes);
-      record["hex"] = bytes_to_hex(bytes);
-      root["records"].push_back(record);
+      if (root["records"].size() >= kMaxFollowStreamRecords ||
+          accumulated_bytes >= kMaxFollowStreamBytes ||
+          (accumulated_bytes > 0 &&
+           accumulated_bytes + bytes.size() > kMaxFollowStreamBytes)) {
+        root["truncated"] = true;
+        reached_cap = true;
+      } else {
+        accumulated_bytes += bytes.size();
+        json record;
+        record["frameNumber"] = i + 1;
+        record["direction"] = direction_known ? (source == client ? "client" : "server") : "unknown";
+        record["source"] = source;
+        record["destination"] = dest;
+        record["length"] = static_cast<int>(bytes.size());
+        record["payload"] = hasPayload;
+        record["ascii"] = bytes_to_ascii(bytes);
+        record["text"] = bytes_to_utf8_text(bytes);
+        record["hex"] = bytes_to_hex(bytes);
+        root["records"].push_back(record);
+      }
     }
+    if (reached_cap) break;
     yield_to_interactive_reads(session);
   }
   return new_java_string(env, dump_json(root));
@@ -117,13 +141,17 @@ void http_object_list_add_entry(void *gui_data,
     if (entry) eo_free_entry(entry);
     return;
   }
+  std::lock_guard<std::mutex> object_lock(session->http_objects_mutex);
   session->http_objects.push_back(entry);
 }
 
 export_object_entry_t *http_object_list_get_entry(void *gui_data, int row) {
   auto *session = static_cast<WiresharkSession *>(gui_data);
-  if (!session || row < 0 ||
-      row >= static_cast<int>(session->http_objects.size())) {
+  if (!session || row < 0) {
+    return nullptr;
+  }
+  std::lock_guard<std::mutex> object_lock(session->http_objects_mutex);
+  if (row >= static_cast<int>(session->http_objects.size())) {
     return nullptr;
   }
   return session->http_objects[row];
@@ -239,8 +267,12 @@ Java_com_example_layanalyzer_NativeEngine_getHttpObjects(JNIEnv *env,
   const bool http2_supported = get_eo_by_name("http2") != nullptr;
   root["http2Supported"] = http2_supported;
 
-  std::unique_lock<std::mutex> object_lock(session->http_objects_mutex);
-  clear_http_objects(session);
+  // 串行化进程全局 tap 扫描；扫描期间不持有 http_objects_mutex，避免 tap 回调重入死锁。
+  std::lock_guard<std::mutex> tap_lock(session->tap_scan_mutex);
+  {
+    std::lock_guard<std::mutex> object_lock(session->http_objects_mutex);
+    clear_http_objects(session);
+  }
 
   export_object_list_t object_list;
   object_list.add_entry = http_object_list_add_entry;
@@ -283,6 +315,7 @@ Java_com_example_layanalyzer_NativeEngine_getHttpObjects(JNIEnv *env,
   }
   tap.remove();
 
+  std::lock_guard<std::mutex> object_lock(session->http_objects_mutex);
   if (cancelled) {
     // Never publish a partial object set: a later getHttpObjectPayload() by
     // index would then read entries the caller never saw completed.

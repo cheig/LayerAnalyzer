@@ -1,0 +1,613 @@
+{
+  "schemaVersion": 1,
+  "release": "wireshark-5.0.0-r1",
+  "status": "LOCAL_SOURCE_STAGED",
+  "applicationSourceCommit": "bf29e2d71a4f9023cf7623bad7aab7749af49782",
+  "sourceArchiveSha256": "07314ee1022c47a29f477609d7f1c418240c59c6d9d5c51479352a9236c51c40",
+  "pinnedBinaryArchiveSha256": "c2db3c43669bc5d897d77c4f734c6ae729ab0ebb4285d501197f4b8988d17267",
+  "components": [
+    {
+      "name": "glib-2.80.0",
+      "upstreamArchive": "glib-2.80.0.tar.xz",
+      "upstreamSha256": "8228a92f92a412160b139ae68b6345bd28f24434a7b5af150ebe21ff587a561d",
+      "sourceFiles": 2298,
+      "modifiedFiles": [
+        "glib-2.80.0/gio/gdbusprivate.c",
+        "glib-2.80.0/gio/gkeyfilesettingsbackend.c",
+        "glib-2.80.0/gio/glib-compile-schemas.c",
+        "glib-2.80.0/gio/gnetworking.h.in",
+        "glib-2.80.0/gio/gunixmounts.c",
+        "glib-2.80.0/gio/xdgmime/xdgmime.c",
+        "glib-2.80.0/girepository/compiler/meson.build",
+        "glib-2.80.0/glib/gcharset.c",
+        "glib-2.80.0/glib/glibintl.h",
+        "glib-2.80.0/glib/gthreadprivate.h",
+        "glib-2.80.0/glib/gtimezone.c",
+        "glib-2.80.0/glib/gtypes.h",
+        "glib-2.80.0/glib/gutils.c",
+        "glib-2.80.0/glib/tests/meson.build",
+        "glib-2.80.0/meson.build"
+      ],
+      "archiveTreeSha256": "ac2cdeab83b2764d55b7a637e9bc9c4c23039ebfb8843c5bbe8179c38da8d127",
+      "archiveEntries": 2301,
+      "addedFiles": [
+        {
+          "path": "glib-2.80.0/.patched",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "outputs": [
+        "libglib-2.0.so",
+        "libgobject-2.0.so",
+        "libgmodule-2.0.so",
+        "libgthread-2.0.so"
+      ]
+    },
+    {
+      "name": "libffi-3.4.6",
+      "upstreamArchive": "libffi-3.4.6.tar.gz",
+      "upstreamSha256": "b0dea9df23c863a7a50e825440f3ebffabd65df1497108e5d437747843895a4e",
+      "sourceFiles": 450,
+      "modifiedFiles": [],
+      "archiveTreeSha256": "30042c9c71390228f2c7da48fe871b77a12a4e1b99f98bac1d75237be81ab04d",
+      "archiveEntries": 450,
+      "outputs": [
+        "libffi.a"
+      ]
+    },
+    {
+      "name": "libgcrypt-1.11.0",
+      "upstreamArchive": "libgcrypt-1.11.0.tar.bz2",
+      "upstreamSha256": "09120c9867ce7f2081d6aaa1775386b98c2f2f246135761aae47d81f58685b9c",
+      "sourceFiles": 596,
+      "modifiedFiles": [],
+      "archiveTreeSha256": "3c828ae2f59d93eb71fe5bbca1ac0b1d6aa09b4e5aa6e4423b2d14f7f680a0d0",
+      "archiveEntries": 596,
+      "outputs": [
+        "libgcrypt.so"
+      ]
+    },
+    {
+      "name": "libgpg-error-1.50",
+      "upstreamArchive": "libgpg-error-1.50.tar.bz2",
+      "upstreamSha256": "69405349e0a633e444a28c5b35ce8f14484684518a508dc48a089992fe93e20a",
+      "sourceFiles": 263,
+      "modifiedFiles": [
+        "libgpg-error-1.50/configure"
+      ],
+      "archiveTreeSha256": "b7b4d3ff60aef931a349b6ef9c82b145784d153e84c1cc9ec61f3b75966195b0",
+      "archiveEntries": 269,
+      "addedFiles": [
+        {
+          "path": "libgpg-error-1.50/src/syscfg/lock-obj-pub.aarch64-linux-android.h",
+          "sha256": "3e09e131c596fe88a2805f33819088289784b9379b8f20cc6ad9c97f1540f504"
+        },
+        {
+          "path": "libgpg-error-1.50/src/syscfg/lock-obj-pub.aarch64-unknown-linux-android.h",
+          "sha256": "3e09e131c596fe88a2805f33819088289784b9379b8f20cc6ad9c97f1540f504"
+        },
+        {
+          "path": "libgpg-error-1.50/src/syscfg/lock-obj-pub.android.h",
+          "sha256": "cf5f6c4452f72f3bfc2110e510c5e46ded6895ad6d32da81fd5b59c097ba19b1"
+        },
+        {
+          "path": "libgpg-error-1.50/src/syscfg/lock-obj-pub.linux-android.h",
+          "sha256": "cf5f6c4452f72f3bfc2110e510c5e46ded6895ad6d32da81fd5b59c097ba19b1"
+        },
+        {
+          "path": "libgpg-error-1.50/src/syscfg/lock-obj-pub.x86_64-linux-android.h",
+          "sha256": "cf5f6c4452f72f3bfc2110e510c5e46ded6895ad6d32da81fd5b59c097ba19b1"
+        },
+        {
+          "path": "libgpg-error-1.50/src/syscfg/lock-obj-pub.x86_64-pc-linux-android.h",
+          "sha256": "cf5f6c4452f72f3bfc2110e510c5e46ded6895ad6d32da81fd5b59c097ba19b1"
+        }
+      ],
+      "outputs": [
+        "libgpg-error.so"
+      ]
+    },
+    {
+      "name": "libiconv-1.17",
+      "upstreamArchive": "libiconv-1.17.tar.gz",
+      "upstreamSha256": "8f74213b56238c85a50a5329f77e06198771e70dd9a739779f4c02f65d971313",
+      "sourceFiles": 1036,
+      "modifiedFiles": [],
+      "archiveTreeSha256": "70627968e1d7c2fd0e6841f156429be58f111c723929f467465c14c99a431591",
+      "archiveEntries": 1036,
+      "outputs": [
+        "libiconv.a"
+      ]
+    },
+    {
+      "name": "pcre2-10.42",
+      "upstreamArchive": "pcre2-10.42.tar.gz",
+      "upstreamSha256": "c33b418e3b936ee3153de2c61cc638e7e4fe3156022a5c77d0711bcbb9d64f1f",
+      "sourceFiles": 423,
+      "modifiedFiles": [],
+      "archiveTreeSha256": "1cf7cff5fa67237641587d1374b4f8487ac58109eaeaf8e29c200c53916a1969",
+      "archiveEntries": 423,
+      "outputs": [
+        "libpcre2-8.a"
+      ]
+    },
+    {
+      "name": "zlib-1.3.1",
+      "upstreamArchive": "zlib-1.3.1.tar.gz",
+      "upstreamSha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+      "sourceFiles": 253,
+      "modifiedFiles": [
+        "zlib-1.3.1/zconf.h"
+      ],
+      "archiveTreeSha256": "72c1bb56a51dad4ed3b0e2f2ec1106cd539560a262eb9479455644826bf43c00",
+      "archiveEntries": 253,
+      "outputs": [
+        "libz.a"
+      ]
+    },
+    {
+      "name": "c-ares-1.34.4",
+      "upstreamCommit": "b82840329a4081a1f1b125e6e6b760d4e1237b52",
+      "sourceFiles": 558,
+      "modifiedFiles": [],
+      "archiveTreeSha256": "2c5ac39b9a230a653906b0fa16a73f8dcdb550fabda5df2c055dff617eaf933b",
+      "archiveEntries": 558,
+      "outputs": [
+        "libcares.so"
+      ]
+    },
+    {
+      "name": "libxml2-2.14.6",
+      "upstreamArchive": "libxml2-2.14.6.tar.xz",
+      "upstreamSha256": "7ce458a0affeb83f0b55f1f4f9e0e55735dbfc1a9de124ee86fb4a66b597203a",
+      "sourceFiles": 3913,
+      "modifiedFiles": [],
+      "archiveTreeSha256": "a1526e6b1d2c27db143ff7efd42acd642580c0606e6e0716f2917f582de6c284",
+      "archiveEntries": 3913,
+      "outputs": []
+    },
+    {
+      "name": "wireshark-5.0.0",
+      "upstreamArchive": "wireshark-5.0.0.tar.xz",
+      "upstreamSha256": "59d896be406d75f1d2e43d461f9804ffcba6218242a8a1fd4bb2cfda3f1e2b8a",
+      "sourceFiles": 7686,
+      "modifiedFiles": [
+        "wireshark-5.0.0/cmake/modules/UseLemon.cmake",
+        "wireshark-5.0.0/wsutil/ws_pipe.c"
+      ],
+      "archiveTreeSha256": "61adfa1a133a5cb83bb8b5099dfd042362d83f0bf07acc5b1e03e79aeec2ff7f",
+      "archiveEntries": 7686,
+      "outputs": [
+        "libwireshark.so",
+        "libwiretap.so",
+        "libwsutil.so"
+      ]
+    }
+  ],
+  "sourceSupportFiles": {
+    "native_build/scripts/build_all.sh": "160e286be8298b7af76ed9779853eb5665ceb9303f6360f3c1566c0eefe5a441",
+    "native_build/scripts/build_basic_libs_x86_64.sh": "d81037af1c023b5a7c1199a10bfec523ad5a97c3ba063905cc3204faa00c75f2",
+    "native_build/scripts/build_c_ares.sh": "1d3775d75ca095e6732dec2ce92f316c2b9c62b2d3b3159f7604416bdfd25a4e",
+    "native_build/scripts/build_gcrypt.sh": "811e2103272db59075cdac35e600215b7ddc17e1b3b9a69fd08e1455b0b4961b",
+    "native_build/scripts/build_gcrypt_x86_64.sh": "04d58a7d44934ec9b746923f34664092284c3f26a37775e290664a0f61f16ee7",
+    "native_build/scripts/build_glib.sh": "ad5c55850e596e8daa89c740a9fe9e6f3e69e9dc2f1842e03524232443100031",
+    "native_build/scripts/build_libffi.sh": "cf3c4486ff231035666c55c7ed0182419e76b41501ae27ef4e4973f82f5763b9",
+    "native_build/scripts/build_libffi_x86_64.sh": "57edafdda09882f2f636c15f2577b8d315f04a4824d7a4a2bab7e3bbaa3c7d87",
+    "native_build/scripts/build_libiconv.sh": "65fbff382f60adbbefbb706c32dc08ff352dc70f1ce3f57775000ee9e6a6181b",
+    "native_build/scripts/build_libxml2.sh": "3ad6a6db49d14a8f73d90f16368c16210bab5b56d25d547d07a9ca9f949b8fce",
+    "native_build/scripts/build_pcre2.sh": "aa4adf55e72bc7cc50589c6ad6469d654651bc5ce15cd9844bb80aa3c92c9389",
+    "native_build/scripts/build_task1_remaining.sh": "57a22fed2476572613cd954e5b43d0a4c89399aec16fa9a8f4fb8b57af93e508",
+    "native_build/scripts/build_task3_x86_64.sh": "14b3a417e2b8d4f6df4be53d4a8ec7b5f59d9d03e4a5e707004f80b203141e33",
+    "native_build/scripts/build_task4_x86_64.sh": "8cfaf88085713815e25b86944a0d567505a8f2e33a4559988abffff5fe660239",
+    "native_build/scripts/build_tls_bridge.sh": "516f0b15a4eaf9a69693bbb17a7581e16588896d8e7b6d9404da91f1744822c6",
+    "native_build/scripts/build_wireshark.sh": "88a16e9d579e2aa092b47fc45e03cbafdecc5e90a173d5b407f71a6da9957360",
+    "native_build/scripts/build_wireshark_core.sh": "f690b07e63be7bf72290fe7935ce701e483677aad8724b22fc7584dc6a6ffd19",
+    "native_build/scripts/build_zlib.sh": "1a9a69122695431ec477bfe616cde7bfb7cf5290d37681b7dcf1db18321cc804",
+    "native_build/scripts/env_setup.sh": "4ab6c1a09c4c46906824b0851ee93c7eca703ef52ed196890f1228b22fe029fe",
+    "native_build/scripts/env_setup_x86_64.sh": "aa98227aa4b6d7ec95e81b4241482d27c76ae26a4d49df04ee153f41e2603863",
+    "native_build/scripts/fix_16kb_alignment.sh": "30604aee99acbfa006cae7a03a44514065fd40b61f451e6671deb5aa78f51f76",
+    "native_build/scripts/rebuild_wireshark_4.0.10.sh": "3db16cae6ef75cd8d86196dd19a1a3aac433d8af76a11d5afbfc1fb50afc640a",
+    "native_build/scripts/setup_ndk_wsl.sh": "2c3b0a6667070291c9896956d9788b4a66a35c6c2185a1c3d8c004c9931b994c",
+    "native_build/scripts/temp_build_cares.sh": "04dad6550a8bc51a8a41085a98747362e8037a6822f7bd23f5e95d6fc86ad5c9",
+    "native_build/scripts/temp_build_glib.sh": "181a43b2ba14c0d38e05c3520418e124cc655d5522b9ad8f5025144faa60945c",
+    "native_build/scripts/temp_build_wireshark.sh": "8dfffbcc478f38cc7d74847aea091c6324cec4de27e2d5c93392b99e3d738cd4",
+    "native_build/scripts/verify_16kb_alignment.sh": "a3237fcd323be6fae55acfdb5f70af4975bb17a1fc809edd4e383b203421dc0b",
+    "native_build/scripts/verify_alignment.sh": "af030ca4779ff8d579376cc5714e7db5a138ede70c38ebd6342fb208616c724d",
+    "native_build/scripts/write_meson_cross_file.sh": "cf23d67176b5190892e5b0efada1af46f80955906073ec9d84000983a82380f0",
+    "native_build/patches/wireshark-5.0.0/use-lemon-bundled-lempar.patch": "1989b435eb27da68a127d0ba93449bd2562c751276417bbdefea090897f66fdf",
+    "native_build/patches/wireshark-5.0.0/ws-pipe-no-getdtablesize.patch": "6521dd73e329a7ab7817af802bf43703fcc5e942d23f93f5f3f814e518daa2ff",
+    "native_build/patches/glib/gio-gdbusprivate.c.patch": "df4547609ef6ff4110319b676deb7374918988681c8efc0878014f01bb09272c",
+    "native_build/patches/glib/gio-gkeyfilesettingsbackend.c.patch": "7e38f19e804d798b4020fa10c0b4f528ad4b1c3291637ab6bf4b5ee7d6627bb8",
+    "native_build/patches/glib/gio-gnetworking.h.in.patch": "2d180220e4d3a57314f3f1571708ecde15976e6a0745856e517955bc7eeebf50",
+    "native_build/patches/glib/gio-gunixmounts.c.patch": "176de18cebc2c58186dbf247f6da55daafba5ebd6bd8c1ed41b6431c10cfa2bc",
+    "native_build/patches/glib/gio-xdgmime-xdgmime.c.patch": "30052e569438585fb085fc57aa0e0162ef806ef2a12d6cb8aa6cede56cb2e1a9",
+    "native_build/patches/glib/glib-compile-schemas-remove-warns.patch": "6eb8b900d1b21b8dac9b2abd4acf27a9b048661839dabf8deec46efad1b03da8",
+    "native_build/patches/glib/glib-gcharset.c.patch": "7d432b2142e01ad4fce2f3149c4e1fc128caa69cf7258e3364626c5a087e9a3b",
+    "native_build/patches/glib/glib-gspawn.c.patch": "efc48ab7f96e486436f70ccbd5fbeb438d81ddf8376844e5d8b944ada1527bde",
+    "native_build/patches/glib/glib-gthread-posix.c.patch": "dbe119e4afdfb048930b9c9ebf8da8e050ac8e2fbc1bbe4958eae8c4e1084c33",
+    "native_build/patches/glib/glib-gthreadprivate.h.patch": "40c5136d5e503bbb6b7169dd28fc5f37c06ab0e8af056af72079dfe60053d179",
+    "native_build/patches/glib/glib-gtimezone.patch": "428005be9eb005fc11dab6b3315c4693e8c41e92ddec7e69a750266cf7677d10",
+    "native_build/patches/glib/glib-gtypes.h.patch": "6e45b137a57b3cbdc3ac65e02ad0c096b1e77af657a8f0cac4a32b37aa4252be",
+    "native_build/patches/glib/glib-gutils.c.patch": "bc6f9e8a1fc576b6134b2769401bd5b312e519c3a2324781e88a195034a2dbce",
+    "native_build/patches/glib/glib-no-ovverride-host-binary.patch": "89bc8a1c87f4134f774f45fc61277a7ebf4a96bd2ab713b0a1129de040c1aae0",
+    "native_build/patches/glib/glib-tests-meson.build.patch": "795ed294fcda69cd5eed47c425986c591ad01c2e19b5f604e9ffae4237399326",
+    "native_build/patches/glib/meson.build.patch": "cfc91fedd132e7b3baf2b2b9eeaa05faf04da35a9fb2e00c617c498134ba0b74",
+    "native_build/patches/local-build/glib-2.80.0--gio_gdbusprivate.c.patch": "0bd0a9bfa189a4955b42bf134fbdf190ccb826cae0f1043d92f1623f312fa561",
+    "native_build/patches/local-build/glib-2.80.0--gio_gkeyfilesettingsbackend.c.patch": "f19018bd3a89facdf05a363bbd858ec4eded5c23a40e9c9ae1b0ff8907519cc4",
+    "native_build/patches/local-build/glib-2.80.0--gio_glib-compile-schemas.c.patch": "a4c9598612455d7ccede5b64a820531b506edb8b64c7eb047950a62f748b51ac",
+    "native_build/patches/local-build/glib-2.80.0--gio_gnetworking.h.in.patch": "7ecef311647b0488d92127bb6f5c0162a74f43b3745297985f71dcb1b3749264",
+    "native_build/patches/local-build/glib-2.80.0--gio_gunixmounts.c.patch": "d000c03f4e9e5dbfaa45d8750c6b66f835e6a11e617c0efa7183be378b90e61d",
+    "native_build/patches/local-build/glib-2.80.0--gio_xdgmime_xdgmime.c.patch": "fd1c609b2aa82ba01b63e6bb4bb8faca35fd0172eee0ec2051530b9f469c8973",
+    "native_build/patches/local-build/glib-2.80.0--girepository_compiler_meson.build.patch": "0bc5a0d76dda4ff864171c4da55cfb24fae465cb3eed84def91fe776ec3d6ce3",
+    "native_build/patches/local-build/glib-2.80.0--glib_gcharset.c.patch": "0aa12c1b5d3f3627e2a4fa739305b546d713b8b9e0fd236d88cc7185770cb879",
+    "native_build/patches/local-build/glib-2.80.0--glib_glibintl.h.patch": "391d4f93e3dea39f2404af1b3204a53e8160eb7c71ee2a6d60acf1ef70fbbace",
+    "native_build/patches/local-build/glib-2.80.0--glib_gthreadprivate.h.patch": "2015f4197064e86ce3395f90dd1c931a7c9c1acbcaf259daf6c7748b8b7d0544",
+    "native_build/patches/local-build/glib-2.80.0--glib_gtimezone.c.patch": "e1240744f8927f47301d40b1dca33c17e4c61cfebecd556d3018f96751b77848",
+    "native_build/patches/local-build/glib-2.80.0--glib_gtypes.h.patch": "164ec538e55eb1f888e6c3697d334b445acd46bf6c902b78da49b10906382105",
+    "native_build/patches/local-build/glib-2.80.0--glib_gutils.c.patch": "a1503c3d1ae72aa73ab4ba7178ed2b70c79d66b6004958c6336631615ca06374",
+    "native_build/patches/local-build/glib-2.80.0--glib_tests_meson.build.patch": "927a4b5f9f5547255f36fead8241c567210ffb0079ddc78e429b6dde03bc9781",
+    "native_build/patches/local-build/glib-2.80.0--meson.build.patch": "3ffd0c0c9f81e573f1d24672f980062e85d3dc5f1b4cf6123bfaa0cad46789cb",
+    "native_build/patches/local-build/libgpg-error-1.50--configure.patch": "f0cc70025441b68062f25098e2bd6ceeb11b38ee7546df57e0f418e67bf03043",
+    "native_build/patches/local-build/zlib-1.3.1--zconf.h.patch": "66d7963e3a94a790eaaafbd42b3398ee02ea5738a90d5a8f2049941755c0f909"
+  },
+  "buildRecord": {
+    "sourceArchiveSha256": "07314ee1022c47a29f477609d7f1c418240c59c6d9d5c51479352a9236c51c40",
+    "builds": {
+      "arm64-v8a": {
+        "exitCode": 0,
+        "command": "native_build/scripts/build_wireshark.sh --abi arm64-v8a",
+        "toolchain": {
+          "os": "Ubuntu 22.04 / WSL2",
+          "androidNdk": "27.0.12077973",
+          "androidApi": 26,
+          "cmake": "4.2.1"
+        },
+        "librarySha256": "e6c9d24753f0786ed56e30c250aee75e42fa0d1f156a739ac6dab12c7ff92a75"
+      },
+      "x86_64": {
+        "exitCode": 0,
+        "command": "native_build/scripts/build_wireshark.sh --abi x86_64",
+        "toolchain": {
+          "os": "Ubuntu 22.04 / WSL2",
+          "androidNdk": "27.0.12077973",
+          "androidApi": 26,
+          "cmake": "4.2.1"
+        },
+        "librarySha256": "2b95accabde675e7e7526e0a1537e46952292bffe567a263bee4a2eaa1611887"
+      }
+    }
+  },
+  "audit": {
+    "schemaVersion": 1,
+    "wiresharkVersion": "5.0.0",
+    "releaseTag": "wireshark-5.0.0-r1",
+    "abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "requiredWiresharkExports": [
+      "df_error_free",
+      "dfilter_compile_full",
+      "proto_disable_heuristic_by_name",
+      "register_all_protocols"
+    ],
+    "libraries": {
+      "arm64-v8a/libcares.so": {
+        "kind": "shared_object",
+        "bytes": 1508320,
+        "sha256": "9ac20a6666e4b95969bdfdd8cd4ddf21a117f0f7beb650de652a931decafc206",
+        "soname": "libcares.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libffi.a": {
+        "kind": "static_archive",
+        "bytes": 128360,
+        "sha256": "ea17acbcfc77b74ee5906a6c02046d2df4378392d58384683ab6482022dd1892"
+      },
+      "arm64-v8a/libgcrypt.so": {
+        "kind": "shared_object",
+        "bytes": 1717936,
+        "sha256": "4507961c0681ffb20366f62bb61079eb38c5939e130d6815d74b0fa3bde63562",
+        "soname": "libgcrypt.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libgpg-error.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libglib-2.0.so": {
+        "kind": "shared_object",
+        "bytes": 6281416,
+        "sha256": "a0004240188c7516e3a3e3b8a4ef26216e92d9604ad85fe9f10143aa37ad6546",
+        "soname": "libglib-2.0.so",
+        "needed": [
+          "libc.so",
+          "libm.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libgmodule-2.0.so": {
+        "kind": "shared_object",
+        "bytes": 45920,
+        "sha256": "bdc3d08384c5021506fb17f962adeef7613dd642ec851c2bf327e3722a6c32c8",
+        "soname": "libgmodule-2.0.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libglib-2.0.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libgobject-2.0.so": {
+        "kind": "shared_object",
+        "bytes": 1540744,
+        "sha256": "0bcacf8f21dde366f70102efaa2953e1949d93001ae752d46eb44f8e620797a2",
+        "soname": "libgobject-2.0.so",
+        "needed": [
+          "libc.so",
+          "libglib-2.0.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libgpg-error.so": {
+        "kind": "shared_object",
+        "bytes": 240008,
+        "sha256": "8f9bc17b3599ff544666a192b378d080c9d7484eaac9101ded4617c64799f77e",
+        "soname": "libgpg-error.so",
+        "needed": [
+          "libc.so",
+          "libdl.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libgthread-2.0.so": {
+        "kind": "shared_object",
+        "bytes": 8152,
+        "sha256": "0abdae36355d5d4d53fef6651909966d8964161cf0fa59fdc9e71d48119fb0f1",
+        "soname": "libgthread-2.0.so",
+        "needed": [
+          "libc.so",
+          "libglib-2.0.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libiconv.a": {
+        "kind": "static_archive",
+        "bytes": 1116326,
+        "sha256": "cd8eb99210558851dc831da216922535a43b03aab7ea6e158d9b61787297e609"
+      },
+      "arm64-v8a/libpcre2-8.a": {
+        "kind": "static_archive",
+        "bytes": 911408,
+        "sha256": "d208616ad9c1bb3cf7c37eb3ea2ea7be95c72b9984a4e58117c3cd9416224d66"
+      },
+      "arm64-v8a/libwireshark.so": {
+        "kind": "shared_object",
+        "bytes": 354889064,
+        "sha256": "e6c9d24753f0786ed56e30c250aee75e42fa0d1f156a739ac6dab12c7ff92a75",
+        "soname": "libwireshark.so",
+        "needed": [
+          "libc.so",
+          "libcares.so",
+          "libgcrypt.so",
+          "libglib-2.0.so",
+          "libm.so",
+          "libwiretap.so",
+          "libwsutil.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true,
+        "verifiedExports": [
+          "df_error_free",
+          "dfilter_compile_full",
+          "proto_disable_heuristic_by_name",
+          "register_all_protocols"
+        ]
+      },
+      "arm64-v8a/libwiretap.so": {
+        "kind": "shared_object",
+        "bytes": 9120584,
+        "sha256": "ae72d287f02282ed0a066c5a740df30602fdbf7655fe411fd6072c7b6dc0a15a",
+        "soname": "libwiretap.so",
+        "needed": [
+          "libc.so",
+          "libglib-2.0.so",
+          "libm.so",
+          "libwsutil.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libwsutil.so": {
+        "kind": "shared_object",
+        "bytes": 1711160,
+        "sha256": "fb84cbba4ae4e808de26fd5802053241b48b6be5ed4d1e8a806c2d465ae025a0",
+        "soname": "libwsutil.so",
+        "needed": [
+          "libc.so",
+          "libgcrypt.so",
+          "libglib-2.0.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true
+      },
+      "arm64-v8a/libz.a": {
+        "kind": "static_archive",
+        "bytes": 185116,
+        "sha256": "8d759de5c349a2e43b702a3f0f1a04c3ef2a6314ac40e93c173facfc560d4849"
+      },
+      "x86_64/libcares.so": {
+        "kind": "shared_object",
+        "bytes": 1035640,
+        "sha256": "a29ec0bb05ff9fc2c31ec657c6334756eea2aebcacd3a16aaf7198e602b6a153",
+        "soname": "libcares.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true
+      },
+      "x86_64/libffi.a": {
+        "kind": "static_archive",
+        "bytes": 96814,
+        "sha256": "286ec27ecc69ce240faa816ecbc216c44286d2d33c4c603219df3bd87a158832"
+      },
+      "x86_64/libgcrypt.so": {
+        "kind": "shared_object",
+        "bytes": 1638304,
+        "sha256": "ee7e12bbd1dfd6f1e0c4ab6580b44db972e16a25052448c0ec369a2994a63b1a",
+        "soname": "libgcrypt.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libgpg-error.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "x86_64/libglib-2.0.so": {
+        "kind": "shared_object",
+        "bytes": 6327672,
+        "sha256": "26bac37a46cc629c1f3f8b9b4cf503e7ab4ae1741b991ac532dc4b0cde9b9315",
+        "soname": "libglib-2.0.so",
+        "needed": [
+          "libc.so",
+          "libm.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "x86_64/libgmodule-2.0.so": {
+        "kind": "shared_object",
+        "bytes": 43936,
+        "sha256": "1e43c351fd949a260b27e416fc87f9781636157cb4a00a089b9b0ba5f88030d4",
+        "soname": "libgmodule-2.0.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libglib-2.0.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "x86_64/libgobject-2.0.so": {
+        "kind": "shared_object",
+        "bytes": 1501336,
+        "sha256": "7796264621d5b75c8d8d87bd19dff2ba1710434ef929c61c6849dfb8e5f7b269",
+        "soname": "libgobject-2.0.so",
+        "needed": [
+          "libc.so",
+          "libglib-2.0.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "x86_64/libgpg-error.so": {
+        "kind": "shared_object",
+        "bytes": 225760,
+        "sha256": "f318e00ac966078d5e83257ab932fc89219f7f0ccc82a89bd2e938a1abfe6750",
+        "soname": "libgpg-error.so",
+        "needed": [
+          "libc.so",
+          "libdl.so"
+        ],
+        "loadSegments": 4,
+        "pageAligned16K": true
+      },
+      "x86_64/libgthread-2.0.so": {
+        "kind": "shared_object",
+        "bytes": 7744,
+        "sha256": "4ca71f00e2b960a4daa4444e482e43fb9f6818c4f5533b2a9a64690e620b0687",
+        "soname": "libgthread-2.0.so",
+        "needed": [
+          "libc.so",
+          "libglib-2.0.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true
+      },
+      "x86_64/libiconv.a": {
+        "kind": "static_archive",
+        "bytes": 1086534,
+        "sha256": "8041ca925e65304c2f51b99a61a7fe50d75c3cdaeeb3881f0e188ae976bdccb8"
+      },
+      "x86_64/libpcre2-8.a": {
+        "kind": "static_archive",
+        "bytes": 1221166,
+        "sha256": "abfcd6aaa4642eafd95389b528ea9b6ce0bc77486107049c741f856945d410c8"
+      },
+      "x86_64/libwireshark.so": {
+        "kind": "shared_object",
+        "bytes": 340741888,
+        "sha256": "2b95accabde675e7e7526e0a1537e46952292bffe567a263bee4a2eaa1611887",
+        "soname": "libwireshark.so",
+        "needed": [
+          "libc.so",
+          "libcares.so",
+          "libgcrypt.so",
+          "libglib-2.0.so",
+          "libm.so",
+          "libwiretap.so",
+          "libwsutil.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true,
+        "verifiedExports": [
+          "df_error_free",
+          "dfilter_compile_full",
+          "proto_disable_heuristic_by_name",
+          "register_all_protocols"
+        ]
+      },
+      "x86_64/libwiretap.so": {
+        "kind": "shared_object",
+        "bytes": 8763504,
+        "sha256": "1ac973e62557a080e912caf6aa86c6125b71e56c0ccc33e67de0b8445a773430",
+        "soname": "libwiretap.so",
+        "needed": [
+          "libc.so",
+          "libglib-2.0.so",
+          "libm.so",
+          "libwsutil.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true
+      },
+      "x86_64/libwsutil.so": {
+        "kind": "shared_object",
+        "bytes": 1652416,
+        "sha256": "1417950a63633dfdcc9294da7a1165b4c3fab400d560b2aff2f57a33fa4b337f",
+        "soname": "libwsutil.so",
+        "needed": [
+          "libc.so",
+          "libgcrypt.so",
+          "libglib-2.0.so"
+        ],
+        "loadSegments": 3,
+        "pageAligned16K": true
+      },
+      "x86_64/libz.a": {
+        "kind": "static_archive",
+        "bytes": 179300,
+        "sha256": "17e9cc984608fc10999222cf711607b6df3cb74e97739aa7f29623bd9fb67969"
+      }
+    }
+  },
+  "anonymousSourceDownload": "PASS",
+  "cleanContainerRebuild": "NOT_RUN"
+}

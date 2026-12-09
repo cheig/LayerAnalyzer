@@ -162,6 +162,7 @@ class GatewayAiModelClient(
 
     suspend fun usage(): GatewayUsageResult = getUsage()
 
+    @Volatile
     private var lastAccountError: AgentError? = null
 
     private suspend fun executeAccountRequest(
@@ -186,7 +187,8 @@ class GatewayAiModelClient(
         } catch (error: AgentHttpException) {
             lastAccountError = mapTransportError(error, requestId)
             null
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException || error is Error) throw error
             lastAccountError = unavailable("network_error")
             null
         }

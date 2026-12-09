@@ -37,7 +37,7 @@ struct Follower {
     // being accumulated as follow records. It owns hashing/writing and returns false on write error.
     std::function<bool(const guint8*, size_t)> sink;
     size_t limit, bytes = 0, records = 0;
-    bool truncated = false, gap = false, invalid = false, sinkFailed = false;
+    bool truncated = false, gap = false, invalid = false, sinkFailed = false, hasStreamId = false;
 
     Follower(tap_packet_cb handler, size_t limit) : handler(handler), limit(limit) {
         // Optimized GLib uses a statement expression, invalid in a member initializer.
@@ -47,7 +47,7 @@ struct Follower {
     }
     ~Follower() { follow_info_free(info); }
 
-    // These are the bundled 4.0.10 public tap structs, not private symbols.
+    // These are the bundled Wireshark 5.0 public tap structs, not private symbols.
     // Dispatch one bounded application record to the REGISTERED handler. It
     // owns copying/ordering/deduplication. Never modify the dissector's record.
     static tap_packet_status packet(void* data, packet_info* pi, epan_dissect_t* edt,
@@ -55,11 +55,17 @@ struct Follower {
         auto& self = *static_cast<Follower*>(data);
         auto* packet = static_cast<const SslPacketInfo*>(payload);
         if (!packet || self.truncated || self.invalid || self.sinkFailed) return TAP_PACKET_DONT_REDRAW;
+        if (!self.hasStreamId) {
+            self.info->stream_id = packet->stream;
+            self.hasStreamId = true;
+        } else if (self.info->stream_id != packet->stream) {
+            return TAP_PACKET_DONT_REDRAW;
+        }
         const bool server = self.info->client_port != pi->srcport ||
             !addresses_equal(&self.info->client_ip, &pi->src);
         const auto from = server ? FROM_SERVER : FROM_CLIENT;
         for (auto* record = packet->records; record; record = record->next) {
-            if (record->type != SSL_ID_APP_DATA || record->data_len == 0) continue;
+            if (record->type != SSL_ID_APP_DATA || record->content_len == 0) continue;
             if (!record->plain_data) { self.invalid = true; break; }
             // The TLS handler uses bytes_written as the next application seq.
             // A gap must not permit duplicate records on subsequent callbacks.
@@ -75,23 +81,23 @@ struct Follower {
             }
             auto bounded = *record;
             bounded.next = nullptr;
-            bounded.data_len = static_cast<guint>(std::min<size_t>(record->data_len, self.limit - self.bytes));
+            bounded.content_len = static_cast<guint>(std::min<size_t>(record->content_len, self.limit - self.bytes));
             // Avoid wrapping the handler's guint sequence counter.
-            if (bounded.data_len > G_MAXUINT - record->seq) { self.invalid = true; break; }
+            if (bounded.content_len > G_MAXUINT - record->seq) { self.invalid = true; break; }
             if (self.sink) {
-                if (!self.sink(record->plain_data, bounded.data_len)) { self.sinkFailed = true; break; }
+                if (!self.sink(record->plain_data, bounded.content_len)) { self.sinkFailed = true; break; }
                 // The registered handler advances this cursor for the preview.
                 // Streaming bypasses that handler, so it must advance explicitly
                 // for contiguous records and duplicate callbacks to behave alike.
-                self.info->bytes_written[from] = record->seq + bounded.data_len;
+                self.info->bytes_written[from] = record->seq + bounded.content_len;
             } else {
                 auto boundedPacket = *packet;
                 boundedPacket.records = &bounded;
                 self.handler(self.info, pi, edt, &boundedPacket, flags);
             }
-            self.bytes += bounded.data_len;
+            self.bytes += bounded.content_len;
             ++self.records;
-            if (bounded.data_len != record->data_len) { self.truncated = true; break; }
+            if (bounded.content_len != record->content_len) { self.truncated = true; break; }
         }
         return TAP_PACKET_DONT_REDRAW;
     }
@@ -117,7 +123,7 @@ bool hasValue(const FieldIndex& fields, const char* name, guint value) {
     const auto found = fields.values.find(name);
     if (found == fields.values.end()) return false;
     return std::any_of(found->second.begin(), found->second.end(), [value](field_info* field) {
-        return fvalue_get_uinteger(&field->value) == value;
+        return field && field->value && fvalue_get_uinteger(field->value) == value;
     });
 }
 
@@ -225,9 +231,8 @@ json scan(jlong handle, int selectedIndex, uint64_t generation, size_t maxBytes,
                 bool decrypted = false;
                 for (auto* item = pi.data_src; item; item = item->next) {
                     auto* source = static_cast<data_source*>(item->data);
-                    char* name = get_data_source_name(source);
+                    const char* name = get_data_source_name(source);
                     decrypted |= name && g_str_has_prefix(name, "Decrypted TLS");
-                    wmem_free(nullptr, name);
                 }
                 missing |= !decrypted;
             }
@@ -325,8 +330,12 @@ jstring exportStream(JNIEnv* env, jlong session, jint packetIndex,
     std::string path;
     if (outputPath) {
         const char* chars = env->GetStringUTFChars(outputPath, nullptr);
-        if (chars) path = chars;
-        env->ReleaseStringUTFChars(outputPath, chars);
+        if (chars) {
+            path = chars;
+            env->ReleaseStringUTFChars(outputPath, chars);
+        } else if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
     }
     bool wrote = false;
     try {

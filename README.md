@@ -2,18 +2,18 @@
 
 [English](README.en.md)
 
-LayerAnalyzer 是一个基于 Wireshark 4.0.10 的 Android 网络抓包与分析工具，使用 Kotlin、Jetpack Compose 和 C++ JNI 实现。
+LayerAnalyzer 是一个基于 Wireshark 5.0.0 的 Android 网络抓包与分析工具，使用 Kotlin、Jetpack Compose 和 C++ JNI 实现。
 
 原作者与维护者：[cheig](https://github.com/cheig)。原项目仓库：[cheig/LayerAnalyzer](https://github.com/cheig/LayerAnalyzer)。原创代码 Copyright (c) 2026 cheig；作者与贡献说明见 [AUTHORS.md](AUTHORS.md)，版权说明见 [COPYRIGHT](COPYRIGHT)。
 
-当前固定原生库尚未回移安全修复，4.0 系列已停止上游维护；已知问题、未决项和安装包验收边界见 [安全维护评估](docs/wireshark-security-maintenance.md)。
+内置引擎已升级至上游受支持的 Wireshark 5.0.0（含静态链接 `libxml2 2.14.6`），历史 4.0.10 安全评估追溯与维护说明见 [安全维护评估](docs/wireshark-security-maintenance.md)。
 
 ## 功能
 
 - 打开 PCAP/PCAPNG，分页浏览数据包、协议树、字节数据和 Wireshark 显示过滤结果。
 - 查看协议统计、通信关系、TCP/UDP 流，提取 HTTP 对象。
 - 通过 Android VPN 接口采集设备流量；启用时需要用户授予 VPN 权限。
-- [TLS 解密](docs/vpn_tls_decryption_usage.md)：为抓包导入匹配的 NSS 密钥日志，或手动开启本地 VPN 代理，分析获授权应用的 TLS 1.2/1.3 over TCP 流量。
+- [TLS 解密](docs/vpn_tls_decryption_usage.md)：为抓包导入匹配的 NSS 密钥日志，或手动开启本地 VPN 代理，分析获授权应用的 TLS 1.2/1.3 over TCP 流量；支持本地 CA 证书的加密 PKCS#12（`.p12`）备份与恢复。
 - 分析 SIP、RTP 和 RTCP，查看流统计与通话关系，播放或导出支持的音频与视频。
 - 蜂窝信令分析与采集：离线导入并分析 LTE/NR RRC、NAS、IMS/SIP 会话与多格式导出；支持在已 root 的 ARM64 设备上由用户手动发起实时蜂窝信令采集，并在统一历史中筛选、排序与管理会话。
 - 可选的 AI 辅助分析：配置自己的服务和 API 密钥，通过隐私模式控制发送给模型的数据；结论包含可核查的数据包证据。
@@ -38,7 +38,7 @@ Android 8.0（API 26）及以上。正式安装包面向 ARM64；开发构建同
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/cheig/LayerAnalyzer/releases) 下载 ARM64 安装包及 SHA256SUMS，具体版本的验证范围见对应发布说明。本仓库提供完整应用源码。当前打包继续使用固定的 Wireshark 4.0.10 / r3 原生库，升级和安全补丁回移作为后续维护工作。开发构建入口见下文，已知问题见 [安全维护评估](docs/wireshark-security-maintenance.md)。
+从 [GitHub Releases](https://github.com/cheig/LayerAnalyzer/releases) 下载 ARM64 安装包及 SHA256SUMS，具体版本的验证范围见对应发布说明。本仓库提供完整应用源码。当前打包使用固定的 Wireshark 5.0.0-r1 原生库，开发构建入口见下文，历史基线与安全评估说明见 [安全维护评估](docs/wireshark-security-maintenance.md)。
 
 应用内通过“偏好设置 → 关于 LayerAnalyzer”查看作者与项目地址，支持复制地址及打开项目仓库。
 
@@ -70,11 +70,11 @@ Linux/macOS 使用 `./gradlew`。原生库下载脚本按 [依赖清单](native_
 
 ## 原生依赖与源码
 
-Wireshark 及依赖的预编译库单独存放在 [LayerAnalyzer_libs](https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-4.0.10-r3)。ZIP 约 152 MiB，包含 `arm64-v8a` 和 `x86_64` 两组库。
+Wireshark 及依赖的预编译库单独存放在 [LayerAnalyzer_libs](https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-5.0.0-r1)。ZIP 约 182 MiB，包含 `arm64-v8a` 和 `x86_64` 两组库。
 
-[对应源码清单](native_build/native-sources.json) 记录完整原生源码包的地址、校验值、上游版本与本地修改。源码包包含 Wireshark、GLib、libgcrypt、libgpg-error、c-ares、libffi、PCRE2、zlib、libiconv 的源码，以及 Android 构建脚本和补丁。29 个 Wireshark 参考文件另外保留在 `app/src/main/cpp/third_party/wireshark-reference/`，不替代完整源码包。
+[对应源码清单](native_build/native-sources.json) 记录完整原生源码包的地址、校验值、上游版本与本地修改。源码包包含 Wireshark 5.0.0、libxml2 2.14.6、GLib、libgcrypt、libgpg-error、c-ares、libffi、PCRE2、zlib、libiconv 的源码，以及 Android 构建脚本和补丁。29 个 Wireshark 参考文件另外保留在 `app/src/main/cpp/third_party/wireshark-reference/`，不替代完整源码包。
 
-原生依赖重建需要 Linux 或 WSL2 和 Linux 版 NDK。r3 源码包已包含构建兼容调整及名称解析缓存生命周期修复，不要重复应用补丁。见 [重建步骤](CONTRIBUTING.md#原生依赖重建) 与 [原生来源](docs/native-provenance.md)。
+原生依赖重建需要 Linux 或 WSL2 和 Linux 版 NDK。`wireshark-5.0.0-r1` 源码包已包含两项 Wireshark 5.0.0 Android 构建补丁及构建脚本，不要重复应用补丁。见 [重建步骤](CONTRIBUTING.md#原生依赖重建) 与 [原生来源](docs/native-provenance.md)。
 
 ## 验证与贡献
 

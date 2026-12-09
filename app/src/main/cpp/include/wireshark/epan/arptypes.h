@@ -8,10 +8,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-
-#ifndef __ARPTYPES_H__
-#define __ARPTYPES_H__
-
+#pragma once
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
@@ -69,6 +66,7 @@ extern "C" {
 #define ARPHRD_PURE_IP			35	/* Pure IP			*/
 #define ARPHRD_HW_EXP1			36	/* HW_EXP1			*/
 #define ARPHRD_HFI			37	/* HFI				*/
+#define ARPHRD_UB			38	/* Unified Bus (UB)		*/
 #define ARPHRD_HW_EXP2			256	/* HW_EXP2			*/
 #define ARPHRD_AETHERNET		257	/* AEthernet			*/
 
@@ -143,5 +141,3 @@ extern "C" {
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
-
-#endif /* arptypes.h */

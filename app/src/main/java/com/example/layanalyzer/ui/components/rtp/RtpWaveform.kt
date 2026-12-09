@@ -4,9 +4,9 @@
 
 package com.example.layanalyzer.ui.components.rtp
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ColorScheme
@@ -14,16 +14,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
+import androidx.compose.ui.draw.DrawResult
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.example.layanalyzer.model.RtpEvent
@@ -94,18 +99,124 @@ fun RtpWaveform(
     val safeDurationMs = durationMs.coerceAtLeast(0L)
 
     var isDragging by remember { mutableStateOf(false) }
-    var displayedPlayheadMs by remember {
-        mutableStateOf(playheadMs.coerceIn(0L, safeDurationMs))
+    val playheadState = remember {
+        mutableLongStateOf(playheadMs.coerceIn(0L, safeDurationMs))
     }
     val currentOnSeek by rememberUpdatedState(onSeek)
 
     LaunchedEffect(playheadMs, safeDurationMs, isDragging) {
         if (!isDragging) {
-            displayedPlayheadMs = playheadMs.coerceIn(0L, safeDurationMs)
+            playheadState.longValue = playheadMs.coerceIn(0L, safeDurationMs)
         }
     }
 
-    Canvas(
+    // 复用 Path 与缓存构建块，避免 20Hz 播放头刷新时重复降采样或每帧分配 Path
+    val waveformPath = remember { Path() }
+    val eventsPath = remember { Path() }
+    val buildDrawCache = remember<CacheDrawScope.() -> DrawResult>(
+        peaks,
+        sampleRate,
+        samplesPerBucket,
+        safeDurationMs,
+        gaps,
+        events,
+        extraTracks,
+        waveformColor,
+        eventColor,
+        playheadColor,
+        centerLineColor,
+        colorScheme
+    ) {
+        {
+            if (size.width <= 0f || size.height <= 0f) {
+                onDrawBehind { }
+            } else {
+                val width = size.width
+                val height = size.height
+                val targetBuckets = width.toInt().coerceAtLeast(1)
+                val trackCount = 1 + extraTracks.size
+                val verticalPadding = minOf(6.dp.toPx(), height / (trackCount * 4f))
+                val laneHeight = (height - verticalPadding * 2f) / trackCount
+
+                waveformPath.reset()
+                eventsPath.reset()
+
+                val centerYs = FloatArray(trackCount)
+                centerYs[0] = appendWaveformTrackToPath(
+                    path = waveformPath,
+                    peaks = peaks,
+                    targetBuckets = targetBuckets,
+                    sampleRate = sampleRate,
+                    samplesPerBucket = samplesPerBucket,
+                    durationMs = safeDurationMs,
+                    width = width,
+                    top = verticalPadding,
+                    bottom = verticalPadding + laneHeight
+                )
+                extraTracks.forEachIndexed { index, track ->
+                    val top = verticalPadding + (index + 1) * laneHeight
+                    centerYs[index + 1] = appendWaveformTrackToPath(
+                        path = waveformPath,
+                        peaks = track.peaks,
+                        targetBuckets = targetBuckets,
+                        sampleRate = sampleRate,
+                        samplesPerBucket = track.samplesPerBucket,
+                        durationMs = safeDurationMs,
+                        width = width,
+                        top = top,
+                        bottom = top + laneHeight
+                    )
+                }
+
+                val cachedGaps = gaps.map { gap ->
+                    CachedGapLine(
+                        x = timeToX(gap.atMs, safeDurationMs, width),
+                        color = gapColor(gap.reason, colorScheme)
+                    )
+                }
+
+                val markerHeight = minOf(7.dp.toPx(), height).coerceAtLeast(0f)
+                val markerHalfWidth = minOf(4.dp.toPx(), width / 2f, markerHeight)
+                events.forEach { event ->
+                    val x = timeToX(event.atMs, safeDurationMs, width)
+                        .coerceIn(markerHalfWidth, (width - markerHalfWidth).coerceAtLeast(markerHalfWidth))
+                    val left = (x - markerHalfWidth).coerceIn(0f, width)
+                    val right = (x + markerHalfWidth).coerceIn(0f, width)
+                    eventsPath.moveTo(left, 0f)
+                    eventsPath.lineTo(right, 0f)
+                    eventsPath.lineTo(x, markerHeight)
+                    eventsPath.close()
+                }
+
+                val waveformStroke = Stroke(width = 1f, cap = StrokeCap.Round)
+                onDrawBehind {
+                    for (i in centerYs.indices) {
+                        val centerY = centerYs[i]
+                        drawLine(
+                            color = centerLineColor,
+                            start = Offset(0f, centerY),
+                            end = Offset(width, centerY),
+                            strokeWidth = 1f
+                        )
+                    }
+                    drawPath(waveformPath, waveformColor, style = waveformStroke)
+                    for (i in cachedGaps.indices) {
+                        val gap = cachedGaps[i]
+                        drawLine(
+                            color = gap.color,
+                            start = Offset(gap.x, 0f),
+                            end = Offset(gap.x, height),
+                            strokeWidth = 2f
+                        )
+                    }
+                    drawPath(eventsPath, eventColor)
+                    drawPlayhead(playheadState.longValue, safeDurationMs, width, height, playheadColor)
+                }
+            }
+        }
+    }
+
+    Spacer(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 96.dp)
@@ -113,7 +224,7 @@ fun RtpWaveform(
                 detectTapGestures { position ->
                     if (size.width <= 0) return@detectTapGestures
                     val seekMs = seekMsAt(position.x, size.width, safeDurationMs)
-                    displayedPlayheadMs = seekMs
+                    playheadState.longValue = seekMs
                     currentOnSeek(seekMs)
                 }
             }
@@ -122,7 +233,7 @@ fun RtpWaveform(
                     onDragStart = { position ->
                         if (size.width <= 0) return@detectHorizontalDragGestures
                         isDragging = true
-                        displayedPlayheadMs = seekMsAt(
+                        playheadState.longValue = seekMsAt(
                             position.x,
                             size.width,
                             safeDurationMs
@@ -130,7 +241,7 @@ fun RtpWaveform(
                     },
                     onHorizontalDrag = { change, _ ->
                         if (size.width > 0) {
-                            displayedPlayheadMs = seekMsAt(
+                            playheadState.longValue = seekMsAt(
                                 change.position.x,
                                 size.width,
                                 safeDurationMs
@@ -141,7 +252,7 @@ fun RtpWaveform(
                     onDragEnd = {
                         if (isDragging) {
                             isDragging = false
-                            currentOnSeek(displayedPlayheadMs)
+                            currentOnSeek(playheadState.longValue)
                         }
                     },
                     onDragCancel = {
@@ -149,69 +260,30 @@ fun RtpWaveform(
                     }
                 )
             }
-    ) {
-        if (size.width <= 0f || size.height <= 0f) return@Canvas
-
-        val width = size.width
-        val height = size.height
-        val targetBuckets = width.toInt().coerceAtLeast(1)
-        val trackCount = 1 + extraTracks.size
-        val verticalPadding = minOf(6.dp.toPx(), height / (trackCount * 4f))
-        val laneHeight = (height - verticalPadding * 2f) / trackCount
-
-        drawWaveformTrack(
-            peaks = peaks,
-            targetBuckets = targetBuckets,
-            sampleRate = sampleRate,
-            samplesPerBucket = samplesPerBucket,
-            durationMs = safeDurationMs,
-            top = verticalPadding,
-            bottom = verticalPadding + laneHeight,
-            waveformColor = waveformColor,
-            centerLineColor = centerLineColor
-        )
-        extraTracks.forEachIndexed { index, track ->
-            val top = verticalPadding + (index + 1) * laneHeight
-            drawWaveformTrack(
-                peaks = track.peaks,
-                targetBuckets = targetBuckets,
-                sampleRate = sampleRate,
-                samplesPerBucket = track.samplesPerBucket,
-                durationMs = safeDurationMs,
-                top = top,
-                bottom = top + laneHeight,
-                waveformColor = waveformColor,
-                centerLineColor = centerLineColor
-            )
-        }
-
-        drawGaps(gaps, safeDurationMs, width, height, colorScheme)
-        drawEvents(events, safeDurationMs, width, height, eventColor)
-        drawPlayhead(displayedPlayheadMs, safeDurationMs, width, height, playheadColor)
-    }
+            .drawWithCache(buildDrawCache)
+    )
 }
 
-private fun DrawScope.drawWaveformTrack(
+private class CachedGapLine(
+    val x: Float,
+    val color: Color
+)
+
+private fun appendWaveformTrackToPath(
+    path: Path,
     peaks: ShortArray,
     targetBuckets: Int,
     sampleRate: Int,
     samplesPerBucket: Int,
     durationMs: Long,
+    width: Float,
     top: Float,
-    bottom: Float,
-    waveformColor: Color,
-    centerLineColor: Color
-) {
+    bottom: Float
+): Float {
     val laneHeight = (bottom - top).coerceAtLeast(0f)
     val centerY = top + laneHeight / 2f
-    drawLine(
-        color = centerLineColor,
-        start = Offset(0f, centerY),
-        end = Offset(size.width, centerY),
-        strokeWidth = 1f
-    )
 
-    if (peaks.isEmpty() || laneHeight <= 0f) return
+    if (peaks.isEmpty() || laneHeight <= 0f) return centerY
 
     val inputBuckets = peaks.size / 2
     val renderedPeaks = if (inputBuckets > targetBuckets) {
@@ -220,7 +292,7 @@ private fun DrawScope.drawWaveformTrack(
         peaks
     }
     val renderedBuckets = renderedPeaks.size / 2
-    if (renderedBuckets == 0) return
+    if (renderedBuckets == 0) return centerY
 
     val amplitude = (laneHeight / 2f - 1f).coerceAtLeast(0f)
     val bucketDurationMs = if (sampleRate > 0 && samplesPerBucket > 0) {
@@ -234,7 +306,7 @@ private fun DrawScope.drawWaveformTrack(
     } else {
         1
     }
-    val fallbackBucketWidth = size.width / renderedBuckets
+    val fallbackBucketWidth = width / renderedBuckets
     for (index in 0 until renderedBuckets) {
         val valueA = renderedPeaks[index * 2]
         val valueB = renderedPeaks[index * 2 + 1]
@@ -246,61 +318,18 @@ private fun DrawScope.drawWaveformTrack(
         val sourceEnd = minOf(sourceStart + inputBucketsPerOutput, inputBuckets)
         val x = if (usesTimeline) {
             val centerMs = ((sourceStart + sourceEnd) / 2.0 * bucketDurationMs).roundToLong()
-            timeToX(centerMs, durationMs, size.width)
+            timeToX(centerMs, durationMs, width)
         } else {
-            ((index + 0.5f) * fallbackBucketWidth).coerceIn(0f, size.width)
+            ((index + 0.5f) * fallbackBucketWidth).coerceIn(0f, width)
         }
 
-        drawLine(
-            color = waveformColor,
-            start = Offset(x, minOf(yA, yB)),
-            end = Offset(x, maxOf(yA, yB)),
-            strokeWidth = 1f,
-            cap = StrokeCap.Round
-        )
+        val startY = minOf(yA, yB)
+        val endY = maxOf(yA, yB)
+        path.moveTo(x, startY)
+        // 避免零长度线段被 Skia 跳过，确保静音段也能画出中心圆点
+        path.lineTo(x, if (endY - startY < 0.01f) startY + 0.01f else endY)
     }
-}
-
-private fun DrawScope.drawGaps(
-    gaps: List<RtpGap>,
-    durationMs: Long,
-    width: Float,
-    height: Float,
-    colorScheme: ColorScheme
-) {
-    gaps.forEach { gap ->
-        val x = timeToX(gap.atMs, durationMs, width)
-        drawLine(
-            color = gapColor(gap.reason, colorScheme),
-            start = Offset(x, 0f),
-            end = Offset(x, height),
-            strokeWidth = 2f
-        )
-    }
-}
-
-private fun DrawScope.drawEvents(
-    events: List<RtpEvent>,
-    durationMs: Long,
-    width: Float,
-    height: Float,
-    eventColor: Color
-) {
-    val markerHeight = minOf(7.dp.toPx(), height).coerceAtLeast(0f)
-    val markerHalfWidth = minOf(4.dp.toPx(), width / 2f, markerHeight)
-    events.forEach { event ->
-        val x = timeToX(event.atMs, durationMs, width)
-            .coerceIn(markerHalfWidth, (width - markerHalfWidth).coerceAtLeast(markerHalfWidth))
-        val left = (x - markerHalfWidth).coerceIn(0f, width)
-        val right = (x + markerHalfWidth).coerceIn(0f, width)
-        val marker = Path().apply {
-            moveTo(left, 0f)
-            lineTo(right, 0f)
-            lineTo(x, markerHeight)
-            close()
-        }
-        drawPath(marker, eventColor)
-    }
+    return centerY
 }
 
 private fun DrawScope.drawPlayhead(

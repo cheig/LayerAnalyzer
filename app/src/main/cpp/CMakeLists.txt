@@ -41,14 +41,13 @@ add_shared_lib(wsutil)
 add_shared_lib(wiretap)
 add_shared_lib(wireshark)
 
-# TLS-405: r1's name-resolution caches leak on each epan_new/reset. Reject an
-# unpatched dependency at configure time instead of silently regressing after
-# downloading the original archive. Both ABIs use the same backport marker.
+# Reject stale pre-5.0 Wireshark libraries at configure time.
 execute_process(COMMAND "${CMAKE_NM}" -D --defined-only "${LIB_DIR}/libwireshark.so"
     OUTPUT_VARIABLE WIRESHARK_DEFINED_SYMBOLS RESULT_VARIABLE WIRESHARK_NM_RESULT)
 if(NOT WIRESHARK_NM_RESULT EQUAL 0 OR
-   NOT WIRESHARK_DEFINED_SYMBOLS MATCHES "layanalyzer_addr_resolv_scope_fix_v1")
-    message(FATAL_ERROR "Wireshark needs the TLS-405 address-resolution lifetime fix. Install the pinned r3 bundle with tools/fetch_native_deps.py.")
+   NOT WIRESHARK_DEFINED_SYMBOLS MATCHES "dfilter_compile_full" OR
+   NOT WIRESHARK_DEFINED_SYMBOLS MATCHES "register_all_protocols")
+    message(FATAL_ERROR "Wireshark 5.0+ prebuilt libraries are required (missing dfilter_compile_full or register_all_protocols in libwireshark.so).")
 endif()
 unset(WIRESHARK_DEFINED_SYMBOLS)
 
@@ -498,25 +497,34 @@ set(HEV_TUNNEL_DIR "${CMAKE_SOURCE_DIR}/third_party/hev-socks5-tunnel")
 if(NOT EXISTS "${HEV_TUNNEL_DIR}/src/hev-main.h" OR
    NOT EXISTS "${HEV_TUNNEL_DIR}/third-part/lwip/src/include/lwip/init.h")
     message(FATAL_ERROR
-        "hev-socks5-tunnel sources are missing. Obtain a complete LayerAnalyzer source archive.")
+        "hev-socks5-tunnel is missing. Run: git submodule update --init --recursive")
 endif()
 
 set(HEV_TASK_DIR "${HEV_TUNNEL_DIR}/third-part/hev-task-system")
 set(HEV_LWIP_DIR "${HEV_TUNNEL_DIR}/third-part/lwip")
 set(HEV_YAML_DIR "${HEV_TUNNEL_DIR}/third-part/yaml")
 
-# Public headers are vendored as regular files. Put their wrappers first on
-# the include path to avoid resolving a same-named private header.
+# The submodule's public headers are symbolic links on Unix. Git checks them
+# out as one-line text files on Windows, so recreate equivalent wrapper
+# headers in the build directory and put that directory first on the include
+# path. This also avoids accidentally resolving a same-named private header
+# such as mem/base/hev-memory-allocator.h.
 set(HEV_TASK_PUBLIC_SOURCE_DIR "${HEV_TASK_DIR}/include")
 set(HEV_TASK_PUBLIC_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/hev-task-public")
 file(MAKE_DIRECTORY "${HEV_TASK_PUBLIC_INCLUDE_DIR}")
 file(GLOB HEV_TASK_PUBLIC_HEADERS "${HEV_TASK_PUBLIC_SOURCE_DIR}/*.h")
 foreach(HEV_TASK_PUBLIC_HEADER IN LISTS HEV_TASK_PUBLIC_HEADERS)
     get_filename_component(HEV_TASK_PUBLIC_NAME "${HEV_TASK_PUBLIC_HEADER}" NAME)
+    if(IS_SYMLINK "${HEV_TASK_PUBLIC_HEADER}")
+        file(READ_SYMLINK "${HEV_TASK_PUBLIC_HEADER}" HEV_TASK_PUBLIC_TARGET)
+    else()
+        file(READ "${HEV_TASK_PUBLIC_HEADER}" HEV_TASK_PUBLIC_TARGET)
+    endif()
+    string(STRIP "${HEV_TASK_PUBLIC_TARGET}" HEV_TASK_PUBLIC_TARGET)
     get_filename_component(
         HEV_TASK_PUBLIC_TARGET_ABS
-        "${HEV_TASK_PUBLIC_HEADER}"
-        REALPATH
+        "${HEV_TASK_PUBLIC_SOURCE_DIR}/${HEV_TASK_PUBLIC_TARGET}"
+        ABSOLUTE
     )
     file(TO_CMAKE_PATH "${HEV_TASK_PUBLIC_TARGET_ABS}" HEV_TASK_PUBLIC_TARGET_ABS)
     file(WRITE

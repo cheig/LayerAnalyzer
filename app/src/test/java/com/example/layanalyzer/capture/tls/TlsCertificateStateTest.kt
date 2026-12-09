@@ -4,12 +4,20 @@
 
 package com.example.layanalyzer.capture.tls
 
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
+import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.PrivateKey
+import java.security.Signature
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.security.interfaces.RSAPrivateKey
 import java.security.interfaces.RSAPublicKey
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CancellationException
@@ -338,10 +346,237 @@ class TlsCertificateStateTest {
         } finally { executor.shutdownNow() }
     }
 
+    @Test fun pkcs12BackupRoundTripRestoresIdentityAcrossFreshInstall() {
+        val originalManager = manager()
+        val original = originalManager.ensureGenerated()
+        val password = "correct-horse-battery".toCharArray()
+        val backupBytes = originalManager.exportPkcs12Backup(password.copyOf())
+        assertTrue(backupBytes.isNotEmpty())
+        val backupText = backupBytes.toString(Charsets.ISO_8859_1)
+        assertFalse(backupText.contains(privateKeyPkcs8.toString(Charsets.ISO_8859_1)))
+        assertFalse(backupText.contains("PRIVATE KEY"))
+
+        // 模拟卸载重装或清除数据：全新目录 + 全新包装密钥
+        val reinstalledRoot = temporary.newFolder("reinstalled")
+        val freshAesKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val reinstalledProvider = AesGcmTlsWrappingKeyProvider { freshAesKey }
+        val neverCalledSource = object : TlsCaMaterialSource {
+            override fun generate(): Array<ByteArray> = throw AssertionError("导入恢复不应触发新生成")
+        }
+        val restoredManager = TlsCertificateManager(reinstalledRoot, reinstalledProvider, neverCalledSource) { now }
+        assertEquals(TlsCaState.MISSING, restoredManager.status().state)
+
+        val restored = restoredManager.importPkcs12Backup(backupBytes, password.copyOf())
+        assertEquals(TlsCaState.READY, restored.state)
+        assertEquals(original.certificateSha256, restored.certificateSha256)
+        assertEquals(1L, restored.caGeneration)
+        assertFalse(restored.systemStoreRemovalRequired)
+        assertNull(restored.previousCertificateSha256)
+
+        restoredManager.openEngineLease().use { lease ->
+            assertArrayEquals(certificateDer, lease.certificateDer)
+            assertArrayEquals(privateKeyPkcs8, lease.withPrivateKeyPkcs8 { it })
+        }
+        assertNoPlaintextPrivateKey(File(reinstalledRoot, "tls-ca"))
+    }
+
+    @Test fun pkcs12ExportAndImportEnforcePasswordAndInputBounds() {
+        val manager = manager()
+        expect(TlsCertificateErrorCode.NOT_READY) {
+            manager.exportPkcs12Backup("valid-pw".toCharArray())
+        }
+        val created = manager.ensureGenerated()
+
+        // 导出拒收过短或含控制字符的口令
+        expect(TlsCertificateErrorCode.INVALID_ARGUMENT) { manager.exportPkcs12Backup("12345".toCharArray()) }
+        expect(TlsCertificateErrorCode.INVALID_ARGUMENT) { manager.exportPkcs12Backup("abc\ndef".toCharArray()) }
+        expect(TlsCertificateErrorCode.INVALID_ARGUMENT) {
+            manager.exportPkcs12Backup(CharArray(257) { 'a' })
+        }
+
+        val validBackup = manager.exportPkcs12Backup("secret-123".toCharArray())
+
+        // 错口令报 WRONG_PASSWORD，且不破坏原有 CA
+        expect(TlsCertificateErrorCode.WRONG_PASSWORD) {
+            manager.importPkcs12Backup(validBackup, "wrong-password".toCharArray())
+        }
+        assertEquals(created.caId, manager.status().caId)
+
+        // 空/超大/非 PKCS#12 字节被拒绝
+        expect(TlsCertificateErrorCode.INVALID_ARGUMENT) {
+            manager.importPkcs12Backup(ByteArray(0), "secret-123".toCharArray())
+        }
+        expect(TlsCertificateErrorCode.INVALID_ARGUMENT) {
+            manager.importPkcs12Backup(ByteArray(TlsCertificateManager.MAX_PKCS12_BYTES + 1), "s".toCharArray())
+        }
+        expect(TlsCertificateErrorCode.INVALID_FORMAT) {
+            manager.importPkcs12Backup("not-a-pkcs12-file".toByteArray(), "secret-123".toCharArray())
+        }
+        assertEquals(created.caId, manager.status().caId)
+    }
+
+    @Test fun pkcs12ImportValidatesCaConstraintsAlgorithmSignatureAndValidity() {
+        val manager = manager()
+        val pw = "test-pw".toCharArray()
+
+        // ECDSA CA 必须报 UNSUPPORTED
+        val (ecCert, ecKey) = buildSelfSignedEcCa()
+        expect(TlsCertificateErrorCode.UNSUPPORTED) {
+            manager.importPkcs12Backup(packPkcs12(ecCert, ecKey, pw), pw)
+        }
+
+        // 非 CA（BasicConstraints 未置位）、缺少 keyCertSign、非自签名都必须报 INVALID_FORMAT
+        val rsaKeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val otherRsaKeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+
+        val nonCa = buildRsaCert(rsaKeyPair.public.encoded, rsaKeyPair.private, isCa = false, keyCertSign = true)
+        expect(TlsCertificateErrorCode.INVALID_FORMAT) {
+            manager.importPkcs12Backup(packPkcs12(nonCa, rsaKeyPair.private, pw), pw)
+        }
+
+        val noCertSign = buildRsaCert(rsaKeyPair.public.encoded, rsaKeyPair.private, isCa = true, keyCertSign = false)
+        expect(TlsCertificateErrorCode.INVALID_FORMAT) {
+            manager.importPkcs12Backup(packPkcs12(noCertSign, rsaKeyPair.private, pw), pw)
+        }
+
+        val notSelfSigned = buildRsaCert(rsaKeyPair.public.encoded, otherRsaKeyPair.private, isCa = true, keyCertSign = true)
+        expect(TlsCertificateErrorCode.INVALID_FORMAT) {
+            manager.importPkcs12Backup(packPkcs12(notSelfSigned, rsaKeyPair.private, pw), pw)
+        }
+
+        // 过期与未生效证书分别报 EXPIRED / NOT_YET_VALID
+        val validBackup = packPkcs12(parse(certificateDer), KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(privateKeyPkcs8)), pw)
+        val certParsed = parse(certificateDer)
+        now = certParsed.notAfter.time
+        expect(TlsCertificateErrorCode.EXPIRED) { manager.importPkcs12Backup(validBackup, pw) }
+
+        now = certParsed.notBefore.time - 1
+        expect(TlsCertificateErrorCode.NOT_YET_VALID) { manager.importPkcs12Backup(validBackup, pw) }
+        now = FIXTURE_MIDPOINT
+    }
+
+    @Test fun pkcs12ImportBlocksDuringActiveLeaseAndTracksFingerprintReplacement() {
+        val manager = manager()
+        val pw = "lease-pw".toCharArray()
+        val first = manager.ensureGenerated()
+        val firstBackup = manager.exportPkcs12Backup(pw)
+
+        val secondKeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val secondCaDer = buildRsaCert(secondKeyPair.public.encoded, secondKeyPair.private, isCa = true, keyCertSign = true)
+        val secondBackup = packPkcs12(secondCaDer, secondKeyPair.private, pw)
+
+        // 持有租约期间禁止导入
+        val lease = manager.openEngineLease()
+        try {
+            expect(TlsCertificateErrorCode.CAPTURE_ACTIVE) {
+                manager.importPkcs12Backup(secondBackup, pw)
+            }
+        } finally {
+            lease.close()
+        }
+
+        // 重新导入相同指纹的 CA：不要求移除旧证书
+        val sameImported = manager.importPkcs12Backup(firstBackup, pw)
+        assertEquals(first.certificateSha256, sameImported.certificateSha256)
+        assertFalse(sameImported.systemStoreRemovalRequired)
+        assertNull(sameImported.previousCertificateSha256)
+
+        // 导入不同指纹的 CA：要求提示移除旧证书
+        val replaced = manager.importPkcs12Backup(secondBackup, pw)
+        assertEquals(sha256(secondCaDer), replaced.certificateSha256)
+        assertTrue(replaced.systemStoreRemovalRequired)
+        assertEquals(first.certificateSha256, replaced.previousCertificateSha256)
+        assertEquals(3L, replaced.caGeneration)
+    }
+
+    private fun packPkcs12(certDer: ByteArray, privateKey: PrivateKey, password: CharArray): ByteArray =
+        packPkcs12(parse(certDer), privateKey, password)
+
+    private fun packPkcs12(cert: X509Certificate, privateKey: PrivateKey, password: CharArray): ByteArray {
+        val ks = KeyStore.getInstance("PKCS12").apply {
+            load(null, null)
+            setKeyEntry("ca", privateKey, password, arrayOf(cert))
+        }
+        return ByteArrayOutputStream().use { out ->
+            ks.store(out, password)
+            out.toByteArray()
+        }
+    }
+
+    private fun buildSelfSignedEcCa(): Pair<ByteArray, PrivateKey> {
+        val key = KeyPairGenerator.getInstance("EC").apply {
+            initialize(ECGenParameterSpec("secp256r1"))
+        }.generateKeyPair()
+        val algorithm = derSeq(derTlv(0x06, byteArrayOf(0x2a, 0x86.toByte(), 0x48, 0xce.toByte(), 0x3d, 0x04, 0x03, 0x02)))
+        val name = derSeq(derTlv(0x31, derSeq(derTlv(0x06, byteArrayOf(0x55, 0x04, 0x03)), derTlv(0x0c, "EC Test CA".toByteArray()))))
+        val critical = derTlv(0x01, byteArrayOf(0xff.toByte()))
+        val constraints = derSeq(derTlv(0x06, byteArrayOf(0x55, 0x1d, 0x13)), critical, derTlv(0x04, derSeq(critical)))
+        val usage = derSeq(derTlv(0x06, byteArrayOf(0x55, 0x1d, 0x0f)), critical, derTlv(0x04, derTlv(0x03, byteArrayOf(2, 4))))
+        val tbs = derSeq(
+            derTlv(0xa0, derTlv(0x02, byteArrayOf(2))),
+            derTlv(0x02, byteArrayOf(1)),
+            algorithm,
+            name,
+            derSeq(derTlv(0x17, "200101000000Z".toByteArray()), derTlv(0x17, "450101000000Z".toByteArray())),
+            name,
+            key.public.encoded,
+            derTlv(0xa3, derSeq(constraints, usage))
+        )
+        val sig = Signature.getInstance("SHA256withECDSA").apply {
+            initSign(key.private)
+            update(tbs)
+        }.sign()
+        return derSeq(tbs, algorithm, derTlv(0x03, byteArrayOf(0) + sig)) to key.private
+    }
+
+    private fun buildRsaCert(
+        spki: ByteArray,
+        signerKey: PrivateKey,
+        isCa: Boolean,
+        keyCertSign: Boolean
+    ): ByteArray {
+        val algorithm = derSeq(
+            derTlv(0x06, byteArrayOf(0x2a, 0x86.toByte(), 0x48, 0x86.toByte(), 0xf7.toByte(), 0x0d, 0x01, 0x01, 0x0b)),
+            derTlv(0x05, byteArrayOf())
+        )
+        val name = derSeq(derTlv(0x31, derSeq(derTlv(0x06, byteArrayOf(0x55, 0x04, 0x03)), derTlv(0x0c, "RSA Test CA".toByteArray()))))
+        val critical = derTlv(0x01, byteArrayOf(0xff.toByte()))
+        val constraintsBody = if (isCa) derSeq(critical) else derSeq()
+        val constraints = derSeq(derTlv(0x06, byteArrayOf(0x55, 0x1d, 0x13)), critical, derTlv(0x04, constraintsBody))
+        val usageBits = if (keyCertSign) byteArrayOf(2, 0x04) else byteArrayOf(7, 0x80.toByte())
+        val usage = derSeq(derTlv(0x06, byteArrayOf(0x55, 0x1d, 0x0f)), critical, derTlv(0x04, derTlv(0x03, usageBits)))
+        val tbs = derSeq(
+            derTlv(0xa0, derTlv(0x02, byteArrayOf(2))),
+            derTlv(0x02, byteArrayOf(2)),
+            algorithm,
+            name,
+            derSeq(derTlv(0x17, "200101000000Z".toByteArray()), derTlv(0x17, "450101000000Z".toByteArray())),
+            name,
+            spki,
+            derTlv(0xa3, derSeq(constraints, usage))
+        )
+        val sig = Signature.getInstance("SHA256withRSA").apply {
+            initSign(signerKey)
+            update(tbs)
+        }.sign()
+        return derSeq(tbs, algorithm, derTlv(0x03, byteArrayOf(0) + sig))
+    }
+
+    private fun derTlv(tag: Int, body: ByteArray): ByteArray {
+        val length = when {
+            body.size < 128 -> byteArrayOf(body.size.toByte())
+            body.size < 256 -> byteArrayOf(0x81.toByte(), body.size.toByte())
+            else -> byteArrayOf(0x82.toByte(), (body.size ushr 8).toByte(), body.size.toByte())
+        }
+        return byteArrayOf(tag.toByte()) + length + body
+    }
+
+    private fun derSeq(vararg items: ByteArray) = derTlv(0x30, items.fold(byteArrayOf()) { a, b -> a + b })
+
     /** No file this manager writes may contain the private key, in any encoding. */
-    private fun assertNoPlaintextPrivateKey() {
+    private fun assertNoPlaintextPrivateKey(targetRoot: File = root) {
         val plaintext = privateKeyPkcs8.toString(Charsets.ISO_8859_1)
-        for (file in root.walkTopDown().filter { it.isFile }) {
+        for (file in targetRoot.walkTopDown().filter { it.isFile }) {
             val content = file.readBytes().toString(Charsets.ISO_8859_1)
             assertFalse(file.name, content.contains(plaintext))
             assertFalse(file.name, content.contains("PRIVATE KEY"))

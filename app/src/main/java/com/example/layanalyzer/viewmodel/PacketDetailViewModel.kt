@@ -109,8 +109,11 @@ class PacketDetailViewModel(
     val bookmarkedFrames = _bookmarkedFrames.asStateFlow()
 
     private var detailJob: Job? = null
+    private var navigationJob: Job? = null
+    private var adjacentJob: Job? = null
     private var reassemblyJob: Job? = null
     private var followJob: Job? = null
+    private var exportJob: Job? = null
     private var selectionGeneration = 0L
     private val _isResolvingReassembly = MutableStateFlow(false)
     val isResolvingReassembly = _isResolvingReassembly.asStateFlow()
@@ -130,6 +133,8 @@ class PacketDetailViewModel(
     fun loadPacketDetail(frameNumber: Long) {
         val generation = ++selectionGeneration
         detailJob?.cancel()
+        navigationJob?.cancel()
+        adjacentJob?.cancel()
         dataSourceJob?.cancel()
         _dataSourceState.value = PacketDataSourceState(serial = _dataSourceState.value.serial + 1)
         reassemblyJob?.cancel()
@@ -224,21 +229,35 @@ class PacketDetailViewModel(
         val navigation = _navigationState.value
         val targetPosition = navigation.position + offset
         if (targetPosition !in 0 until navigation.total) return
-        val targetFrame = repository.getVisiblePacketSummary(targetPosition)?.frameNumber ?: return
-        loadPacketDetail(targetFrame)
+        val generation = selectionGeneration
+        val expected = repository.currentAnalysisRevision()
+        adjacentJob?.cancel()
+        adjacentJob = viewModelScope.launch {
+            val targetFrame = withContext(Dispatchers.IO) {
+                repository.getVisiblePacketSummary(targetPosition)?.frameNumber
+            } ?: return@launch
+            if (generation == selectionGeneration && repository.isAnalysisCurrent(expected)) {
+                loadPacketDetail(targetFrame)
+            }
+        }
     }
 
     fun refreshNavigation() {
         val frameNumber = _selectedPacket.value?.frameNumber ?: return
         val expected = repository.currentAnalysisRevision()
-        viewModelScope.launch {
+        val generation = selectionGeneration
+        navigationJob?.cancel()
+        navigationJob = viewModelScope.launch {
             val navigation = withContext(Dispatchers.IO) {
                 PacketNavigationState(
                     position = repository.findVisibleFramePosition(frameNumber) ?: -1,
                     total = repository.getVisibleFrameCount()
                 )
             }
-            if (repository.isAnalysisCurrent(expected) && _selectedPacket.value?.frameNumber == frameNumber) {
+            if (generation == selectionGeneration &&
+                repository.isAnalysisCurrent(expected) &&
+                _selectedPacket.value?.frameNumber == frameNumber
+            ) {
                 _navigationState.value = navigation
             }
         }
@@ -444,6 +463,12 @@ class PacketDetailViewModel(
                 if (repository.isAnalysisCurrent(expected) && generation == selectionGeneration) {
                     _followStream.value = result
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (generation == selectionGeneration) {
+                    _actionMessage.value = e.message ?: text(R.string.error_inspect_packet)
+                }
             } finally {
                 if (generation == selectionGeneration) _isFollowingStream.value = false
             }
@@ -451,13 +476,17 @@ class PacketDetailViewModel(
     }
 
     fun clearFollowStream() {
+        followJob?.cancel()
+        followJob = null
+        _isFollowingStream.value = false
         _followStream.value = null
     }
 
     fun exportPacketDetailsForShare() {
         val frameNumber = _selectedPacket.value?.frameNumber ?: return
         val expected = repository.currentAnalysisRevision()
-        viewModelScope.launch {
+        exportJob?.cancel()
+        exportJob = viewModelScope.launch {
             _exportState.value = ExportUiState(isExporting = true)
             val result = runCatching {
                 withContext(Dispatchers.IO) {
@@ -469,6 +498,7 @@ class PacketDetailViewModel(
                     }
                 }
             }
+            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             if (!repository.isAnalysisCurrent(expected)) return@launch
             _exportState.value = result.fold(
                 onSuccess = { ExportUiState(message = text(R.string.packet_details_exported), shareResult = it) },
@@ -480,7 +510,8 @@ class PacketDetailViewModel(
     fun exportSelectedBytesForShare() {
         val state = _selectedPacket.value ?: return
         val expected = repository.currentAnalysisRevision()
-        viewModelScope.launch {
+        exportJob?.cancel()
+        exportJob = viewModelScope.launch {
             _exportState.value = ExportUiState(isExporting = true)
             val result = runCatching {
                 withContext(Dispatchers.IO) {
@@ -494,6 +525,7 @@ class PacketDetailViewModel(
                     }
                 }
             }
+            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             if (!repository.isAnalysisCurrent(expected)) return@launch
             _exportState.value = result.fold(
                 onSuccess = { ExportUiState(message = text(R.string.packet_bytes_exported), shareResult = it) },
@@ -511,8 +543,11 @@ class PacketDetailViewModel(
         dataSourceJob?.cancel()
         _dataSourceState.value = PacketDataSourceState(serial = _dataSourceState.value.serial + 1)
         detailJob?.cancel()
+        navigationJob?.cancel()
+        adjacentJob?.cancel()
         reassemblyJob?.cancel()
         followJob?.cancel()
+        exportJob?.cancel()
         _isFollowingStream.value = false
         _isLoading.value = false
         _isResolvingReassembly.value = false

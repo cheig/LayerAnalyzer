@@ -14,6 +14,7 @@ std::condition_variable g_lease_cv;
 std::mutex g_runtime_exclusive_mutex;
 size_t g_active_session_leases = 0;
 bool g_engine_shutting_down = false;
+bool g_runtime_reconfiguring = false;
 std::map<jlong, std::shared_ptr<WiresharkSession>> g_sessions;
 static jlong g_next_session_handle = 1;
 std::atomic<uint64_t> g_cancel_generation{0};
@@ -179,26 +180,53 @@ std::shared_ptr<WiresharkSession> remove_session_locked(jlong handle) {
 
 SessionLease acquire_session(jlong handle, bool try_only) {
   if (handle == 0) return {};
-  std::shared_lock<std::shared_mutex> registry_lock(g_native_mutex, std::defer_lock);
-  if (try_only) {
-    if (!registry_lock.try_lock()) return {};
-  } else registry_lock.lock();
-  auto found = g_sessions.find(handle);
-  if (found == g_sessions.end()) return {};
-  std::lock_guard<std::mutex> lease_lock(g_lease_mutex);
-  if (g_engine_shutting_down) return {};
-  ++g_active_session_leases;
-  SessionLease lease(found->second);
-  lease.mark_counted();
-  return lease;
+  while (true) {
+    std::shared_lock<std::shared_mutex> registry_lock(g_native_mutex, std::defer_lock);
+    if (try_only) {
+      if (!registry_lock.try_lock()) return {};
+    } else {
+      registry_lock.lock();
+    }
+    auto found = g_sessions.find(handle);
+    if (found == g_sessions.end()) return {};
+    std::unique_lock<std::mutex> lease_lock(g_lease_mutex);
+    if (g_engine_shutting_down) return {};
+    if (g_runtime_reconfiguring) {
+      if (try_only) return {};
+      // 等待配置变更屏障前必须同时释放 lease_lock 与 registry_lock，防止与 RuntimeExclusiveGuard 死锁。
+      lease_lock.unlock();
+      registry_lock.unlock();
+      lease_lock.lock();
+      g_lease_cv.wait(lease_lock, [] {
+        return !g_runtime_reconfiguring || g_engine_shutting_down;
+      });
+      continue;
+    }
+    ++g_active_session_leases;
+    SessionLease lease(found->second);
+    lease.mark_counted();
+    return lease;
+  }
 }
 
 SessionLease acquire_engine_activity() {
-  std::shared_lock<std::shared_mutex> registry_lock(g_native_mutex);
-  std::lock_guard<std::mutex> lease_lock(g_lease_mutex);
-  if (g_engine_shutting_down) return {};
-  ++g_active_session_leases;
-  SessionLease lease;
-  lease.mark_counted();
-  return lease;
+  while (true) {
+    std::shared_lock<std::shared_mutex> registry_lock(g_native_mutex);
+    std::unique_lock<std::mutex> lease_lock(g_lease_mutex);
+    if (g_engine_shutting_down) return {};
+    if (g_runtime_reconfiguring) {
+      // 等待配置变更屏障前释放 registry_lock，避免阻塞独占配置的写锁。
+      lease_lock.unlock();
+      registry_lock.unlock();
+      lease_lock.lock();
+      g_lease_cv.wait(lease_lock, [] {
+        return !g_runtime_reconfiguring || g_engine_shutting_down;
+      });
+      continue;
+    }
+    ++g_active_session_leases;
+    SessionLease lease;
+    lease.mark_counted();
+    return lease;
+  }
 }

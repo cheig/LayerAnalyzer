@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -370,9 +371,17 @@ private fun ConversationsView(
     }
     var query by remember { mutableStateOf("") }
     var sortBy by remember { mutableIntStateOf(0) }
-    val visible = conversations.filter { conversation ->
-        query.isBlank() || "${conversation.endpointA} ${conversation.endpointB} ${conversation.type}".contains(query, ignoreCase = true)
-    }.let { rows -> when (sortBy) { 1 -> rows.sortedByDescending { it.bytes }; 2 -> rows.sortedByDescending { it.duration }; else -> rows.sortedByDescending { it.packets } } }
+    val visible = remember(conversations, query, sortBy) {
+        conversations.filter { conversation ->
+            query.isBlank() || "${conversation.endpointA} ${conversation.endpointB} ${conversation.type}".contains(query, ignoreCase = true)
+        }.let { rows ->
+            when (sortBy) {
+                1 -> rows.sortedByDescending { it.bytes }
+                2 -> rows.sortedByDescending { it.duration }
+                else -> rows.sortedByDescending { it.packets }
+            }
+        }
+    }
     Column(modifier = modifier) {
         OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.filter)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
@@ -421,8 +430,10 @@ private fun EndpointsView(
     }
     var query by remember { mutableStateOf("") }
     var sortByBytes by remember { mutableStateOf(false) }
-    val visible = endpoints.filter { endpoint -> query.isBlank() || "${endpoint.address} ${endpoint.type}".contains(query, ignoreCase = true) }
-        .sortedByDescending { if (sortByBytes) it.bytes else it.packets.toLong() }
+    val visible = remember(endpoints, query, sortByBytes) {
+        endpoints.filter { endpoint -> query.isBlank() || "${endpoint.address} ${endpoint.type}".contains(query, ignoreCase = true) }
+            .sortedByDescending { if (sortByBytes) it.bytes else it.packets.toLong() }
+    }
     Column(modifier = modifier) {
         OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.filter)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         FilterChip(sortByBytes, { sortByBytes = !sortByBytes }, label = { Text(if (sortByBytes) stringResource(R.string.sort_bytes) else stringResource(R.string.sort_packets)) }, modifier = Modifier.padding(vertical = 6.dp))
@@ -526,8 +537,8 @@ private fun IoGraphView(
             Text(stringResource(R.string.no_io_buckets))
             return
         }
-        val maxPackets = max(1, buckets.maxOf { it.packets })
-        val maxBytes = max(1L, buckets.maxOf { it.bytes })
+        val maxPackets = remember(buckets) { max(1, buckets.maxOf { it.packets }) }
+        val maxBytes = remember(buckets) { max(1L, buckets.maxOf { it.bytes }) }
         LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
             if (buckets.size > 300) {
                 item { TruncationNotice("Showing the first 300 of ${buckets.size} time buckets.") }
@@ -610,7 +621,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.transactionSection(
             Text(stringResource(R.string.no_transactions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
-        items(transactions, key = { "$title-${it.requestFrame}" }) { transaction ->
+        itemsIndexed(transactions, key = { index, it -> "$index-$title-${it.requestFrame}" }) { _, transaction ->
             RequestResponseRow(transaction, onPacketClick)
             HorizontalDivider()
         }
@@ -686,7 +697,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.summarySection(
                 )
             }
         }
-        items(items.take(80), key = { "${title}-${it.frameNumber}" }) { item ->
+        itemsIndexed(items.take(80), key = { index, it -> "$index-$title-${it.frameNumber}" }) { _, item ->
             ProtocolSummaryRow(item, onPacketClick)
             HorizontalDivider()
         }

@@ -30,9 +30,17 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
     result["error"] = "No capture is open.";
     return new_java_string(env, dump_json(result));
   }
-  const char *dirChars = env->GetStringUTFChars(jOutputDir, nullptr);
-  std::string output_dir = dirChars ? dirChars : "";
-  env->ReleaseStringUTFChars(jOutputDir, dirChars);
+  std::string output_dir;
+  if (jOutputDir) {
+    const char *dirChars = env->GetStringUTFChars(jOutputDir, nullptr);
+    if (!dirChars) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      result["error"] = "Failed to read output directory.";
+      return new_java_string(env, dump_json(result));
+    }
+    output_dir = dirChars;
+    env->ReleaseStringUTFChars(jOutputDir, dirChars);
+  }
   if (output_dir.empty()) {
     result["error"] = "An output directory is required.";
     return new_java_string(env, dump_json(result));
@@ -60,12 +68,12 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
   // 复刻 applyDisplayFilter 的编译 + 逐帧匹配路径（仅去掉取消检查）。
   const std::string filter_text = "tcp";
   dfilter_t *df = nullptr;
-  gchar *df_err = nullptr;
+  df_error_t *df_err = nullptr;
   {
     std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
     if (!dfilter_compile(filter_text.c_str(), &df, &df_err)) {
-      std::string err = df_err ? df_err : "invalid filter";
-      g_free(df_err);
+      std::string err = (df_err && df_err->msg) ? df_err->msg : "invalid filter";
+      df_error_free(&df_err);
       result["error"] = "compile-filter: " + err;
       return new_java_string(env, dump_json(result));
     }
@@ -142,8 +150,8 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
             continue;
           }
           if (mode == "hex") {
-            matched = bytes_contain(ws_buffer_start_ptr(&frame.buf),
-                                    packet_data_length(&frame.rec, &frame.buf),
+            matched = bytes_contain(ws_buffer_start_ptr(&frame.rec.data),
+                                    packet_data_length(&frame.rec, &frame.rec.data),
                                     hexNeedle);
           } else if (mode == "field") {
             matched = tree_contains_text(frame.edt->tree, query);
@@ -641,8 +649,8 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
           bool hasPayload =
               append_payload_bytes(frame.edt->tree, payload_field, bytes);
           if (!hasPayload) {
-            const guint8 *data = ws_buffer_start_ptr(&frame.buf);
-            size_t length = packet_data_length(&frame.rec, &frame.buf);
+            const guint8 *data = ws_buffer_start_ptr(&frame.rec.data);
+            size_t length = packet_data_length(&frame.rec, &frame.rec.data);
             if (data && length > 0) bytes.assign(data, data + length);
           }
           json record;
@@ -671,8 +679,11 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
   // ---- 6) HTTP 对象对拍：复刻 getHttpObjects ----
   {
     json root = {{"objects", json::array()}, {"error", ""}};
-    std::unique_lock<std::mutex> object_lock(session->http_objects_mutex);
-    clear_http_objects(session);
+    std::lock_guard<std::mutex> tap_lock(session->tap_scan_mutex);
+    {
+      std::lock_guard<std::mutex> object_lock(session->http_objects_mutex);
+      clear_http_objects(session);
+    }
     register_eo_t *http_export = get_eo_by_name("http");
     if (!http_export) {
       root["error"] = "HTTP object export is not available in this build.";
@@ -700,6 +711,7 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
         }
         remove_tap_listener(&object_list);
 
+        std::lock_guard<std::mutex> object_lock(session->http_objects_mutex);
         for (int index = 0;
              index < static_cast<int>(session->http_objects.size()); ++index) {
           export_object_entry_t *entry = session->http_objects[index];
@@ -718,8 +730,8 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
               {"size", entry->payload_len},
           });
         }
+        clear_http_objects(session);
       }
-      clear_http_objects(session);
     }
     if (!write_text("http_objects.json", dump_json_pretty(root))) {
       return new_java_string(env, dump_json(result));
@@ -742,7 +754,7 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
       std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
       FrameRead first;
       if (!wtap_seek_read(session->wth, session->frame_offsets[first_index],
-                          &first.rec, &first.buf, &err, &err_info)) {
+                          &first.rec, &err, &err_info)) {
         result["error"] = err_info ? err_info : "Unable to read first packet.";
         g_free(err_info);
         return new_java_string(env, dump_json(result));
@@ -781,15 +793,15 @@ Java_com_example_layanalyzer_NativeEngine_exportPerfResults(JNIEnv *env,
         std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
         FrameRead frame;
         if (!wtap_seek_read(session->wth, session->frame_offsets[frame_index],
-                            &frame.rec, &frame.buf, &err, &err_info)) {
+                            &frame.rec, &err, &err_info)) {
           result["error"] = err_info ? err_info : "Unable to read a packet.";
           g_free(err_info);
           ok = false;
         } else {
           prepare_packet_record(session->wth, &frame.rec);
-          captured_length = packet_data_length(&frame.rec, &frame.buf);
+          captured_length = packet_data_length(&frame.rec, &frame.rec.data);
           original_length = frame.rec.rec_header.packet_header.len;
-          const guint8 *data = ws_buffer_start_ptr(&frame.buf);
+          const guint8 *data = ws_buffer_start_ptr(&frame.rec.data);
           if (data && captured_length > 0) {
             packet_bytes.assign(data, data + captured_length);
           }

@@ -37,13 +37,18 @@ static bool include_reassembly_dependencies(WiresharkSession *session,
         error = "Unable to read packet reassembly dependencies.";
         return false;
       }
-      for (GSList *item = frame.edt->pi.dependent_frames; item; item = item->next) {
-        const guint32 number = GPOINTER_TO_UINT(item->data);
-        if (number == 0 || number > total_frames) continue;
-        const int index = static_cast<int>(number - 1);
-        if (!included[index]) {
-          included[index] = 1;
-          frames.push_back(index);
+      if (frame.edt->pi.fd && frame.edt->pi.fd->dependent_frames) {
+        GHashTableIter iter;
+        gpointer key = nullptr;
+        g_hash_table_iter_init(&iter, frame.edt->pi.fd->dependent_frames);
+        while (g_hash_table_iter_next(&iter, &key, nullptr)) {
+          const uint32_t number = GPOINTER_TO_UINT(key);
+          if (number == 0 || number > total_frames) continue;
+          const int index = static_cast<int>(number - 1);
+          if (!included[index]) {
+            included[index] = 1;
+            frames.push_back(index);
+          }
         }
       }
     }
@@ -86,9 +91,16 @@ Java_com_example_layanalyzer_NativeEngine_exportVisibleCapture(
     return new_java_string(env, dump_json(result));
   }
 
-  const char *path_chars = env->GetStringUTFChars(jOutputPath, nullptr);
-  std::string output_path = path_chars ? path_chars : "";
-  env->ReleaseStringUTFChars(jOutputPath, path_chars);
+  std::string output_path;
+  if (jOutputPath) {
+    const char *path_chars = env->GetStringUTFChars(jOutputPath, nullptr);
+    if (path_chars) {
+      output_path = path_chars;
+      env->ReleaseStringUTFChars(jOutputPath, path_chars);
+    } else if (env->ExceptionCheck()) {
+      env->ExceptionClear();
+    }
+  }
   if (output_path.empty()) {
     result["error"] = "An output path is required.";
     return new_java_string(env, dump_json(result));
@@ -110,7 +122,7 @@ Java_com_example_layanalyzer_NativeEngine_exportVisibleCapture(
     std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
     FrameRead first;
     if (!wtap_seek_read(session->wth, session->frame_offsets[first_index],
-                        &first.rec, &first.buf, &err, &err_info)) {
+                        &first.rec, &err, &err_info)) {
       result["error"] = err_info ? err_info : "Unable to read the first packet.";
       g_free(err_info);
       return new_java_string(env, dump_json(result));
@@ -155,7 +167,7 @@ Java_com_example_layanalyzer_NativeEngine_exportVisibleCapture(
       std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
       FrameRead frame;
       if (!wtap_seek_read(session->wth, session->frame_offsets[frame_index],
-                          &frame.rec, &frame.buf, &err, &err_info)) {
+                          &frame.rec, &err, &err_info)) {
         result["error"] = err_info ? err_info : "Unable to read a packet.";
         g_free(err_info);
         ok = false;
@@ -167,9 +179,9 @@ Java_com_example_layanalyzer_NativeEngine_exportVisibleCapture(
               "Mixed link-layer encapsulations cannot be exported as classic pcap.";
           ok = false;
         }
-        captured_length = packet_data_length(&frame.rec, &frame.buf);
+        captured_length = packet_data_length(&frame.rec, &frame.rec.data);
         original_length = frame.rec.rec_header.packet_header.len;
-        const guint8 *data = ws_buffer_start_ptr(&frame.buf);
+        const guint8 *data = ws_buffer_start_ptr(&frame.rec.data);
         if (data && captured_length > 0) {
           packet_bytes.assign(data, data + captured_length);
         }

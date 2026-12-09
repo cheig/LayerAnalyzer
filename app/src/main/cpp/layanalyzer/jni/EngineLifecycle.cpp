@@ -9,6 +9,7 @@
 #include "layanalyzer/internal/EngineState.h"
 #include <epan/dissectors/packet-rlc-lte.h>
 #include <epan/proto_data.h>
+#include <epan/register.h>
 #include <epan/timestamp.h>
 #include "layanalyzer/session/WiresharkSession.h"
 
@@ -20,11 +21,11 @@ static int dissect_layanalyzer_rlc_lte_am_srb(tvbuff_t *tvb, packet_info *pinfo,
   constexpr int header_bytes = 5;
   const guint length = tvb_captured_length(tvb);
   if (length < header_bytes + 2 || tvb_reported_length(tvb) != length ||
-      length - header_bytes > G_MAXUINT16 || tvb_get_guint8(tvb, 0) != 1) {
+      length - header_bytes > G_MAXUINT16 || tvb_get_uint8(tvb, 0) != 1) {
     return 0;
   }
-  const guint8 direction = tvb_get_guint8(tvb, 1);
-  const guint8 bearer = tvb_get_guint8(tvb, 2);
+  const guint8 direction = tvb_get_uint8(tvb, 1);
+  const guint8 bearer = tvb_get_uint8(tvb, 2);
   const guint16 radio = tvb_get_ntohs(tvb, 3);
   if (direction > DIRECTION_DOWNLINK || bearer < 1 || bearer > 2 || radio == 0) {
     return 0;
@@ -47,13 +48,14 @@ static int dissect_layanalyzer_rlc_lte_am_srb(tvbuff_t *tvb, packet_info *pinfo,
 }
 
 static void wslog_writer(const char *domain, enum ws_log_level level,
-                         struct timespec timestamp, const char *file, long line,
-                         const char *func, const char *user_format,
-                         va_list user_ap, void *user_data) {
-  (void)timestamp;
+                         const char *file, long line, const char *func,
+                         const char *fatal_msg, ws_log_manifest_t *mft,
+                         const char *user_format, va_list user_ap,
+                         void *user_data) {
   (void)file;
   (void)line;
   (void)func;
+  (void)mft;
   (void)user_data;
 
   int android_level = 4; // INFO
@@ -64,8 +66,12 @@ static void wslog_writer(const char *domain, enum ws_log_level level,
   } else if (level >= LOG_LEVEL_DEBUG) {
     android_level = 3; // DEBUG
   }
-  __android_log_vprint(android_level, domain ? domain : "Wireshark",
-                       user_format, user_ap);
+  const char *tag = domain ? domain : "Wireshark";
+  if (user_format) {
+    __android_log_vprint(android_level, tag, user_format, user_ap);
+  } else if (fatal_msg) {
+    __android_log_print(android_level, tag, "%s", fatal_msg);
+  }
 }
 
 static void wslog_vcmdarg_err(const char *format, va_list ap) {
@@ -136,7 +142,7 @@ static void vreport_warning_cb(const char *msg_format, va_list ap) {
 }
 
 // Typed reports omit filenames and err_info: both can contain user data.
-static void report_open_failure_cb(const char *, int err, gboolean for_writing) {
+static void report_open_failure_cb(const char *, int err, bool for_writing) {
   LOGE("Wireshark Open Failure (error %d, writing %d)", err, (int)for_writing);
 }
 
@@ -148,24 +154,28 @@ static void report_write_failure_cb(const char *, int err) {
   LOGE("Wireshark Write Failure (error %d)", err);
 }
 
-static void report_cfile_open_failure_cb(const char *, int err, gchar *) {
+static void report_rename_failure_cb(const char *, const char *, int err) {
+  LOGE("Wireshark Rename Failure (error %d)", err);
+}
+
+static void report_cfile_open_failure_cb(const char *, int err, char *) {
   LOGE("Wireshark Capture Open Failure (error %d)", err);
 }
 
-static void report_cfile_dump_open_failure_cb(const char *, int err, gchar *, int) {
+static void report_cfile_dump_open_failure_cb(const char *, int err, char *, int) {
   LOGE("Wireshark Capture Dump Open Failure (error %d)", err);
 }
 
-static void report_cfile_read_failure_cb(const char *, int err, gchar *) {
+static void report_cfile_read_failure_cb(const char *, int err, char *) {
   LOGE("Wireshark Capture Read Failure (error %d)", err);
 }
 
 static void report_cfile_write_failure_cb(const char *, const char *, int err,
-                                          gchar *, uint32_t, int) {
+                                          char *, uint64_t, int) {
   LOGE("Wireshark Capture Write Failure (error %d)", err);
 }
 
-static void report_cfile_close_failure_cb(const char *, int err, gchar *) {
+static void report_cfile_close_failure_cb(const char *, int err, char *) {
   LOGE("Wireshark Capture Close Failure (error %d)", err);
 }
 
@@ -175,6 +185,7 @@ static const report_message_routines layanalyzer_report_routines = {
     report_open_failure_cb,
     report_read_failure_cb,
     report_write_failure_cb,
+    report_rename_failure_cb,
     report_cfile_open_failure_cb,
     report_cfile_dump_open_failure_cb,
     report_cfile_read_failure_cb,
@@ -200,15 +211,25 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_example_layanalyzer_NativeEngine_initEngine(JNIEnv *env,
                                                      jobject /* this */,
                                                      jstring jAppDataDir) {
+  if (!jAppDataDir) {
+    LOGE("initEngine: jAppDataDir is null");
+    return JNI_FALSE;
+  }
+  const char *appDataDir = env->GetStringUTFChars(jAppDataDir, 0);
+  if (!appDataDir) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    LOGE("initEngine: GetStringUTFChars failed");
+    return JNI_FALSE;
+  }
+  std::string dataPath(appDataDir);
+  env->ReleaseStringUTFChars(jAppDataDir, appDataDir);
+
   std::unique_lock<std::shared_mutex> lifetime_lock(g_native_mutex);
 
   {
     std::lock_guard<std::mutex> lease_lock(g_lease_mutex);
     g_engine_shutting_down = false;
   }
-
-  const char *appDataDir = env->GetStringUTFChars(jAppDataDir, 0);
-  std::string dataPath(appDataDir);
 
   LOGI("Initializing Wireshark engine");
 
@@ -233,7 +254,7 @@ Java_com_example_layanalyzer_NativeEngine_initEngine(JNIEnv *env,
   // wsutil deliberately abort the process.
   init_process_policies();
 
-  char *configError = configuration_init("LayerAnalyzer", "Wireshark");
+  char *configError = configuration_init("LayerAnalyzer", "wireshark");
   if (configError) {
     LOGW("Wireshark configuration_init failed: %s", configError);
     g_free(configError);
@@ -241,23 +262,30 @@ Java_com_example_layanalyzer_NativeEngine_initEngine(JNIEnv *env,
   set_persconffile_dir(configPath.c_str());
   set_persdatafile_dir(dataPath.c_str());
   LOGI("Wireshark data dir: %s (diameter dictionary: %s)",
-       get_datafile_dir() ? get_datafile_dir() : "unknown",
+       get_datafile_dir("WIRESHARK") ? get_datafile_dir("WIRESHARK") : "unknown",
        local_file_exists(diameterDictionary.c_str()) ? "present" : "missing");
 
   init_report_message("LayerAnalyzer", &layanalyzer_report_routines);
 
-  ws_log_init_with_writer("LayerAnalyzer", wslog_writer, wslog_vcmdarg_err);
+  ws_log_init_with_writer(wslog_writer, wslog_vcmdarg_err, nullptr);
   ws_log_set_level(LOG_LEVEL_WARNING);
 
   bool init_success = true;
 
   g_log_set_default_handler(glib_log_handler, nullptr);
 
-  wtap_init(FALSE);
+  wtap_init(false, "WIRESHARK", nullptr, 0);
 
-  gboolean result = epan_init(nullptr, nullptr, FALSE);
+  epan_app_data_t app_data{};
+  app_data.env_var_prefix = "WIRESHARK";
+  app_data.col_fmt = nullptr;
+  app_data.num_cols = 0;
+  app_data.register_func = register_all_protocols;
+  app_data.handoff_func = register_all_protocol_handoffs;
+  app_data.tap_reg_listeners = nullptr;
+  bool result = epan_init(nullptr, nullptr, false, &app_data);
   if (!result) {
-    LOGE("epan_init returned FALSE");
+    LOGE("epan_init returned false");
     init_success = false;
   } else {
     if (find_dissector("rlc-lte")) {
@@ -283,7 +311,6 @@ Java_com_example_layanalyzer_NativeEngine_initEngine(JNIEnv *env,
   LOGI("Wireshark engine initialization %s",
        init_success ? "SUCCESS" : "FAILED");
 
-  env->ReleaseStringUTFChars(jAppDataDir, appDataDir);
   return static_cast<jboolean>(init_success);
 }
 
@@ -317,7 +344,8 @@ Java_com_example_layanalyzer_NativeEngine_cleanup(JNIEnv *env,
     g_lease_cv.wait(lease_lock, [] { return g_active_session_leases == 0; });
   }
   epan_cleanup();
-  LOGI("epan_cleanup called");
+  wtap_cleanup();
+  LOGI("epan_cleanup and wtap_cleanup called");
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -349,13 +377,16 @@ Java_com_example_layanalyzer_NativeEngine_initCaresAndroid(
 // ========== packet_provider_funcs implementation ==========
 
 static const nstime_t *provider_get_frame_ts(struct packet_provider_data *prov,
-                                             guint32 frame_num) {
+                                             uint32_t frame_num) {
+  (void)prov;
+  (void)frame_num;
   return nullptr;
 }
 
 static const char *
 provider_get_interface_name(struct packet_provider_data *prov,
-                            guint32 interface_id) {
+                            uint32_t interface_id, unsigned section_number) {
+  (void)section_number;
   auto *session = reinterpret_cast<WiresharkSession *>(prov);
   if (!session || interface_id >= session->interface_names.size()) {
     return "unknown";
@@ -366,7 +397,9 @@ provider_get_interface_name(struct packet_provider_data *prov,
 
 static const char *
 provider_get_interface_description(struct packet_provider_data *prov,
-                                   guint32 interface_id) {
+                                   uint32_t interface_id,
+                                   unsigned section_number) {
+  (void)section_number;
   auto *session = reinterpret_cast<WiresharkSession *>(prov);
   if (!session || interface_id >= session->interface_descriptions.size()) {
     return "Unknown Interface";
@@ -378,9 +411,26 @@ provider_get_interface_description(struct packet_provider_data *prov,
 static wtap_block_t
 provider_get_modified_block(struct packet_provider_data *prov,
                             const frame_data *fd) {
+  (void)prov;
+  (void)fd;
   return nullptr;
 }
 
 const struct packet_provider_funcs layanalyzer_provider_funcs = {
-    provider_get_frame_ts, provider_get_interface_name,
-    provider_get_interface_description, provider_get_modified_block};
+    provider_get_frame_ts,
+    nullptr,  // get_start_ts
+    nullptr,  // get_end_ts
+    provider_get_interface_name,
+    provider_get_interface_description,
+    provider_get_modified_block,
+    nullptr,  // get_process_id
+    nullptr,  // get_process_name
+    nullptr,  // get_process_uuid
+    nullptr,  // get_process_path
+    nullptr,  // get_process_cmdline
+    nullptr,  // get_process_parent_id
+    nullptr,  // get_process_user_id
+    nullptr,  // get_process_user_name
+    nullptr,  // get_process_start_time
+    nullptr,  // find_process_info
+};

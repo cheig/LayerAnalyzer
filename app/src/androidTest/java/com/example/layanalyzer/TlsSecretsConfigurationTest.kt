@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 class TlsSecretsConfigurationTest {
     @Before fun engineReady() {
         NativeTestSupport.awaitApplicationEngine()
-        assertTrue(NativeEngine.getVersion().contains("4.0.10"))
+        assertTrue(NativeEngine.getVersion().contains("5.0.0"))
     }
 
     @Test fun tls12LoadClearReload() = loadClearReload("tls12-h1")

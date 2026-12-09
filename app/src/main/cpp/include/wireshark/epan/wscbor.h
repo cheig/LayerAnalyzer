@@ -11,10 +11,7 @@
  *
  * SPDX-License-Identifier: LGPL-2.1-or-later
  */
-
-#ifndef __WSCBOR_H__
-#define __WSCBOR_H__
-
+#pragma once
 #include <ws_symbol_export.h>
 #include <epan/tvbuff.h>
 #include <epan/proto.h>
@@ -49,13 +46,15 @@ typedef enum cbor_type {
     CBOR_TYPE_FLOAT_CTRL = 7, ///< decimals and special values (true, false, nil, ...)
 } cbor_type;
 
-/// The same enumeration from libcbor-0.5
+/**
+ * @brief CBOR simple (control) values, mirroring the cbor_ctrl enumeration from libcbor 0.5.
+ */
 typedef enum {
-    CBOR_CTRL_NONE = 0,
-    CBOR_CTRL_FALSE = 20,
-    CBOR_CTRL_TRUE = 21,
-    CBOR_CTRL_NULL = 22,
-    CBOR_CTRL_UNDEF = 23
+    CBOR_CTRL_NONE  =  0, /**< No control value assigned; used as a sentinel or unset indicator */
+    CBOR_CTRL_FALSE = 20, /**< CBOR simple value 20: boolean false */
+    CBOR_CTRL_TRUE  = 21, /**< CBOR simple value 21: boolean true */
+    CBOR_CTRL_NULL  = 22, /**< CBOR simple value 22: null */
+    CBOR_CTRL_UNDEF = 23  /**< CBOR simple value 23: undefined */
 } _cbor_ctrl;
 
 /// Decoding or require_* error
@@ -74,16 +73,16 @@ typedef struct {
  * @return The new object.
  */
 WS_DLL_PUBLIC
-wscbor_error_t * wscbor_error_new(wmem_allocator_t *alloc, expert_field *ei, const char *format, ...);
+wscbor_error_t * wscbor_error_new(wmem_allocator_t *alloc, expert_field *ei, const char *format, ...) G_GNUC_PRINTF(3,4);
 
 /// Tag metadata and value
 typedef struct {
     /// The start offset of this tag head
-    gint start;
+    int start;
     /// The length of just this tag head
-    gint length;
+    int length;
     /// The tag value
-    guint64 value;
+    uint64_t value;
 } wscbor_tag_t;
 
 struct _wscbor_chunk_priv_t;
@@ -94,11 +93,11 @@ typedef struct {
     wscbor_chunk_priv_t *_priv;
 
     /// The start offset of this chunk
-    gint start;
+    int start;
     /// The length of just this header and any preceding tags
-    gint head_length;
+    int head_length;
     /// The length of this chunk and its immediate definite data (i.e. strings)
-    gint data_length;
+    int data_length;
     /// Errors processing this chunk (type wscbor_error_t*)
     wmem_list_t *errors;
     /// Tags on this chunk, in encoded order (type wscbor_tag_t*)
@@ -108,9 +107,9 @@ typedef struct {
     /// This will be one of the cbor_type values.
     cbor_type type_major;
     /// Minor type of this item
-    guint8 type_minor;
+    uint8_t type_minor;
     /// The header-encoded value
-    guint64 head_value;
+    uint64_t head_value;
 } wscbor_chunk_t;
 
 /** Scan for a tagged chunk of headers.
@@ -127,46 +126,54 @@ typedef struct {
  * if the read itself ran out of data.
  */
 WS_DLL_PUBLIC
-wscbor_chunk_t * wscbor_chunk_read(wmem_allocator_t *alloc, tvbuff_t *tvb, gint *offset);
+wscbor_chunk_t * wscbor_chunk_read(wmem_allocator_t *alloc, tvbuff_t *tvb, int *offset);
 
-/** Free a chunk and its lists.
+/**
+ * @brief Free a chunk and its lists.
+ * @param chunk The chunk to free.
  */
 WS_DLL_PUBLIC
 void wscbor_chunk_free(wscbor_chunk_t *chunk);
 
-/** After both reading and decoding a chunk, report on any errors found.
+/**
+ * @brief After both reading and decoding a chunk, report on any errors found.
  * @param pinfo The associated packet.
  * @param item The associated tree item.
  * @param chunk The chunk with possible errors.
  * @return The error count.
  */
 WS_DLL_PUBLIC
-guint64 wscbor_chunk_mark_errors(packet_info *pinfo, proto_item *item, const wscbor_chunk_t *chunk);
+uint64_t wscbor_chunk_mark_errors(packet_info *pinfo, proto_item *item, const wscbor_chunk_t *chunk);
 
-/** Determine if a chunk has errors.
+/**
+ * @brief Determine if a chunk has errors.
  * @param chunk The chunk with possible errors.
  * @return The error count.
  */
 WS_DLL_PUBLIC
-guint wscbor_has_errors(const wscbor_chunk_t *chunk);
+unsigned wscbor_has_errors(const wscbor_chunk_t *chunk);
 
-/** Determine if an indefinite break is present.
- *
+/**
+ * @brief Determine if an indefinite break is present.
  * @param chunk The chunk to check.
  * @return True if it's an indefinite break.
  */
 WS_DLL_PUBLIC
-gboolean wscbor_is_indefinite_break(const wscbor_chunk_t *chunk);
+bool wscbor_is_indefinite_break(const wscbor_chunk_t *chunk);
 
-/** Recursively skip items from a stream.
+/**
+ * @brief Recursively skip items from a stream.
  *
  * @param alloc The allocator to use.
  * @param tvb The data buffer.
  * @param[in,out] offset The initial offset to read and skip over.
- * @return True if the skipped item was an indefinite break.
+ * Will be set to one-past the last valid CBOR (possibly nested) present.
+ * @return True if the skipped item was fully valid.
+ * @post This can throw ReportedBoundsError or ContainedBoundsError
+ * if the read itself ran out of data.
  */
 WS_DLL_PUBLIC
-gboolean wscbor_skip_next_item(wmem_allocator_t *alloc, tvbuff_t *tvb, gint *offset);
+bool wscbor_skip_next_item(wmem_allocator_t *alloc, tvbuff_t *tvb, int *offset);
 
 /** Skip over an item if a chunk has errors.
  * This allows skipping an entire array or map if the major type or size is
@@ -179,7 +186,7 @@ gboolean wscbor_skip_next_item(wmem_allocator_t *alloc, tvbuff_t *tvb, gint *off
  * @return True if there were errors and the item skipped.
  */
 WS_DLL_PUBLIC
-gboolean wscbor_skip_if_errors(wmem_allocator_t *alloc, tvbuff_t *tvb, gint *offset, const wscbor_chunk_t *chunk);
+bool wscbor_skip_if_errors(wmem_allocator_t *alloc, tvbuff_t *tvb, int *offset, const wscbor_chunk_t *chunk);
 
 
 /** Require a specific item major type.
@@ -189,7 +196,7 @@ gboolean wscbor_skip_if_errors(wmem_allocator_t *alloc, tvbuff_t *tvb, gint *off
  * @return True if the item is that type.
  */
 WS_DLL_PUBLIC
-gboolean wscbor_require_major_type(wscbor_chunk_t *chunk, cbor_type major);
+bool wscbor_require_major_type(wscbor_chunk_t *chunk, cbor_type major);
 
 /** Require an array item.
  *
@@ -197,7 +204,7 @@ gboolean wscbor_require_major_type(wscbor_chunk_t *chunk, cbor_type major);
  * @return True if the item is an array.
  */
 WS_DLL_PUBLIC
-gboolean wscbor_require_array(wscbor_chunk_t *chunk);
+bool wscbor_require_array(wscbor_chunk_t *chunk);
 
 /** Require an array have a specific ranged size.
  *
@@ -207,7 +214,7 @@ gboolean wscbor_require_array(wscbor_chunk_t *chunk);
  * @return True if the size is acceptable.
  */
 WS_DLL_PUBLIC
-gboolean wscbor_require_array_size(wscbor_chunk_t *chunk, guint64 count_min, guint64 count_max);
+bool wscbor_require_array_size(wscbor_chunk_t *chunk, uint64_t count_min, uint64_t count_max);
 
 /** Require a map item.
  *
@@ -215,7 +222,7 @@ gboolean wscbor_require_array_size(wscbor_chunk_t *chunk, guint64 count_min, gui
  * @return True if the item is a map.
  */
 WS_DLL_PUBLIC
-gboolean wscbor_require_map(wscbor_chunk_t *chunk);
+bool wscbor_require_map(wscbor_chunk_t *chunk);
 
 /** Require a CBOR item to have a boolean value.
  *
@@ -225,7 +232,7 @@ gboolean wscbor_require_map(wscbor_chunk_t *chunk);
  * The value can be deleted with wscbor_require_delete().
  */
 WS_DLL_PUBLIC
-gboolean * wscbor_require_boolean(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
+bool * wscbor_require_boolean(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
 
 /** Require a CBOR item to have an unsigned-integer value.
  * @note This reader will clip the most significant bit of the value.
@@ -236,7 +243,7 @@ gboolean * wscbor_require_boolean(wmem_allocator_t *alloc, wscbor_chunk_t *chunk
  * The value can be deleted with wscbor_require_delete().
  */
 WS_DLL_PUBLIC
-guint64 * wscbor_require_uint64(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
+uint64_t * wscbor_require_uint64(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
 
 /** Require a CBOR item to have an signed- or unsigned-integer value.
  * @note This reader will clip the most significant bit of the value.
@@ -247,7 +254,7 @@ guint64 * wscbor_require_uint64(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
  * The value can be deleted with wscbor_require_delete().
  */
 WS_DLL_PUBLIC
-gint64 * wscbor_require_int64(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
+int64_t * wscbor_require_int64(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
 
 /** Require a CBOR item to have a text-string value.
  * If the actual text string is not needed, use the following to avoid an
@@ -275,38 +282,130 @@ char * wscbor_require_tstr(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
 WS_DLL_PUBLIC
 tvbuff_t * wscbor_require_bstr(wmem_allocator_t *alloc, wscbor_chunk_t *chunk);
 
-/** Add an item representing an array or map container.
+/**
+ * @brief Add an item representing an array or map container.
+ *
  * If the item is type FT_UINT* or FT_INT* the count of (array) items
- * or map (pairs) is used as the iterm value.
+ * or map (pairs) is used as the item value.
+ *
+ * @param tree The protocol tree to add the item to.
+ * @param hfindex The field ID for the item.
+ * @param pinfo Packet information structure.
+ * @param tvb The TVB containing the data.
+ * @param chunk The CBOR chunk containing the container.
+ * @return proto_item* The newly added protocol tree item.
  */
 WS_DLL_PUBLIC
 proto_item * proto_tree_add_cbor_container(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk);
 
-/** Add an item representing a non-boolean, non-float control value.
+/**
+ * @brief Add an item representing a non-boolean, non-float control value.
+ * @param tree The protocol tree to add the item to.
+ * @param hfindex The field ID for the item.
+ * @param pinfo Packet information structure.
+ * @param tvb The TVB containing the data.
+ * @param chunk The CBOR chunk containing the control value.
+ * @return proto_item* The newly added protocol tree item.
  */
 WS_DLL_PUBLIC
 proto_item * proto_tree_add_cbor_ctrl(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk);
 
+/**
+ * @brief Adds a CBOR boolean item to the protocol tree.
+ *
+ * @param tree The protocol tree to which the item will be added.
+ * @param hfindex The field ID for the new item.
+ * @param pinfo Packet information structure.
+ * @param tvb The TVB containing the data.
+ * @param chunk Information about the CBOR chunk.
+ * @param value Pointer to the boolean value to add, or NULL if false.
+ * @return The newly added proto_item.
+ */
 WS_DLL_PUBLIC
-proto_item * proto_tree_add_cbor_boolean(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk, const gboolean *value);
+proto_item * proto_tree_add_cbor_boolean(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk, const bool *value);
 
+/**
+ * @brief Adds a CBOR unsigned integer item to the protocol tree.
+ *
+ * @param tree The protocol tree to which the item will be added.
+ * @param hfindex The field ID for the new item.
+ * @param pinfo Packet information structure.
+ * @param tvb The TVB containing the data.
+ * @param chunk Information about the CBOR chunk.
+ * @param value Pointer to the unsigned 64-bit integer value, or NULL if not applicable.
+ * @return The newly added protocol item.
+ */
 WS_DLL_PUBLIC
-proto_item * proto_tree_add_cbor_uint64(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk, const guint64 *value);
+proto_item * proto_tree_add_cbor_uint64(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk, const uint64_t *value);
 
+/**
+ * @brief Adds a CBOR integer item to the protocol tree.
+ *
+ * @param tree The protocol tree to which the item will be added.
+ * @param hfindex The field ID for the new item.
+ * @param pinfo Packet information structure.
+ * @param tvb The TVB containing the data.
+ * @param chunk The CBOR chunk being processed.
+ * @param value Pointer to the integer value to add, or NULL if not applicable.
+ * @return The newly added protocol item.
+ */
 WS_DLL_PUBLIC
-proto_item * proto_tree_add_cbor_int64(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk, const gint64 *value);
+proto_item * proto_tree_add_cbor_int64(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk, const int64_t *value);
 
+/**
+ * @brief Add an item representing a bitmask value.
+ *
+ * @param tree The protocol tree to add the item to.
+ * @param hfindex The field index for the bitmask.
+ * @param ett The expert tree tag for the bitmask.
+ * @param fields An array of field indices for the bitmask bits, or NULL if none.
+ * @param pinfo The packet information structure.
+ * @param tvb The TVB containing the data to be dissected.
+ * @param chunk The CBOR chunk containing the bitmask value.
+ * @param value A pointer to the bitmask value, or NULL if not provided.
+ * @return The protocol item representing the bitmask.
+ */
 WS_DLL_PUBLIC
-proto_item * proto_tree_add_cbor_bitmask(proto_tree *tree, int hfindex, const gint ett, int *const *fields, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk, const guint64 *value);
+proto_item * proto_tree_add_cbor_bitmask(proto_tree *tree, int hfindex, const int ett, int *const *fields, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk, const uint64_t *value);
 
+/**
+ * @brief Add an item representing a CBOR text string (tstr) value.
+ *
+ * @param tree The protocol tree to add the item to.
+ * @param hfindex The field ID for the tstr value.
+ * @param pinfo The packet information structure.
+ * @param tvb The TVB containing the tstr data.
+ * @param chunk The CBOR chunk containing the tstr data.
+ * @return proto_item* The newly added protocol tree item.
+ */
 WS_DLL_PUBLIC
 proto_item * proto_tree_add_cbor_tstr(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk);
 
+/**
+ * @brief Add an item representing a CBOR byte string value.
+ *
+ * @param tree The protocol tree to add the item to.
+ * @param hfindex The field ID for the item.
+ * @param pinfo Packet information structure.
+ * @param tvb The TVB containing the data.
+ * @param chunk The CBOR chunk containing the string value.
+ * @return proto_item* Pointer to the added protocol item.
+ */
 WS_DLL_PUBLIC
 proto_item * proto_tree_add_cbor_bstr(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk);
+
+/**
+ * @brief Add an item representing the length of a bstr or tstr value.
+ * @param tree The protocol tree to add the item to.
+ * @param hfindex The field ID for the item.
+ * @param pinfo Packet information structure.
+ * @param tvb The TVB containing the data.
+ * @param chunk The CBOR chunk containing the string value.
+ * @return proto_item* Pointer to the added protocol item.
+ */
+WS_DLL_PUBLIC
+proto_item * proto_tree_add_cbor_strlen(proto_tree *tree, int hfindex, packet_info *pinfo, tvbuff_t *tvb, const wscbor_chunk_t *chunk);
 
 #ifdef __cplusplus
 }
 #endif
-
-#endif /* __WSCBOR_H__ */

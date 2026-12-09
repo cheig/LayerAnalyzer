@@ -67,6 +67,7 @@ ippusb.attempt_reassembly: FALSE
 iscsi.desegment_iscsi_messages: FALSE
 isns.desegment: FALSE
 iwarp_ddp_rdmap.reassemble_iwarp_rdma_send: FALSE
+json.plus_desegment: FALSE
 jxta.desegment: FALSE
 kip.desegment: FALSE
 kpasswd.desegment: FALSE
@@ -76,10 +77,14 @@ lapdm.reassemble: FALSE
 laplink.desegment_laplink_over_tcp: FALSE
 ldap.desegment_ldap_messages: FALSE
 ldp.desegment_ldp_messages: FALSE
+ltp.reassemble_block: FALSE
+m3ua.desegment: FALSE
 memcache.desegment_headers: FALSE
 memcache.desegment_pdus: FALSE
 mbrtu.desegment: FALSE
 mbtcp.desegment: FALSE
+monero.desegment: FALSE
+moql.desegment: FALSE
 mq.desegment: FALSE
 mq.reassembly: FALSE
 mysql.desegment_buffers: FALSE
@@ -90,7 +95,10 @@ ncp.desegment: FALSE
 ndmp.desegment: FALSE
 ndps.desegment_tcp: FALSE
 ndps.desegment_spx: FALSE
+netperfmeter.desegment: FALSE
 netsync.desegment_netsync_messages: FALSE
+nmf.reassemble_nmf: FALSE
+oran_fh_cus.oran.attempt_reassembly: FALSE
 opa.mad.reassemble_rmpp: FALSE
 openflow.desegment: FALSE
 openwire.desegment: FALSE
@@ -106,6 +114,8 @@ pvfs.desegment: FALSE
 q931.desegment_h323_messages: FALSE
 q931.reassembly: FALSE
 quic.reassemble_crypto_out_of_order: FALSE
+quic.reassemble_stream_out_of_order: FALSE
+radius.desegment: FALSE
 resp.desegment_data: FALSE
 rlc.perform_reassembly: FALSE
 rlc-lte.reassembly: FALSE
@@ -115,9 +125,12 @@ rpcap.desegment_pdus: FALSE
 rsync.desegment: FALSE
 rtmpt.desegment: FALSE
 rtp.desegment_rtp_streams: FALSE
+rtps.enable_rtps_reassembly: FALSE
 rtsp.desegment_headers: FALSE
 rtsp.desegment_body: FALSE
 sametime.reassemble: FALSE
+sapni.desegment: FALSE
+saprfc.table_reassembly: FALSE
 sasp.desegment_sasp_messages: FALSE
 sctp.reassembly: FALSE
 scylla.desegment: FALSE
@@ -130,6 +143,7 @@ smb.trans_reassembly: FALSE
 smb.dcerpc_reassembly: FALSE
 smb2.pipe_reassembly: FALSE
 smb_direct.reassemble_smb_direct: FALSE
+smb_direct.reassemble_smb_direct_infiniband: FALSE
 sml.reassemble: FALSE
 smp.desegment: FALSE
 smpp.reassemble_smpp_over_tcp: FALSE
@@ -160,6 +174,7 @@ tls.desegment_ssl_application_data: FALSE
 tns.desegment_tns_messages: FALSE
 tpkt.desegment: FALSE
 transum.reassembly: FALSE
+uci.tcp.desegment: FALSE
 ucp.desegment_ucp_messages: FALSE
 udpcp.attempt_reassembly: FALSE
 ulp.desegment_ulp_messages: FALSE
@@ -174,3 +189,4 @@ xot.desegment: FALSE
 yami.desegment: FALSE
 ymsg.desegment: FALSE
 z3950.desegment_buffers: FALSE
+zabbix.desegment: FALSE

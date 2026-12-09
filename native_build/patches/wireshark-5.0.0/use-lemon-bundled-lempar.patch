@@ -1,0 +1,17 @@
+--- a/cmake/modules/UseLemon.cmake
++++ b/cmake/modules/UseLemon.cmake
+@@ -17,11 +17,13 @@
+ 				${_out}.h
+ 				${_out}.out
+ 			COMMAND ${LEMON_EXECUTABLE}
+-				-T/usr/share/lemon/lempar.c
++					-T${CMAKE_SOURCE_DIR}/tools/lemon/lempar.c
+ 				-d.
++					--
+ 				${_in}
+ 			DEPENDS
+ 				${_in}
++					${CMAKE_SOURCE_DIR}/tools/lemon/lempar.c
+ 		)
+ 	endmacro()
+ 	add_custom_target(lemon)

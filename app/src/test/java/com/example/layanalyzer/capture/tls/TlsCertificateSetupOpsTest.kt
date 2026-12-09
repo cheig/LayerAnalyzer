@@ -154,6 +154,32 @@ class TlsCertificateSetupOpsTest {
         assertArrayEquals(certificateDer, operations.export().certificateDer)
     }
 
+    @Test fun backupFileNameAndPasswordValidationAndRoundTrip() = runBlocking {
+        val caId = "0123456789ab-cdef-0123-4567-89abcdef0123"
+        val backupName = TlsCaExportPlan.suggestedBackupFileName(caId)
+        assertTrue(backupName.endsWith(".p12"))
+        assertEquals("layeranalyzer-ca-backup-01234567.p12", backupName)
+        assertFalse(backupName.contains(caId))
+        assertEquals("layeranalyzer-ca-backup.p12", TlsCaExportPlan.suggestedBackupFileName(null))
+
+        assertFalse(TlsCaExportPlan.isExportPasswordValid("12345".toCharArray()))
+        assertFalse(TlsCaExportPlan.isExportPasswordValid("bad\tpass".toCharArray()))
+        assertTrue(TlsCaExportPlan.isExportPasswordValid("123456".toCharArray()))
+
+        val sourceOps = TlsCaUiOperations(manager())
+        val created = sourceOps.generate()
+        val password = "ops-backup-password".toCharArray()
+        val p12 = sourceOps.exportBackup(password)
+
+        val freshDir = temporary.newFolder("fresh-ops")
+        val freshKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val restoreManager = TlsCertificateManager(freshDir, AesGcmTlsWrappingKeyProvider { freshKey }) { now }
+        val restoreOps = TlsCaUiOperations(restoreManager)
+        val restored = restoreOps.importBackup(p12, password)
+        assertEquals(TlsCaState.READY, restored.state)
+        assertEquals(created.certificateSha256, restored.certificateSha256)
+    }
+
     private fun parse(der: ByteArray) =
         CertificateFactory.getInstance("X.509").generateCertificate(der.inputStream()) as X509Certificate
 

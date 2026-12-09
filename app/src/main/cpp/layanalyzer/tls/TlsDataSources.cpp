@@ -62,15 +62,15 @@ const TlsProbeFieldIds& probeFieldIds() {
 // Same value rule as FieldReader: FT_BOOLEAN lives in the 64-bit slot and the
 // 32-bit accessor aborts, so the type decides which accessor may be used.
 uint32_t unsignedFieldValue(field_info* field) {
-    if (!field) return 0;
-    switch (fvalue_type_ftenum(&field->value)) {
+    if (!field || !field->value) return 0;
+    switch (fvalue_type_ftenum(field->value)) {
         case FT_UINT8:
         case FT_UINT16:
         case FT_UINT24:
         case FT_UINT32:
-            return static_cast<uint32_t>(fvalue_get_uinteger(&field->value));
+            return static_cast<uint32_t>(fvalue_get_uinteger(field->value));
         case FT_UINT64:
-            return static_cast<uint32_t>(fvalue_get_uinteger64(&field->value));
+            return static_cast<uint32_t>(fvalue_get_uinteger64(field->value));
         default:
             return 0;
     }
@@ -248,9 +248,8 @@ PacketDataSnapshot buildDataSnapshot(WiresharkSession& session, DissectedFrame& 
     for (auto* item = frame.edt->pi.data_src; item; item = item->next) {
         auto* source = static_cast<data_source*>(item->data);
         auto* tvb = get_data_source_tvb(source);
-        char* allocated = get_data_source_name(source);
-        std::string name = allocated ? allocated : "";
-        wmem_free(nullptr, allocated);
+        const char* name_ptr = get_data_source_name(source);
+        std::string name = name_ptr ? name_ptr : "";
         addSource(tvb, name, false);
     }
     return snapshot;
@@ -274,9 +273,8 @@ DecryptedSourceProbe probeDecryptedSources(DissectedFrame& frame) {
         auto* source = static_cast<data_source*>(item->data);
         auto* tvb = get_data_source_tvb(source);
         if (!tvb || !seen.insert(tvb).second) continue;
-        char* allocated = get_data_source_name(source);
-        const std::string name = allocated ? allocated : "";
-        wmem_free(nullptr, allocated);
+        const char* name_ptr = get_data_source_name(source);
+        const std::string name = name_ptr ? name_ptr : "";
         if (sourceKind(name) != "decrypted_tls") continue;
         // Same length rule as buildDataSnapshot(): a truncated capture still
         // reports the plaintext it carried, so the verdict is not silently lost.

@@ -62,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import com.example.layanalyzer.R
 import com.example.layanalyzer.ui.components.AnalyzerListItem
 import com.example.layanalyzer.ui.components.AnalyzerSpacing
+import com.example.layanalyzer.ui.components.safeLaunch
 import com.example.layanalyzer.data.PacketRepository
 import com.example.layanalyzer.data.RtpRepository
 import com.example.layanalyzer.media.ExternalPlayerLauncher
@@ -401,7 +403,9 @@ fun RtpStreamsScreen(
             } else {
                 pendingVideoExport =
                     PendingVideoExport(stream, format, startAtKeyframe, dropCorrupt)
-                launcher.launch(displayName)
+                if (!launcher.safeLaunch(displayName, context)) {
+                    pendingVideoExport = null
+                }
             }
         }
 
@@ -489,7 +493,10 @@ fun RtpStreamsScreen(
             wavDestinations = emptyList()
             onExportWav(streams, destinations)
         } else {
-            wavExportLauncher.launch(rtpWavExportFileName(streams[wavDestinations.size]))
+            if (!wavExportLauncher.safeLaunch(rtpWavExportFileName(streams[wavDestinations.size]), context)) {
+                pendingWavExport = null
+                wavDestinations = emptyList()
+            }
         }
     }
 
@@ -502,11 +509,9 @@ fun RtpStreamsScreen(
             onExportRaw(streams, destinations)
         } else {
             val fileName = rtpRawExportFileName(streams[rawDestinations.size])
-            if (fileName == null) {
+            if (fileName == null || !rawExportLauncher.safeLaunch(fileName, context)) {
                 pendingRawExport = null
                 rawDestinations = emptyList()
-            } else {
-                rawExportLauncher.launch(fileName)
             }
         }
     }
@@ -585,7 +590,10 @@ fun RtpStreamsScreen(
                             )
                         }
                     }
-                    IconButton(onClick = { onScan(false) }) {
+                    IconButton(
+                        onClick = { onScan(false) },
+                        enabled = state !is RtpScanUiState.Running
+                    ) {
                         Icon(Icons.Default.Refresh, stringResource(R.string.refresh))
                     }
                     IconButton(onClick = { menuExpanded = true }) {
@@ -812,7 +820,9 @@ fun RtpStreamsScreen(
                 val displayName = rtpFormatExportFileName(stream, format)
                 if (displayName != null) {
                     pendingFormatStream = stream
-                    formatLaunchers.getValue(format).launch(displayName)
+                    if (!formatLaunchers.getValue(format).safeLaunch(displayName, context)) {
+                        pendingFormatStream = null
+                    }
                 }
             },
             onDismiss = { formatDialogStream = null }
@@ -871,10 +881,17 @@ fun RtpStreamsScreen(
         )
     }
 
-    // 离开这一页（返回、过滤、跳数据包都算）就没有导出的上下文了：清掉状态，免得下次进来
-    // 先看见一份属于上一次的摘要。预览页会用同一个状态，但那时它已经显示过了。
+    // 离开这一页时清理非进行中/非已完成状态；避免配置变化销毁重建时误清 Running 或 Finished 导出态。
+    val latestVideoExportState by rememberUpdatedState(videoExportState)
+    val latestOnClearVideoExportState by rememberUpdatedState(onClearVideoExportState)
     DisposableEffect(Unit) {
-        onDispose { onClearVideoExportState() }
+        onDispose {
+            if (latestVideoExportState !is RtpVideoExportUiState.Running &&
+                latestVideoExportState !is RtpVideoExportUiState.Finished
+            ) {
+                latestOnClearVideoExportState()
+            }
+        }
     }
 }
 
@@ -1019,7 +1036,9 @@ private fun ColumnScope.DoneContent(
         }
     } else {
         val listState = rememberLazyListState()
-        val selectedStreams = result.streams.filter { it.id in selectedStreamIds }
+        val selectedStreams = remember(result.streams, selectedStreamIds) {
+            result.streams.filter { it.id in selectedStreamIds }
+        }
         if (selectionMode) {
             RtpSelectionToolbar(
                 selectedStreams = selectedStreams,
@@ -1078,7 +1097,11 @@ private fun RtpSelectionToolbar(
     // 不出声音来，混进播放器或 WAV 导出的名单里只会得到一批 unsupported，所以名单在这里
     // 先减一次 —— 而上面的「N selected」照旧按用户真正选中的数量显示（选了两条流，一条是
     // 视频，就该说 2，不该偷偷说 1）。
-    val audioStreams = selectedStreams.filterNot { rtpStreamIsVideo(it.codec) }
+    val audioStreams = remember(selectedStreams) {
+        selectedStreams.filterNot { rtpStreamIsVideo(it.codec) }
+    }
+    val decodableAudio = remember(audioStreams) { audioStreams.filterDecodable() }
+    val rawExportableAudio = remember(audioStreams) { audioStreams.filterRawExportable() }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -1108,16 +1131,15 @@ private fun RtpSelectionToolbar(
                 Text(stringResource(R.string.rtp_selection_play))
             }
             OutlinedButton(
-                onClick = { onExportWav(audioStreams.filterDecodable()) },
-                enabled = audioStreams.any { it.decodable == RtpDecodability.YES } &&
-                    !exportRunning
+                onClick = { onExportWav(decodableAudio) },
+                enabled = decodableAudio.isNotEmpty() && !exportRunning
             ) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Text(stringResource(R.string.rtp_selection_export_wav))
             }
             OutlinedButton(
-                onClick = { onExportRaw(audioStreams.filterRawExportable()) },
-                enabled = audioStreams.any(::isRawExportable) && !exportRunning
+                onClick = { onExportRaw(rawExportableAudio) },
+                enabled = rawExportableAudio.isNotEmpty() && !exportRunning
             ) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Text(stringResource(R.string.rtp_selection_export_raw))

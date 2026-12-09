@@ -33,8 +33,13 @@ bool clientRandomHex(const FieldIndex& fields, std::string& out) {
     auto found = fields.values.find("tls.handshake.random");
     if (found == fields.values.end()) return false;
     for (field_info* field : found->second) {
-        if (!field || !field->ds_tvb || field->start < 0 ||
+        if (!field || !field->ds_tvb || field->start < 0 || field->length < 0 ||
             static_cast<guint>(field->length) != kClientRandomBytes) {
+            continue;
+        }
+        const guint captured = tvb_captured_length(field->ds_tvb);
+        const guint start = static_cast<guint>(field->start);
+        if (start > captured || captured - start < kClientRandomBytes) {
             continue;
         }
         const guint8* data = tvb_get_ptr(field->ds_tvb, field->start, field->length);
@@ -55,7 +60,7 @@ bool hasHandshakeType(const FieldIndex& fields, guint type) {
     auto found = fields.values.find("tls.handshake.type");
     if (found == fields.values.end()) return false;
     for (field_info* field : found->second) {
-        if (field && fvalue_get_uinteger(&field->value) == type) return true;
+        if (field && field->value && fvalue_get_uinteger(field->value) == type) return true;
     }
     return false;
 }

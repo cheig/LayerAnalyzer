@@ -277,29 +277,6 @@ const char *safe_col_text(column_info *cinfo, int format) {
   return text ? text : "";
 }
 
-static tvbuff_t *new_owned_tvb_from_buffer(Buffer *buffer, guint captured_len,
-                                           gint reported_len) {
-  guint available = 0;
-  if (buffer && buffer->data && buffer->allocated >= buffer->start) {
-    available = static_cast<guint>(buffer->allocated - buffer->start);
-  }
-  guint length = std::min(captured_len, available);
-  if (captured_len > available) {
-    LOGW("Packet captured length %u exceeds buffer capacity %u; using capacity",
-         captured_len, available);
-  }
-
-  guint8 *data = nullptr;
-  if (length > 0) {
-    data = static_cast<guint8 *>(g_malloc(length));
-    memcpy(data, ws_buffer_start_ptr(buffer), length);
-  }
-
-  tvbuff_t *tvb = tvb_new_real_data(data, length, reported_len);
-  tvb_set_free_cb(tvb, g_free);
-  return tvb;
-}
-
 guint packet_data_length(const wtap_rec *rec, Buffer *buffer) {
   if (!rec || rec->rec_type != REC_TYPE_PACKET) {
     return buffer ? static_cast<guint>(ws_buffer_length(buffer)) : 0;
@@ -403,6 +380,9 @@ static void setup_summary_columns(column_info *cinfo, epan_t *epan,
                                   bool resolveNames) {
   memset(cinfo, 0, sizeof(column_info));
   col_setup(cinfo, 7);
+  // Wireshark 5.0 col_setup() 使用 g_new() 分配未清零内存；必须置零并显式解析 hf_id，
+  // 否则可见协议树路径下 col_dissect() 会把堆脏数据传入 proto_tree_add_string() 触发 Unregistered hf 断言。
+  memset(cinfo->columns, 0, sizeof(col_item_t) * cinfo->num_cols);
   cinfo->columns[0].col_fmt = COL_NUMBER;
   cinfo->columns[1].col_fmt = COL_REL_TIME;
   cinfo->columns[2].col_fmt = resolveNames ? COL_RES_SRC : COL_UNRES_SRC;
@@ -410,12 +390,14 @@ static void setup_summary_columns(column_info *cinfo, epan_t *epan,
   cinfo->columns[4].col_fmt = COL_PROTOCOL;
   cinfo->columns[5].col_fmt = COL_PACKET_LENGTH;
   cinfo->columns[6].col_fmt = COL_INFO;
-  for (int i = 0; i < cinfo->num_cols; ++i) {
+  for (unsigned i = 0; i < cinfo->num_cols; ++i) {
     cinfo->columns[i].col_title = g_strdup("");
     cinfo->columns[i].col_custom_fields = nullptr;
     cinfo->columns[i].col_custom_occurrence = 0;
     cinfo->columns[i].col_custom_dfilter = nullptr;
     cinfo->columns[i].col_fence = 0;
+    const char *abbrev = col_format_abbrev(cinfo->columns[i].col_fmt);
+    cinfo->columns[i].hf_id = abbrev ? proto_registrar_get_id_byname(abbrev) : -1;
   }
   col_finalize(cinfo);
   cinfo->epan = epan;
@@ -430,24 +412,19 @@ static void setup_summary_columns(column_info *cinfo, epan_t *epan,
  */
 static bool run_epan_dissect_safely(epan_dissect_t *edt,
                                     int file_type_subtype, wtap_rec *rec,
-                                    tvbuff_t *tvb, frame_data *fd,
+                                    frame_data *fd,
                                     column_info *cinfo, int frame_number,
                                     const char *operation, bool with_taps) {
-  if (!edt || !rec || !tvb || !fd) return false;
+  if (!edt || !rec || !fd) return false;
 
   bool succeeded = false;
   TRY {
     if (with_taps) {
-      // epan_dissect_run() 不会触发 tap（reference/.../epan/epan.c:616-646），必须
-      // 走 with_taps 变体。epan_dissect_run_with_taps() 内部就是
-      // tap_queue_init() + dissect_record() + tap_push_tapped_queue()（同文件
-      // 632-646 行），所以这里不能再手写那两个调用：
-      // prebuilt libwireshark.so 只导出 epan_dissect_run_with_taps，
-      // tap_queue_init / tap_push_tapped_queue 在 4.0.10 里是 extern（非
-      // WS_DLL_PUBLIC），链接会失败。异常路径由 TRY 边界包住，不会推队列。
-      epan_dissect_run_with_taps(edt, file_type_subtype, rec, tvb, fd, cinfo);
+      // epan_dissect_run() 不会触发 tap，必须走 with_taps 变体。
+      // epan_dissect_run_with_taps() 内部完成 tap_queue_init() + dissect_record() + tap_push_tapped_queue()。
+      epan_dissect_run_with_taps(edt, file_type_subtype, rec, fd, cinfo);
     } else {
-      epan_dissect_run(edt, file_type_subtype, rec, tvb, fd, cinfo);
+      epan_dissect_run(edt, file_type_subtype, rec, fd, cinfo);
     }
     succeeded = true;
   }
@@ -533,9 +510,8 @@ int visible_frame_at(WiresharkSession *session, int visibleIndex) {
 }
 
 // dissect_frame 与 dissect_frame_with_taps 共用的实现。with_taps 决定是否走
-// tap（tap_queue_init + epan_dissect_run_with_taps + tap_push_tapped_queue）；
-// 其余步骤（wtap_seek_read、prepare_packet_record、populate_frame_data、
-// new_owned_tvb_from_buffer、epan_dissect_new、prime filter、列）完全一致。
+// tap（epan_dissect_run_with_taps）；其余步骤（wtap_seek_read、
+// prepare_packet_record、populate_frame_data、epan_dissect_new、prime filter、列）完全一致。
 // 拆成带参数的静态实现而不是复制两份：with_taps == false 时执行的是与改动前
 // 逐字相同的代码，保证 dissect_frame 的对外行为不变。
 static bool dissect_frame_internal(WiresharkSession *session, int frameIdx,
@@ -552,7 +528,7 @@ static bool dissect_frame_internal(WiresharkSession *session, int frameIdx,
   int err = 0;
   gchar *err_info = nullptr;
   int64_t offset = session->frame_offsets[frameIdx];
-  if (!wtap_seek_read(session->wth, offset, &out.rec, &out.buf, &err, &err_info)) {
+  if (!wtap_seek_read(session->wth, offset, &out.rec, &err, &err_info)) {
     if (errOut) *errOut = err;
     if (errInfoOut) {
       *errInfoOut = err_info;
@@ -581,8 +557,6 @@ static bool dissect_frame_internal(WiresharkSession *session, int frameIdx,
   }
   out.fd = session->frame_data_store[frameIdx].get();
   out.fd->visited = session->dissected_frames[frameIdx] ? 1 : 0;
-  tvbuff_t *tvb = new_owned_tvb_from_buffer(&out.buf, out.fd->cap_len,
-                                            out.fd->pkt_len);
   const bool upperPduSummary = setupColumns &&
       out.rec.rec_header.packet_header.pkt_encap == WTAP_ENCAP_WIRESHARK_UPPER_PDU;
   out.edt = epan_dissect_new(session->epan, createTree || upperPduSummary, treeVisible);
@@ -599,7 +573,7 @@ static bool dissect_frame_internal(WiresharkSession *session, int frameIdx,
     out.has_columns = true;
   }
   const bool dissected = run_epan_dissect_safely(
-      out.edt, session->file_type, &out.rec, tvb, out.fd,
+      out.edt, session->file_type, &out.rec, out.fd,
       setupColumns ? &out.cinfo : nullptr, frameIdx + 1,
       with_taps ? "dissect_frame_with_taps" : "dissect_frame", with_taps);
   // Recorded even when the dissection was rejected: the frame has been through

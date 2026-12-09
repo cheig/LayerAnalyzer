@@ -139,7 +139,10 @@ fun VoipCallsScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onLoad) {
+                    IconButton(
+                        onClick = onLoad,
+                        enabled = state !is VoipCallsUiState.Loading
+                    ) {
                         Icon(Icons.Default.Refresh, stringResource(R.string.refresh))
                     }
                 }
@@ -222,7 +225,7 @@ private fun ColumnScope.ReadyContent(
         return
     }
 
-    val visible = state.calls.filter { filter.matches(it) }
+    val visible = remember(state.calls, filter) { state.calls.filter { filter.matches(it) } }
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
@@ -389,11 +392,13 @@ private fun VoipCallCard(call: VoipCall, onClick: () -> Unit) {
 @Composable
 private fun DirectionRow(linked: LinkedRtpStream, notApplicable: String) {
     val stream = linked.stream
-    val mos = MosEstimator.estimate(
-        codec = stream.codec,
-        lossPercent = stream.lostPct,
-        oneWayDelayMs = MosEstimator.defaultOneWayDelayMs()
-    )
+    val mos = remember(stream.codec, stream.lostPct) {
+        MosEstimator.estimate(
+            codec = stream.codec,
+            lossPercent = stream.lostPct,
+            oneWayDelayMs = MosEstimator.defaultOneWayDelayMs()
+        )
+    }
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

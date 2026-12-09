@@ -19,6 +19,9 @@ import java.io.InterruptedIOException
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CodingErrorAction
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -305,6 +308,7 @@ class OkHttpAgentHttpTransport(
         var declaredContentLength: Long? = null
         var processingLimit = maxResponseBytes
         var bytesReceived = 0L
+        var captureFinished = false
         return try {
             awaitResponse(call).use { response ->
                 responseStatus = response.code
@@ -336,6 +340,7 @@ class OkHttpAgentHttpTransport(
                             )
                         }
                     } ?: BoundedReadResult("", 0L, false)
+                    captureFinished = true
                     capture?.finish(
                         httpStatus = response.code,
                         contentType = responseContentType,
@@ -355,6 +360,13 @@ class OkHttpAgentHttpTransport(
                 var exceeded = false
                 if (input != null) {
                     val buffer = ByteArray(STREAM_BUFFER_SIZE)
+                    // 使用有状态 UTF-8 解码器与 4 字节进位缓冲，避免多字节 CJK/Emoji 跨块被拆成 U+FFFD
+                    val decoder = Charsets.UTF_8.newDecoder()
+                        .onMalformedInput(CodingErrorAction.REPLACE)
+                        .onUnmappableCharacter(CodingErrorAction.REPLACE)
+                    val carryBuffer = ByteArray(4)
+                    var carryLength = 0
+                    val charBuffer = CharBuffer.allocate(STREAM_BUFFER_SIZE + 4)
                     while (true) {
                         val read = runInterruptible(Dispatchers.IO) {
                             input.read(buffer, 0, nextReadSize(bytesReceived, processingLimit, buffer.size, capture))
@@ -369,11 +381,70 @@ class OkHttpAgentHttpTransport(
                             }
                         }
                         if (read > 0 && bytesReceived <= processingLimit) {
-                            onChunk(String(buffer, 0, read, Charsets.UTF_8))
+                            val inBuf = if (carryLength > 0) {
+                                val combined = ByteArray(carryLength + read)
+                                System.arraycopy(carryBuffer, 0, combined, 0, carryLength)
+                                System.arraycopy(buffer, 0, combined, carryLength, read)
+                                carryLength = 0
+                                ByteBuffer.wrap(combined)
+                            } else {
+                                ByteBuffer.wrap(buffer, 0, read)
+                            }
+                            val decoded = StringBuilder()
+                            while (inBuf.hasRemaining()) {
+                                charBuffer.clear()
+                                val result = decoder.decode(inBuf, charBuffer, false)
+                                charBuffer.flip()
+                                if (charBuffer.hasRemaining()) {
+                                    decoded.append(charBuffer)
+                                }
+                                if (result.isUnderflow) break
+                            }
+                            val remaining = inBuf.remaining()
+                            if (remaining > 0) {
+                                if (remaining <= carryBuffer.size) {
+                                    inBuf.get(carryBuffer, 0, remaining)
+                                    carryLength = remaining
+                                } else {
+                                    val tail = ByteArray(remaining)
+                                    inBuf.get(tail)
+                                    decoded.append(String(tail, Charsets.UTF_8))
+                                }
+                            }
+                            if (decoded.isNotEmpty()) {
+                                onChunk(decoded.toString())
+                            }
+                        }
+                    }
+                    if (!exceeded) {
+                        val tailIn = ByteBuffer.wrap(carryBuffer, 0, carryLength)
+                        carryLength = 0
+                        val tailOut = StringBuilder()
+                        while (true) {
+                            charBuffer.clear()
+                            val result = decoder.decode(tailIn, charBuffer, true)
+                            charBuffer.flip()
+                            if (charBuffer.hasRemaining()) {
+                                tailOut.append(charBuffer)
+                            }
+                            if (result.isUnderflow) break
+                        }
+                        while (true) {
+                            charBuffer.clear()
+                            val result = decoder.flush(charBuffer)
+                            charBuffer.flip()
+                            if (charBuffer.hasRemaining()) {
+                                tailOut.append(charBuffer)
+                            }
+                            if (result.isUnderflow) break
+                        }
+                        if (tailOut.isNotEmpty()) {
+                            onChunk(tailOut.toString())
                         }
                     }
                     if (exceeded) throw responseTooLarge(bytesReceived, processingLimit)
                 }
+                captureFinished = true
                 capture?.finish(
                     httpStatus = response.code,
                     contentType = responseContentType,
@@ -388,6 +459,7 @@ class OkHttpAgentHttpTransport(
                 )
             }
         } catch (cancelled: CancellationException) {
+            captureFinished = true
             capture?.finish(
                 httpStatus = responseStatus,
                 contentType = responseContentType,
@@ -399,6 +471,7 @@ class OkHttpAgentHttpTransport(
             call.cancel()
             throw cancelled
         } catch (error: AgentHttpException) {
+            captureFinished = true
             capture?.finish(
                 httpStatus = responseStatus,
                 contentType = responseContentType,
@@ -428,6 +501,7 @@ class OkHttpAgentHttpTransport(
                 bytesReceived = bytesReceived,
                 responseLimitBytes = processingLimit
             )
+            captureFinished = true
             capture?.finish(
                 httpStatus = responseStatus,
                 contentType = responseContentType,
@@ -438,11 +512,23 @@ class OkHttpAgentHttpTransport(
             )
             throw mapped
         } finally {
+            if (!captureFinished) {
+                runCatching {
+                    capture?.finish(
+                        httpStatus = responseStatus,
+                        contentType = responseContentType,
+                        declaredContentLength = declaredContentLength,
+                        processingLimitBytes = processingLimit,
+                        processingFailure = "internal"
+                    )
+                }
+            }
             calls.remove(request.requestId, call)
             explicitlyCancelled.remove(request.requestId)
         }
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private suspend fun awaitResponse(call: Call): okhttp3.Response =
         suspendCancellableCoroutine { continuation ->
             val deliveredResponse = AtomicReference<okhttp3.Response?>(null)
@@ -460,7 +546,7 @@ class OkHttpAgentHttpTransport(
                 override fun onResponse(call: Call, response: okhttp3.Response) {
                     deliveredResponse.set(response)
                     if (continuation.isActive) {
-                        continuation.resumeWith(Result.success(response))
+                        continuation.resume(response) { response.close() }
                     } else {
                         deliveredResponse.compareAndSet(response, null)
                         response.close()

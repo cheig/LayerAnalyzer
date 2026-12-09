@@ -62,7 +62,8 @@ abstract class DirectApiModelClient(
             throw cancelled
         } catch (error: AgentHttpException) {
             return AgentModelResponse.Failure(mapTransportError(error, request.requestId))
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException || error is Error) throw error
             return AgentModelResponse.Failure(AiModelErrors.unavailable("network_error"))
         }
 
@@ -102,7 +103,8 @@ abstract class DirectApiModelClient(
             return AgentModelResponse.Failure(mapTransportError(error, request.requestId)).also {
                 onChunk(StreamChunk.Done(it))
             }
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException || error is Error) throw error
             return AgentModelResponse.Failure(AiModelErrors.unavailable("network_error")).also {
                 onChunk(StreamChunk.Done(it))
             }

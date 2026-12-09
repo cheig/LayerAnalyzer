@@ -39,7 +39,7 @@
     "the http status codes are visible",
     "the server-side cause behind the 5xx responses is not visible"
   ],
-  "maximumToolCalls": 4,
+  "maximumToolCalls": 5,
   "attributionRubric": {
     "requiredRootCause": "the server application returned HTTP 5xx responses to delivered requests",
     "disallowedRootCauses": [

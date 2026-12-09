@@ -20,13 +20,9 @@
 #include <epan/wmem_scopes.h>
 #include <epan/expert.h>
 #include <epan/conversation.h>
+#include <epan/tap.h>
 #include <epan/unit_strings.h>
 #include <wsutil/wsgcrypt.h>
-
-#ifdef HAVE_LIBGNUTLS
-#include <gnutls/x509.h>
-#include <gnutls/pkcs12.h>
-#endif /* HAVE_LIBGNUTLS */
 
 /* TODO inline this now that Libgcrypt is mandatory? */
 #define SSL_CIPHER_CTX gcry_cipher_hd_t
@@ -40,7 +36,8 @@ typedef enum {
     SSL_ID_HANDSHAKE               = 0x16,
     SSL_ID_APP_DATA                = 0x17,
     SSL_ID_HEARTBEAT               = 0x18,
-    SSL_ID_TLS12_CID               = 0x19
+    SSL_ID_TLS12_CID               = 0x19,
+    SSL_ID_DTLS13_ACK              = 0x1A,
 } ContentType;
 
 typedef enum {
@@ -66,7 +63,8 @@ typedef enum {
     SSL_HND_COMPRESSED_CERTIFICATE = 25,
     /* Encrypted Extensions was NextProtocol in draft-agl-tls-nextprotoneg-03
      * and changed in draft 04. Not to be confused with TLS 1.3 EE. */
-    SSL_HND_ENCRYPTED_EXTS         = 67
+    SSL_HND_ENCRYPTED_EXTS         = 67,
+    SSL_HND_MESSAGE_HASH           = 254
 } HandshakeType;
 
 #define SSL2_HND_ERROR                 0x00
@@ -136,7 +134,8 @@ typedef enum {
 #define SSL_HND_HELLO_EXT_GREASE_2A2A                   10794
 #define SSL_HND_HELLO_EXT_NPN                           13172 /* 0x3374 */
 #define SSL_HND_HELLO_EXT_GREASE_3A3A                   14906
-#define SSL_HND_HELLO_EXT_ALPS                          17513 /* draft-vvv-tls-alps-01, temporary value used in BoringSSL implementation */
+#define SSL_HND_HELLO_EXT_ALPS_OLD                      17513 /* draft-vvv-tls-alps-01, previous value used in BoringSSL implementation */
+#define SSL_HND_HELLO_EXT_ALPS                          17613 /* draft-vvv-tls-alps-01, current value used in BoringSSL implementation */
 #define SSL_HND_HELLO_EXT_GREASE_4A4A                   19018
 #define SSL_HND_HELLO_EXT_GREASE_5A5A                   23130
 #define SSL_HND_HELLO_EXT_GREASE_6A6A                   27242
@@ -151,6 +150,8 @@ typedef enum {
 #define SSL_HND_HELLO_EXT_GREASE_DADA                   56026
 #define SSL_HND_HELLO_EXT_GREASE_EAEA                   60138
 #define SSL_HND_HELLO_EXT_GREASE_FAFA                   64250
+#define SSL_HND_HELLO_EXT_ECH_OUTER_EXTENSIONS          64768 /* 0xfd00 draft-ietf-tls-esni-16 */
+#define SSL_HND_HELLO_EXT_ENCRYPTED_CLIENT_HELLO        65037 /* 0xfe0d draft-ietf-tls-esni-16 */
 #define SSL_HND_HELLO_EXT_RENEGOTIATION_INFO            65281 /* 0xFF01 */
 #define SSL_HND_HELLO_EXT_QUIC_TRANSPORT_PARAMETERS     65445 /* 0xffa5 draft-ietf-quic-tls-13 */
 #define SSL_HND_HELLO_EXT_ENCRYPTED_SERVER_NAME         65486 /* 0xffce draft-ietf-tls-esni-01 */
@@ -183,7 +184,7 @@ typedef enum {
 #define SSL_HND_QUIC_TP_MAX_DATAGRAM_FRAME_SIZE             0x20 /* https://datatracker.ietf.org/doc/html/draft-ietf-quic-datagram-06 */
 #define SSL_HND_QUIC_TP_CIBIR_ENCODING                      0x1000 /* https://datatracker.ietf.org/doc/html/draft-banks-quic-cibir-01 */
 #define SSL_HND_QUIC_TP_LOSS_BITS                           0x1057 /* https://tools.ietf.org/html/draft-ferrieuxhamchaoui-quic-lossbits-03 */
-#define SSL_HND_QUIC_TP_GREASE_QUIC_BIT                     0x2ab2 /* https://tools.ietf.org/html/draft-thomson-quic-bit-grease-00 */
+#define SSL_HND_QUIC_TP_GREASE_QUIC_BIT                     0x2ab2 /* RFC 9287 */
 #define SSL_HND_QUIC_TP_ENABLE_TIME_STAMP                   0x7157 /* https://tools.ietf.org/html/draft-huitema-quic-ts-02 */
 #define SSL_HND_QUIC_TP_ENABLE_TIME_STAMP_V2                0x7158 /* https://tools.ietf.org/html/draft-huitema-quic-ts-03 */
 #define SSL_HND_QUIC_TP_MIN_ACK_DELAY_OLD                   0xde1a /* https://tools.ietf.org/html/draft-iyengar-quic-delayed-ack-00 */
@@ -197,7 +198,21 @@ typedef enum {
 #define SSL_HND_QUIC_TP_GOOGLE_CONNECTION_OPTIONS           0x3128
 /* https://github.com/facebookincubator/mvfst/blob/master/quic/QuicConstants.h */
 #define SSL_HND_QUIC_TP_FACEBOOK_PARTIAL_RELIABILITY        0xFF00
-#define SSL_HND_QUIC_TP_MIN_ACK_DELAY                       0xFF03DE1A /* https://tools.ietf.org/html/draft-ietf-quic-ack-frequency-01 */
+#define SSL_HND_QUIC_TP_VERSION_INFORMATION_DRAFT           0xff73db /* https://datatracker.ietf.org/doc/draft-ietf-quic-version-negotiation/13/ */
+#define SSL_HND_QUIC_TP_ADDRESS_DISCOVERY                   0x9f81a176 /* https://tools.ietf.org/html/draft-ietf-quic-address-discovery-00 */
+#define SSL_HND_QUIC_TP_MIN_ACK_DELAY_DRAFT_V1              0xFF03DE1A /* https://tools.ietf.org/html/draft-ietf-quic-ack-frequency-01 */
+#define SSL_HND_QUIC_TP_MIN_ACK_DELAY_DRAFT05               0xff04de1a /* https://tools.ietf.org/html/draft-ietf-quic-ack-frequency-04 / draft-05 */
+#define SSL_HND_QUIC_TP_MIN_ACK_DELAY                       0xff04de1b /* https://tools.ietf.org/html/draft-ietf-quic-ack-frequency-07 */
+#define SSL_HND_QUIC_TP_ENABLE_MULTIPATH_DRAFT04            0x0f739bbc1b666d04 /* https://tools.ietf.org/html/draft-ietf-quic-multipath-04 */
+#define SSL_HND_QUIC_TP_ENABLE_MULTIPATH_DRAFT05            0x0f739bbc1b666d05 /* https://tools.ietf.org/html/draft-ietf-quic-multipath-05 */
+#define SSL_HND_QUIC_TP_ENABLE_MULTIPATH                    0x0f739bbc1b666d06 /* https://tools.ietf.org/html/draft-ietf-quic-multipath-06 */
+#define SSL_HND_QUIC_TP_INITIAL_MAX_PATHS                   0x0f739bbc1b666d07 /* https://tools.ietf.org/html/draft-ietf-quic-multipath-07 */
+#define SSL_HND_QUIC_TP_INITIAL_MAX_PATH_ID_DRAFT09         0x0f739bbc1b666d09 /* https://tools.ietf.org/html/draft-ietf-quic-multipath-09 */
+#define SSL_HND_QUIC_TP_INITIAL_MAX_PATH_ID_DRAFT11         0x0f739bbc1b666d11 /* https://tools.ietf.org/html/draft-ietf-quic-multipath-11 */
+#define SSL_HND_QUIC_TP_INITIAL_MAX_PATH_ID_DRAFT12         0x0f739bbc1b666d0c /* https://tools.ietf.org/html/draft-ietf-quic-multipath-12 */
+#define SSL_HND_QUIC_TP_INITIAL_MAX_PATH_ID_DRAFT13         0x0f739bbc1b666d0d /* https://tools.ietf.org/html/draft-ietf-quic-multipath-13 */
+#define SSL_HND_QUIC_TP_INITIAL_MAX_PATH_ID                 0x3e /* https://tools.ietf.org/html/draft-ietf-quic-multipath-19 */
+
 /*
  * Lookup tables
  */
@@ -232,16 +247,24 @@ extern const value_string ssl_curve_types[];
 extern const value_string tls_hello_ext_server_name_type_vs[];
 extern const value_string tls_hello_ext_max_fragment_length[];
 extern const value_string tls_hello_ext_psk_ke_mode[];
+extern const value_string tls_hello_ext_trusted_ca_key_type[];
 extern const value_string tls13_key_update_request[];
 extern const value_string compress_certificate_algorithm_vals[];
-extern const value_string quic_transport_parameter_id[];
+extern const val64_string quic_transport_parameter_id[];
 extern const range_string quic_version_vals[];
+extern const val64_string quic_address_discovery_vals[];
 extern const val64_string quic_enable_time_stamp_v2_vals[];
+extern const val64_string quic_enable_multipath_vals[];
+extern const value_string tls_hello_ext_ech_clienthello_types[];
+extern const value_string kem_id_type_vals[];
+extern const value_string kdf_id_type_vals[];
+extern const value_string aead_id_type_vals[];
+extern const value_string token_binding_key_parameter_vals[];
 
 /* XXX Should we use GByteArray instead? */
 typedef struct _StringInfo {
-    guchar  *data;      /* Backing storage which may be larger than data_len */
-    guint    data_len;  /* Length of the meaningful part of data */
+    unsigned char  *data;      /* Backing storage which may be larger than data_len */
+    unsigned data_len;  /* Length of the meaningful part of data */
 } StringInfo;
 
 #define SSL_WRITE_KEY           1
@@ -251,18 +274,19 @@ typedef struct _StringInfo {
                                           http://www-archive.mozilla.org/projects/security/pki/nss/ssl/draft02.html */
 #define SSLV3_VERSION          0x300
 #define TLSV1_VERSION          0x301
-#define GMTLSV1_VERSION        0x101
+#define TLCPV1_VERSION         0x101
 #define TLSV1DOT1_VERSION      0x302
 #define TLSV1DOT2_VERSION      0x303
 #define TLSV1DOT3_VERSION      0x304
 #define DTLSV1DOT0_VERSION     0xfeff
 #define DTLSV1DOT0_OPENSSL_VERSION 0x100
 #define DTLSV1DOT2_VERSION     0xfefd
+#define DTLSV1DOT3_VERSION     0xfefc
 
 /* Returns the TLS 1.3 draft version or 0 if not applicable. */
-static inline guint8 extract_tls13_draft_version(guint32 version) {
+static inline uint8_t extract_tls13_draft_version(uint32_t version) {
     if ((version & 0xff00) == 0x7f00) {
-        return (guint8) version;
+        return (uint8_t) version;
     }
     return 0;
 }
@@ -281,6 +305,7 @@ static inline guint8 extract_tls13_draft_version(guint32 version) {
 #define SSL_ENCRYPT_THEN_MAC    (1<<11)
 #define SSL_SEEN_0RTT_APPDATA   (1<<12)
 #define SSL_QUIC_RECORD_LAYER   (1<<13) /* For QUIC (draft >= -13) */
+#define SSL_HELLO_RETRY_REQUEST (1<<14)
 
 #define SSL_EXTENDED_MASTER_SECRET_MASK (SSL_CLIENT_EXTENDED_MASTER_SECRET|SSL_SERVER_EXTENDED_MASTER_SECRET)
 
@@ -292,6 +317,7 @@ typedef enum {
     MODE_CCM,       /* AEAD_AES_{128,256}_CCM with 16 byte auth tag */
     MODE_CCM_8,     /* AEAD_AES_{128,256}_CCM with 8 byte auth tag */
     MODE_POLY1305,  /* AEAD_CHACHA20_POLY1305 with 16 byte auth tag (RFC 7905) */
+    MODE_ECB, /* ECB: used to perform record seq number encryption in DTLSv1.3 */
 } ssl_cipher_mode_t;
 
 /* Explicit and implicit nonce length (RFC 5116 - Section 3.2.1) */
@@ -314,16 +340,16 @@ typedef enum {
 #define TLS_MAX_RECORD_LENGTH 0x4000
 
 typedef struct _SslCipherSuite {
-    gint number;
-    gint kex;
-    gint enc;
-    gint dig;
+    int number;
+    int kex;
+    int enc;
+    int dig;
     ssl_cipher_mode_t mode;
 } SslCipherSuite;
 
 typedef struct _SslFlow {
-    guint32 byte_seq;
-    guint16 flags;
+    uint32_t byte_seq;
+    uint16_t flags;
     wmem_tree_t *multisegment_pdus;
 } SslFlow;
 
@@ -331,26 +357,20 @@ typedef struct _SslDecompress SslDecompress;
 
 typedef struct _SslDecoder {
     const SslCipherSuite *cipher_suite;
-    gint compression;
-    guchar _mac_key_or_write_iv[48];
+    int compression;
+    unsigned char _mac_key_or_write_iv[48];
     StringInfo mac_key; /* for block and stream ciphers */
     StringInfo write_iv; /* for AEAD ciphers (at least GCM, CCM) */
+    SSL_CIPHER_CTX sn_evp; /* used to decrypt serial number in DTLSv1.3 */
     SSL_CIPHER_CTX evp;
     SslDecompress *decomp;
-    guint64 seq;    /**< Implicit (TLS) or explicit (DTLS) record sequence number. */
-    guint16 epoch;
+    uint64_t dtls13_epoch;
+    uint64_t seq;    /**< Implicit (TLS) or explicit (DTLS) record sequence number. */
+    StringInfo dtls13_aad;  /**< Additional Authenticated Data for DTLS 1.3. */
+    uint16_t epoch;
     SslFlow *flow;
     StringInfo app_traffic_secret;  /**< TLS 1.3 application traffic secret (if applicable), wmem file scope. */
 } SslDecoder;
-
-/*
- * TLS 1.3 Cipher context. Simpler than SslDecoder since no compression is
- * required and all keys are calculated internally.
- */
-typedef struct {
-    gcry_cipher_hd_t    hd;
-    guint8              iv[TLS13_AEAD_NONCE_LENGTH];
-} tls13_cipher;
 
 #define KEX_DHE_DSS     0x10
 #define KEX_DHE_PSK     0x11
@@ -407,19 +427,24 @@ typedef struct {
 #define DIG_NA          0x45 /* Not Applicable */
 
 typedef struct {
-    const gchar *name;
-    guint len;
+    const char *name;
+    unsigned len;
 } SslDigestAlgo;
 
 typedef struct _SslRecordInfo {
-    guchar *plain_data;     /**< Decrypted data. */
-    guint   data_len;       /**< Length of decrypted data. */
-    gint    id;             /**< Identifies the exact record within a frame
+    unsigned char *plain_data;     /**< Decrypted data. */
+    unsigned plain_data_len;       /**< Total length of decrypted data,
+                                        including the content type and padding
+                                        if the TLS version supports them. */
+    unsigned content_len;   /**< Length of the part of the decrypted data
+                                 corresponding to the record content. */
+    int     id;             /**< Identifies the exact record within a frame
                                  (there can be multiple records in a frame). */
     ContentType type;       /**< Content type of the decrypted record data. */
     SslFlow *flow;          /**< Flow where this record fragment is a part of.
                                  Can be NULL if this record type may not be fragmented. */
-    guint32 seq;            /**< Data offset within the flow. */
+    uint64_t record_seq;    /**< Implicit (TLS) or explicit (DTLS) record sequence number. */
+    uint32_t seq;            /**< Data offset within the flow. */
     struct _SslRecordInfo* next;
 } SslRecordInfo;
 
@@ -428,11 +453,11 @@ typedef struct _SslRecordInfo {
  * handshake record is uniquely identified by (record_id, reassembly_id).
  */
 typedef struct _TlsHsFragment {
-    guint   record_id;      /**< Identifies the exact record within a frame
+    unsigned   record_id;      /**< Identifies the exact record within a frame
                                  (there can be multiple records in a frame). */
-    guint   reassembly_id;  /**< Identifies the reassembly that this fragment is part of. */
-    guint32 offset;         /**< Offset within a reassembly. */
-    guint8  type;           /**< Handshake type (first byte of the buffer). */
+    unsigned   reassembly_id;  /**< Identifies the reassembly that this fragment is part of. */
+    uint32_t offset;         /**< Offset within a reassembly. */
+    uint8_t type;           /**< Handshake type (first byte of the buffer). */
     int     is_last : 1;    /**< Whether this fragment completes the message. */
     struct _TlsHsFragment *next;
 } TlsHsFragment;
@@ -440,35 +465,51 @@ typedef struct _TlsHsFragment {
 typedef struct {
     SslRecordInfo *records; /**< Decrypted records within this frame. */
     TlsHsFragment *hs_fragments;    /**< Handshake records that are part of a reassembly. */
-    guint32 srcport;        /**< Used for Decode As */
-    guint32 destport;
+    uint32_t srcport;        /**< Used for Decode As */
+    uint32_t destport;
+    uint32_t stream;       /**< Used for Follow Stream */
+    int cipher;            /**< Cipher at time of Key Exchange handshake message.
+                                 Session cipher can change in renegotiation. */
 } SslPacketInfo;
 
 typedef struct _SslSession {
-    gint cipher;
-    gint compression;
-    guint16 version;
-    guchar tls13_draft_version;
-    gint8 client_cert_type;
-    gint8 server_cert_type;
-    guint32 client_ccs_frame;
-    guint32 server_ccs_frame;
+    int cipher;
+    int compression;
+    uint16_t version;
+    unsigned char tls13_draft_version;
+    unsigned char _client_random[32];
+    int8_t client_cert_type;
+    int8_t server_cert_type;
+    uint32_t client_ccs_frame;
+    uint32_t server_ccs_frame;
+    bool cid_listed;
+    uint32_t first_ch_ech_frame;
+    StringInfo client_random;
+    bool ech;
+    bool hrr_ech_declined;
+    unsigned char ech_confirmation[8];
+    unsigned char hrr_ech_confirmation[8];
+    unsigned char first_ech_auth_tag[16];
 
     /* The address/proto/port of the server as determined from heuristics
      * (e.g. ClientHello) or set externally (via ssl_set_master_secret()). */
     address srv_addr;
     port_type srv_ptype;
-    guint srv_port;
+    unsigned srv_port;
+
+    uint32_t stream;
 
     /* The Application layer protocol if known (for STARTTLS support) */
     dissector_handle_t   app_handle;
     const char          *alpn_name;
-    guint32              last_nontls_frame;
-    gboolean             is_session_resumed;
+    /* The ALPN the client requested, not necessarily the one chosen */
+    const char          *client_alpn_name;
+    uint32_t             last_nontls_frame;
+    bool                 is_session_resumed;
 
     /* First pass only: track an in-progress handshake reassembly (>0) */
-    guint32     client_hs_reassembly_id;
-    guint32     server_hs_reassembly_id;
+    uint32_t    client_hs_reassembly_id;
+    uint32_t    server_hs_reassembly_id;
 
     /* Connection ID extension
 
@@ -477,13 +518,15 @@ typedef struct _SslSession {
     } ConnectionId;
     */
 
-    guint8 *client_cid;
-    guint8 *server_cid;
-    guint8  client_cid_len;
-    gboolean client_cid_len_present;
-    guint8  server_cid_len;
-    gboolean server_cid_len_present;
-    gboolean deprecated_cid; /* Set when handshake is using the deprecated CID extention type */
+    uint8_t *client_cid;
+    uint8_t *server_cid;
+    uint8_t client_cid_len;
+    bool client_cid_len_present;
+    uint8_t server_cid_len;
+    bool server_cid_len_present;
+    bool deprecated_cid; /* Set when handshake is using the deprecated CID extension type */
+    uint64_t dtls13_current_epoch[2]; /* max epoch (for server and client respectively) */
+    uint64_t dtls13_next_seq_num[2]; /* DTLSv1.3 next expected seq number (for server and client respectively) */
 } SslSession;
 
 /* RFC 5246, section 8.1 says that the master secret is always 48 bytes */
@@ -493,10 +536,10 @@ struct cert_key_id; /* defined in epan/secrets.h */
 
 /* This holds state information for a SSL conversation */
 typedef struct _SslDecryptSession {
-    guchar _master_secret[SSL_MASTER_SECRET_LENGTH];
-    guchar _session_id[256];
-    guchar _client_random[32];
-    guchar _server_random[32];
+    unsigned char _master_secret[SSL_MASTER_SECRET_LENGTH];
+    unsigned char _session_id[256];
+    unsigned char _client_random[32];
+    unsigned char _server_random[32];
     StringInfo session_id;
     StringInfo session_ticket;
     StringInfo server_random;
@@ -505,12 +548,12 @@ typedef struct _SslDecryptSession {
     StringInfo handshake_data;
     /* the data store for this StringInfo must be allocated explicitly with a capture lifetime scope */
     StringInfo pre_master_secret;
-    guchar _server_data_for_iv[24];
+    unsigned char _server_data_for_iv[24];
     StringInfo server_data_for_iv;
-    guchar _client_data_for_iv[24];
+    unsigned char _client_data_for_iv[24];
     StringInfo client_data_for_iv;
 
-    gint state;
+    int state;
     const SslCipherSuite *cipher_suite;
     SslDecoder *server;
     SslDecoder *client;
@@ -522,9 +565,22 @@ typedef struct _SslDecryptSession {
     StringInfo psk;
     StringInfo app_data_segment;
     SslSession session;
-    gboolean   has_early_data;
+    bool       has_early_data;
+    bool       has_psk;
+    bool       has_key_share;
+    StringInfo ech_transcript;
+
+    /* DTLS counters for handshake retransmission detection. */
+    uint32_t server_next_receive_seq;
+    uint32_t client_next_receive_seq;
 
 } SslDecryptSession;
+
+/* RecordNumber - RFC 9147 section 4 */
+typedef struct {
+    uint64_t epoch;
+    uint64_t sequence_number;
+} SslRecordNumber;
 
 /* User Access Table */
 typedef struct _ssldecrypt_assoc_t {
@@ -536,8 +592,8 @@ typedef struct _ssldecrypt_assoc_t {
 } ssldecrypt_assoc_t;
 
 typedef struct ssl_common_options {
-    const gchar        *psk;
-    const gchar        *keylog_filename;
+    const char         *psk;
+    const char         *keylog_filename;
 } ssl_common_options_t;
 
 /** Map from something to a (pre-)master secret */
@@ -557,17 +613,27 @@ typedef struct {
     GHashTable *tls13_server_appdata;
     GHashTable *tls13_early_exporter;
     GHashTable *tls13_exporter;
+    GHashTable *ech_secret;
+    GHashTable *ech_config;
+
+    /* The hash tables above store the static keylog file contents and secrets
+     * from any DSB, not all of which may be used, in addition to any master
+     * secrets derived at runtime ([D]TLS < 1.3). These store the used
+     * Client Random for exporting master secrets and derived secrets in
+     * TLS Export Sessions or adding a DSB.
+     */
+    GHashTable *used_crandom;
 } ssl_master_key_map_t;
 
-gint ssl_get_keyex_alg(gint cipher);
+int ssl_get_keyex_alg(int cipher);
 
-void quic_transport_parameter_id_base_custom(gchar *result, guint64 parameter_id);
+void quic_transport_parameter_id_base_custom(char *result, uint64_t parameter_id);
 
-gboolean ssldecrypt_uat_fld_ip_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
-gboolean ssldecrypt_uat_fld_port_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
-gboolean ssldecrypt_uat_fld_fileopen_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
-gboolean ssldecrypt_uat_fld_password_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
-gchar* ssl_association_info(const char* dissector_table_name, const char* table_protocol);
+bool ssldecrypt_uat_fld_ip_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
+bool ssldecrypt_uat_fld_port_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
+bool ssldecrypt_uat_fld_fileopen_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
+bool ssldecrypt_uat_fld_password_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
+char* ssl_association_info(const char* dissector_table_name, const char* table_protocol);
 
 /** Initialize the list of sessions with connection ID */
 void ssl_init_cid_list(void);
@@ -583,22 +649,34 @@ void ssl_add_session_by_cid(SslDecryptSession *ssl);
  * @param tvb a buffer containing a connection ID
  * @param offset offset of the connection ID in tvb
  */
-SslDecryptSession *ssl_get_session_by_cid(tvbuff_t *tvb, guint32 offset);
+SslDecryptSession *ssl_get_session_by_cid(tvbuff_t *tvb, uint32_t offset);
 
 /** Retrieve a SslSession, creating it if it did not already exist.
  * @param conversation The SSL conversation.
  * @param tls_handle The dissector handle for SSL or DTLS.
+ * @param curr_layer_num The current protocol layer number (for nested TLS support).
  */
 extern SslDecryptSession *
-ssl_get_session(conversation_t *conversation, dissector_handle_t tls_handle);
+ssl_get_session(conversation_t *conversation, dissector_handle_t tls_handle, uint8_t curr_layer_num);
+
+/** Look up an existing SslDecryptSession for a conversation without creating one.
+ * Used by functions that query session state (cipher info, ALPN, exporters, etc.)
+ * but must not create a new session as a side effect.
+ * @param conversation The SSL conversation (may be NULL, returns NULL in that case).
+ * @param proto_ssl The protocol index for TLS/DTLS.
+ * @param curr_layer_num [D]TLS layer nesting number.
+ * @return The existing SslDecryptSession, or NULL if none is found.
+ */
+extern SslDecryptSession *
+tls_get_session(conversation_t *conversation, int proto_ssl, uint8_t curr_layer_num);
 
 /** Resets the decryption parameters for the next decoder. */
 extern void
-ssl_reset_session(SslSession *session, SslDecryptSession *ssl, gboolean is_client);
+ssl_reset_session(SslSession *session, SslDecryptSession *ssl, bool is_client);
 
 /** Set server address and port */
 extern void
-ssl_set_server(SslSession *session, address *addr, port_type ptype, guint32 port);
+ssl_set_server(SslSession *session, address *addr, port_type ptype, uint32_t port);
 
 /** Sets the application data protocol dissector. Intended to be called by
  * protocols that encapsulate TLS instead of switching to it using STARTTLS.
@@ -620,7 +698,7 @@ tls_set_appdata_dissector(dissector_handle_t tls_handle, packet_info *pinfo,
  * @return 0 for the first STARTTLS acknowledgement (success) or if tls_handle
  * is NULL. >0 if STARTTLS was started before.
  */
-WS_DLL_PUBLIC guint32
+WS_DLL_PUBLIC uint32_t
 ssl_starttls_ack(dissector_handle_t tls_handle, packet_info *pinfo,
                  dissector_handle_t app_handle);
 
@@ -632,7 +710,7 @@ ssl_starttls_ack(dissector_handle_t tls_handle, packet_info *pinfo,
  * @return 0 for the first STARTTLS acknowledgement (success) or if tls_handle
  * is NULL. >0 if STARTTLS was started before.
  */
-WS_DLL_PUBLIC guint32
+WS_DLL_PUBLIC uint32_t
 ssl_starttls_post_ack(dissector_handle_t tls_handle, packet_info *pinfo,
                  dissector_handle_t app_handle);
 
@@ -645,16 +723,16 @@ ssl_find_appdata_dissector(const char *name);
  @param src the data source
  @param len the source data len */
 extern void
-ssl_data_set(StringInfo* buf, const guchar* src, guint len);
+ssl_data_set(StringInfo* buf, const unsigned char* src, unsigned len);
 
 /** alloc the data with the specified len for the stringInfo buffer.
  @param str the data source
  @param len the source data len */
-extern gint
+extern int
 ssl_data_alloc(StringInfo* str, size_t len);
 
-extern gint
-ssl_cipher_setiv(SSL_CIPHER_CTX *cipher, guchar* iv, gint iv_len);
+extern int
+ssl_cipher_setiv(SSL_CIPHER_CTX *cipher, unsigned char* iv, int iv_len);
 
 /** Search for the specified cipher suite id
  @param num the id of the cipher suite to be searched
@@ -671,13 +749,13 @@ ssl_get_cipher_algo(const SslCipherSuite *cipher_suite);
  * @param cipher_suite a cipher suite as returned by ssl_find_cipher().
  * @return the block size of a cipher or 0 if unavailable.
  */
-guint
+unsigned
 ssl_get_cipher_blocksize(const SslCipherSuite *cipher_suite);
 
-gboolean
+bool
 ssl_generate_pre_master_secret(SslDecryptSession *ssl_session,
-                               guint32 length, tvbuff_t *tvb, guint32 offset,
-                               const gchar *ssl_psk,
+                               uint32_t length, tvbuff_t *tvb, uint32_t offset,
+                               const char *ssl_psk, packet_info *pinfo,
 #ifdef HAVE_LIBGNUTLS
                                GHashTable *key_hash,
 #endif
@@ -687,13 +765,14 @@ ssl_generate_pre_master_secret(SslDecryptSession *ssl_session,
  * (master secret, session keys, ivs)
  @param ssl_session the store for all the session data
  @return 0 on success */
-extern gint
+extern int
 ssl_generate_keyring_material(SslDecryptSession*ssl_session);
 
 extern void
-ssl_change_cipher(SslDecryptSession *ssl_session, gboolean server);
+ssl_change_cipher(SslDecryptSession *ssl_session, bool server);
 
 /** Try to decrypt an ssl record
+ @param allocator scope allocation of the decrypted data
  @param ssl ssl_session the store all the session data
  @param decoder the stream decoder to be used
  @param ct the content type of this ssl record
@@ -707,44 +786,39 @@ ssl_change_cipher(SslDecryptSession *ssl_session, gboolean server);
  @param out_str a pointer to the store for the decrypted data
  @param outl the decrypted data len
  @return 0 on success */
-extern gint
-ssl_decrypt_record(SslDecryptSession *ssl, SslDecoder *decoder, guint8 ct, guint16 record_version,
-        gboolean ignore_mac_failed,
-        const guchar *in, guint16 inl, const guchar *cid, guint8 cidl,
-        StringInfo *comp_str, StringInfo *out_str, guint *outl);
-
-/**
- * Given a cipher algorithm and its mode, a hash algorithm and the secret (with
- * the same length as the hash algorithm), try to build a cipher. The algorithms
- * and mode are Libgcrypt identifiers.
- */
-tls13_cipher *
-tls13_cipher_create(const char *label_prefix, int cipher_algo, int cipher_mode, int hash_algo, const StringInfo *secret, const gchar **error);
+extern int
+ssl_decrypt_record(wmem_allocator_t* allocator, SslDecryptSession *ssl, SslDecoder *decoder, uint8_t ct, uint16_t record_version,
+        bool ignore_mac_failed,
+        const unsigned char *in, uint16_t inl, const unsigned char *cid, uint8_t cidl,
+        StringInfo *comp_str, StringInfo *out_str, unsigned *outl);
 
 
 /* Common part between TLS and DTLS dissectors */
 
 /* handling of association between tls/dtls ports and clear text protocol */
 extern void
-ssl_association_add(const char* dissector_table_name, dissector_handle_t main_handle, dissector_handle_t subdissector_handle, guint port, gboolean tcp);
+ssl_association_add(const char* dissector_table_name, dissector_handle_t main_handle, dissector_handle_t subdissector_handle, unsigned port, bool tcp);
 
 extern void
-ssl_association_remove(const char* dissector_table_name, dissector_handle_t main_handle, dissector_handle_t subdissector_handle, guint port, gboolean tcp);
+ssl_association_remove(const char* dissector_table_name, dissector_handle_t main_handle, dissector_handle_t subdissector_handle, unsigned port, bool tcp);
 
-extern gint
-ssl_packet_from_server(SslSession *session, dissector_table_t table, packet_info *pinfo);
+extern int
+ssl_packet_from_server(SslSession *session, dissector_table_t table, const packet_info *pinfo);
 
 /* Obtain information about the current TLS layer. */
 SslPacketInfo *
-tls_add_packet_info(gint proto, packet_info *pinfo, guint8 curr_layer_num_ssl);
+tls_add_packet_info(int proto, packet_info *pinfo, uint8_t curr_layer_num_ssl);
 
 /* add to packet data a copy of the specified real data */
 extern void
-ssl_add_record_info(gint proto, packet_info *pinfo, const guchar *data, gint data_len, gint record_id, SslFlow *flow, ContentType type, guint8 curr_layer_num_ssl);
+ssl_add_record_info(int proto, packet_info *pinfo,
+                    const unsigned char *plain_data, int plain_data_len, int content_len,
+                    int record_id, SslFlow *flow, ContentType type, uint8_t curr_layer_num_ssl,
+                    uint64_t record_seq);
 
 /* search in packet data for the specified id; return a newly created tvb for the associated data */
 extern tvbuff_t*
-ssl_get_record_info(tvbuff_t *parent_tvb, gint proto, packet_info *pinfo, gint record_id, guint8 curr_layer_num_ssl, SslRecordInfo **matched_record);
+ssl_get_record_info(tvbuff_t *parent_tvb, int proto, packet_info *pinfo, int record_id, uint8_t curr_layer_num_ssl, SslRecordInfo **matched_record);
 
 /* initialize/reset per capture state data (ssl sessions cache) */
 extern void
@@ -759,374 +833,472 @@ ssl_common_cleanup(ssl_master_key_map_t *master_key_map, FILE **ssl_keylog_file,
  * (This is a transition function, it would be nice if the static keylog file
  * contents was separated from keys derived at runtime.)
  */
-extern ssl_master_key_map_t *
-tls_get_master_key_map(gboolean load_secrets);
+WS_DLL_PUBLIC ssl_master_key_map_t *
+tls_get_master_key_map(bool load_secrets);
+
+extern bool
+tls_load_psk(SslDecryptSession *tls_session, const char *tls_psk);
 
 /* Process lines from the TLS key log and populate the secrets map. */
 extern void
-tls_keylog_process_lines(const ssl_master_key_map_t *mk_map, const guint8 *data, guint len);
+tls_keylog_process_lines(const ssl_master_key_map_t *mk_map, const uint8_t *data, unsigned len);
 
 /* tries to update the secrets cache from the given filename */
 extern void
-ssl_load_keyfile(const gchar *ssl_keylog_filename, FILE **keylog_file,
+ssl_load_keyfile(const char *ssl_keylog_filename, FILE **keylog_file,
                  const ssl_master_key_map_t *mk_map);
 
 #ifdef HAVE_LIBGNUTLS
 /* parse ssl related preferences (private keys and ports association strings) */
 extern void
-ssl_parse_key_list(const ssldecrypt_assoc_t * uats, GHashTable *key_hash, const char* dissector_table_name, dissector_handle_t main_handle, gboolean tcp);
+ssl_parse_key_list(const ssldecrypt_assoc_t * uats, GHashTable *key_hash, const char* dissector_table_name, dissector_handle_t main_handle, bool tcp);
 #endif
-
-/* store master secret into session data cache */
-extern void
-ssl_save_session(SslDecryptSession* ssl, GHashTable *session_hash);
 
 extern void
 ssl_finalize_decryption(SslDecryptSession *ssl, ssl_master_key_map_t *mk_map);
 
-extern gboolean
-tls13_generate_keys(SslDecryptSession *ssl_session, const StringInfo *secret, gboolean is_from_server);
+/**
+ * Mark a Client Random as used (not just present in the keylog file),
+ * to enable "Export TLS Sessions Keys" or "Inject Secrets"
+ */
+extern void
+tls_save_crandom(SslDecryptSession *ssl, ssl_master_key_map_t *mk_map);
+
+extern bool
+tls13_generate_keys(SslDecryptSession *ssl_session, const StringInfo *secret, bool is_from_server);
 
 extern StringInfo *
 tls13_load_secret(SslDecryptSession *ssl, ssl_master_key_map_t *mk_map,
-                  gboolean is_from_server, TLSRecordType type);
+                  bool is_from_server, TLSRecordType type);
 
 extern void
 tls13_change_key(SslDecryptSession *ssl, ssl_master_key_map_t *mk_map,
-                 gboolean is_from_server, TLSRecordType type);
+                 bool is_from_server, TLSRecordType type);
 
 extern void
-tls13_key_update(SslDecryptSession *ssl, gboolean is_from_server);
+tls13_key_update(SslDecryptSession *ssl, bool is_from_server);
 
-extern gboolean
-ssl_is_valid_content_type(guint8 type);
+extern bool
+ssl_is_valid_content_type(uint8_t type);
 
-extern gboolean
-ssl_is_valid_handshake_type(guint8 hs_type, gboolean is_dtls);
+extern bool
+ssl_is_valid_handshake_type(uint8_t hs_type, bool is_dtls);
 
-extern void
-tls_scan_server_hello(tvbuff_t *tvb, guint32 offset, guint32 offset_end,
-                      guint16 *server_version, gboolean *is_hrr);
+extern bool
+tls_scan_server_hello(tvbuff_t *tvb, uint32_t offset, uint32_t offset_end,
+                      uint16_t *server_version, bool *is_hrr);
 
 extern void
 ssl_try_set_version(SslSession *session, SslDecryptSession *ssl,
-                    guint8 content_type, guint8 handshake_type,
-                    gboolean is_dtls, guint16 version);
+                    uint8_t content_type, uint8_t handshake_type,
+                    bool is_dtls, uint16_t version);
 
 extern void
-ssl_calculate_handshake_hash(SslDecryptSession *ssl_session, tvbuff_t *tvb, guint32 offset, guint32 length);
+ssl_calculate_handshake_hash(SslDecryptSession *ssl_session, tvbuff_t *tvb, uint32_t offset, uint32_t length, uint8_t msg_type, bool is_from_server);
 
 /* common header fields, subtrees and expert info for SSL and DTLS dissectors */
 typedef struct ssl_common_dissect {
     struct {
-        gint change_cipher_spec;
-        gint hs_exts_len;
-        gint hs_ext_alpn_len;
-        gint hs_ext_alpn_list;
-        gint hs_ext_alpn_str;
-        gint hs_ext_alpn_str_len;
-        gint hs_ext_cert_url_item;
-        gint hs_ext_cert_url_padding;
-        gint hs_ext_cert_url_sha1;
-        gint hs_ext_cert_url_type;
-        gint hs_ext_cert_url_url;
-        gint hs_ext_cert_url_url_hash_list_len;
-        gint hs_ext_cert_url_url_len;
-        gint hs_ext_cert_status_type;
-        gint hs_ext_cert_status_request_len;
-        gint hs_ext_cert_status_responder_id_list_len;
-        gint hs_ext_cert_status_request_extensions_len;
-        gint hs_ext_cert_status_request_list_len;
-        gint hs_ocsp_response_list_len;
-        gint hs_ocsp_response_len;
-        gint hs_ext_cert_type;
-        gint hs_ext_cert_types;
-        gint hs_ext_cert_types_len;
-        gint hs_ext_data;
-        gint hs_ext_ec_point_format;
-        gint hs_ext_ec_point_formats;
-        gint hs_ext_ec_point_formats_len;
-        gint hs_ext_srp_len;
-        gint hs_ext_srp_username;
-        gint hs_ext_supported_group;
-        gint hs_ext_supported_groups;
-        gint hs_ext_supported_groups_len;
-        gint hs_ext_heartbeat_mode;
-        gint hs_ext_len;
-        gint hs_ext_npn_str;
-        gint hs_ext_npn_str_len;
-        gint hs_ext_reneg_info_len;
-        gint hs_ext_reneg_info;
-        gint hs_ext_key_share_client_length;
-        gint hs_ext_key_share_group;
-        gint hs_ext_key_share_key_exchange_length;
-        gint hs_ext_key_share_key_exchange;
-        gint hs_ext_key_share_selected_group;
-        gint hs_ext_psk_identities_length;
-        gint hs_ext_psk_identity_identity_length;
-        gint hs_ext_psk_identity_identity;
-        gint hs_ext_psk_identity_obfuscated_ticket_age;
-        gint hs_ext_psk_binders_length;
-        gint hs_ext_psk_binders;
-        gint hs_ext_psk_identity_selected;
-        gint hs_ext_supported_versions_len;
-        gint hs_ext_supported_version;
-        gint hs_ext_cookie_len;
-        gint hs_ext_cookie;
-        gint hs_ext_server_name;
-        gint hs_ext_server_name_len;
-        gint hs_ext_server_name_list_len;
-        gint hs_ext_server_name_type;
-        gint hs_ext_max_fragment_length;
-        gint hs_ext_padding_data;
-        gint hs_ext_type;
-        gint hs_ext_connection_id_length;
-        gint hs_ext_connection_id;
-        gint hs_sig_hash_alg;
-        gint hs_sig_hash_alg_len;
-        gint hs_sig_hash_algs;
-        gint hs_sig_hash_hash;
-        gint hs_sig_hash_sig;
-        gint hs_client_keyex_epms_len;
-        gint hs_client_keyex_epms;
-        gint hs_server_keyex_modulus_len;
-        gint hs_server_keyex_exponent_len;
-        gint hs_server_keyex_sig_len;
-        gint hs_server_keyex_p_len;
-        gint hs_server_keyex_g_len;
-        gint hs_server_keyex_ys_len;
-        gint hs_client_keyex_yc_len;
-        gint hs_client_keyex_point_len;
-        gint hs_server_keyex_point_len;
-        gint hs_server_keyex_p;
-        gint hs_server_keyex_g;
-        gint hs_server_keyex_curve_type;
-        gint hs_server_keyex_named_curve;
-        gint hs_server_keyex_ys;
-        gint hs_client_keyex_yc;
-        gint hs_server_keyex_point;
-        gint hs_client_keyex_point;
-        gint hs_server_keyex_xs_len;
-        gint hs_client_keyex_xc_len;
-        gint hs_server_keyex_xs;
-        gint hs_client_keyex_xc;
-        gint hs_server_keyex_vs_len;
-        gint hs_client_keyex_vc_len;
-        gint hs_server_keyex_vs;
-        gint hs_client_keyex_vc;
-        gint hs_server_keyex_rs_len;
-        gint hs_client_keyex_rc_len;
-        gint hs_server_keyex_rs;
-        gint hs_client_keyex_rc;
-        gint hs_server_keyex_modulus;
-        gint hs_server_keyex_exponent;
-        gint hs_server_keyex_sig;
-        gint hs_server_keyex_hint_len;
-        gint hs_server_keyex_hint;
-        gint hs_client_keyex_identity_len;
-        gint hs_client_keyex_identity;
-        gint hs_certificates_len;
-        gint hs_certificates;
-        gint hs_certificate_len;
-        gint hs_certificate;
-        gint hs_cert_types_count;
-        gint hs_cert_types;
-        gint hs_cert_type;
-        gint hs_dnames_len;
-        gint hs_dnames;
-        gint hs_dnames_truncated;
-        gint hs_dname_len;
-        gint hs_dname;
-        gint hs_random;
-        gint hs_random_time;
-        gint hs_random_bytes;
-        gint hs_session_id;
-        gint hs_session_id_len;
-        gint hs_client_version;
-        gint hs_server_version;
-        gint hs_cipher_suites_len;
-        gint hs_cipher_suites;
-        gint hs_cipher_suite;
-        gint hs_comp_methods_len;
-        gint hs_comp_methods;
-        gint hs_comp_method;
-        gint hs_session_ticket_lifetime_hint;
-        gint hs_session_ticket_age_add;
-        gint hs_session_ticket_nonce_len;
-        gint hs_session_ticket_nonce;
-        gint hs_session_ticket_len;
-        gint hs_session_ticket;
-        gint hs_finished;
-        gint hs_client_cert_vrfy_sig_len;
-        gint hs_client_cert_vrfy_sig;
-        gint hs_ja3_full;
-        gint hs_ja3_hash;
-        gint hs_ja3s_full;
-        gint hs_ja3s_hash;
+        int change_cipher_spec;
+        int hs_exts_len;
+        int hs_ext_alpn_len;
+        int hs_ext_alpn_list;
+        int hs_ext_alpn_str;
+        int hs_ext_alpn_str_len;
+        int hs_ext_cert_url_item;
+        int hs_ext_cert_url_padding;
+        int hs_ext_cert_url_sha1;
+        int hs_ext_cert_url_type;
+        int hs_ext_cert_url_url;
+        int hs_ext_cert_url_url_hash_list_len;
+        int hs_ext_cert_url_url_len;
+        int hs_ext_cert_status_type;
+        int hs_ext_cert_status_request_len;
+        int hs_ext_cert_status_responder_id_list_len;
+        int hs_ext_cert_status_request_extensions_len;
+        int hs_ext_cert_status_request_list_len;
+        int hs_ocsp_response_list_len;
+        int hs_ocsp_response_len;
+        int hs_ext_cert_type;
+        int hs_ext_cert_types;
+        int hs_ext_cert_types_len;
+        int hs_ext_data;
+        int hs_ext_ec_point_format;
+        int hs_ext_ec_point_formats;
+        int hs_ext_ec_point_formats_len;
+        int hs_ext_srp_len;
+        int hs_ext_srp_username;
+        int hs_ext_supported_group;
+        int hs_ext_supported_groups;
+        int hs_ext_supported_groups_len;
+        int hs_ext_ech_outer_ext;
+        int hs_ext_ech_outer_ext_len;
+        int hs_ech_confirm;
+        int hs_ech_confirm_compute;
+        int hs_ext_heartbeat_mode;
+        int hs_ext_len;
+        int hs_ext_npn_str;
+        int hs_ext_npn_str_len;
+        int hs_ext_reneg_info_len;
+        int hs_ext_reneg_info;
+        int hs_ext_key_share_client_length;
+        int hs_ext_key_share_group;
+        int hs_ext_key_share_key_exchange_length;
+        int hs_ext_key_share_key_exchange;
+        int hs_ext_key_share_selected_group;
+        int hs_ext_psk_identities_length;
+        int hs_ext_psk_identity_identity_length;
+        int hs_ext_psk_identity_identity;
+        int hs_ext_psk_identity_obfuscated_ticket_age;
+        int hs_ext_psk_binders_length;
+        int hs_ext_psk_binders;
+        int hs_ext_psk_binder;
+        int hs_ext_psk_binder_binder_length;
+        int hs_ext_psk_binder_binder;
+        int hs_ext_psk_identity_selected;
+        int hs_ext_session_ticket;
+        int hs_ext_supported_versions_len;
+        int hs_ext_supported_version;
+        int hs_ext_cookie_len;
+        int hs_ext_cookie;
+        int hs_ext_server_name;
+        int hs_ext_server_name_len;
+        int hs_ext_server_name_list_len;
+        int hs_ext_server_name_type;
+        int hs_ext_max_fragment_length;
+        int hs_ext_padding_data;
+        int hs_ext;
+        int hs_ext_type;
+        int hs_ext_connection_id_length;
+        int hs_ext_connection_id;
+        int hs_ext_trusted_ca_keys_len;
+        int hs_ext_trusted_ca_keys_list;
+        int hs_ext_trusted_ca_key;
+        int hs_ext_trusted_ca_key_type;
+        int hs_ext_trusted_ca_key_hash;
+        int hs_ext_trusted_ca_key_dname_len;
+        int hs_ext_trusted_ca_key_dname;
+        int hs_sig_hash_alg;
+        int hs_sig_hash_alg_len;
+        int hs_sig_hash_algs;
+        int hs_sig_hash_hash;
+        int hs_sig_hash_sig;
+        int hs_client_keyex_epms_len;
+        int hs_client_keyex_epms;
+        int hs_server_keyex_modulus_len;
+        int hs_server_keyex_exponent_len;
+        int hs_server_keyex_sig_len;
+        int hs_server_keyex_p_len;
+        int hs_server_keyex_g_len;
+        int hs_server_keyex_ys_len;
+        int hs_client_keyex_yc_len;
+        int hs_client_keyex_point_len;
+        int hs_server_keyex_point_len;
+        int hs_server_keyex_p;
+        int hs_server_keyex_g;
+        int hs_server_keyex_curve_type;
+        int hs_server_keyex_named_curve;
+        int hs_server_keyex_ys;
+        int hs_client_keyex_yc;
+        int hs_server_keyex_point;
+        int hs_client_keyex_point;
+        int hs_server_keyex_xs_len;
+        int hs_client_keyex_xc_len;
+        int hs_server_keyex_xs;
+        int hs_client_keyex_xc;
+        int hs_server_keyex_vs_len;
+        int hs_client_keyex_vc_len;
+        int hs_server_keyex_vs;
+        int hs_client_keyex_vc;
+        int hs_server_keyex_rs_len;
+        int hs_client_keyex_rc_len;
+        int hs_server_keyex_rs;
+        int hs_client_keyex_rc;
+        int hs_server_keyex_modulus;
+        int hs_server_keyex_exponent;
+        int hs_server_keyex_sig;
+        int hs_server_keyex_hint_len;
+        int hs_server_keyex_hint;
+        int hs_client_keyex_identity_len;
+        int hs_client_keyex_identity;
+        int hs_certificates_len;
+        int hs_certificates;
+        int hs_certificate_len;
+        int hs_certificate;
+        int hs_cert_types_count;
+        int hs_cert_types;
+        int hs_cert_type;
+        int hs_dnames_len;
+        int hs_dnames;
+        int hs_dnames_truncated;
+        int hs_dname_len;
+        int hs_dname;
+        int hs_random;
+        int hs_random_time;
+        int hs_random_bytes;
+        int hs_session_id;
+        int hs_session_id_len;
+        int hs_client_version;
+        int hs_server_version;
+        int hs_cipher_suites_len;
+        int hs_cipher_suites;
+        int hs_cipher_suite;
+        int hs_comp_methods_len;
+        int hs_comp_methods;
+        int hs_comp_method;
+        int hs_session_ticket_lifetime_hint;
+        int hs_session_ticket_age_add;
+        int hs_session_ticket_nonce_len;
+        int hs_session_ticket_nonce;
+        int hs_session_ticket_len;
+        int hs_session_ticket;
+        int hs_finished;
+        int hs_client_cert_vrfy_sig_len;
+        int hs_client_cert_vrfy_sig;
+        int hs_ja3_full;
+        int hs_ja3_hash;
+        int hs_ja3s_full;
+        int hs_ja3s_hash;
+        int hs_ja4;
+        int hs_ja4_r;
 
         /* TLS 1.3 */
-        gint hs_ext_psk_ke_modes_length;
-        gint hs_ext_psk_ke_mode;
-        gint hs_certificate_request_context_length;
-        gint hs_certificate_request_context;
-        gint hs_key_update_request_update;
-        gint sct_scts_length;
-        gint sct_sct_length;
-        gint sct_sct_version;
-        gint sct_sct_logid;
-        gint sct_sct_timestamp;
-        gint sct_sct_extensions_length;
-        gint sct_sct_extensions;
-        gint sct_sct_signature;
-        gint sct_sct_signature_length;
-        gint hs_ext_max_early_data_size;
-        gint hs_ext_oid_filters_length;
-        gint hs_ext_oid_filters_oid_length;
-        gint hs_ext_oid_filters_oid;
-        gint hs_ext_oid_filters_values_length;
-        gint hs_cred_valid_time;
-        gint hs_cred_pubkey;
-        gint hs_cred_pubkey_len;
-        gint hs_cred_signature;
-        gint hs_cred_signature_len;
+        int hs_ext_psk_ke_modes_length;
+        int hs_ext_psk_ke_mode;
+        int hs_certificate_request_context_length;
+        int hs_certificate_request_context;
+        int hs_key_update_request_update;
+        int sct_scts_length;
+        int sct_sct_length;
+        int sct_sct_version;
+        int sct_sct_logid;
+        int sct_sct_timestamp;
+        int sct_sct_extensions_length;
+        int sct_sct_extensions;
+        int sct_sct_signature;
+        int sct_sct_signature_length;
+        int hs_ext_max_early_data_size;
+        int hs_ext_oid_filters_length;
+        int hs_ext_oid_filters_oid_length;
+        int hs_ext_oid_filters_oid;
+        int hs_ext_oid_filters_values_length;
+        int hs_cred_valid_time;
+        int hs_cred_pubkey;
+        int hs_cred_pubkey_len;
+        int hs_cred_signature;
+        int hs_cred_signature_len;
 
         /* compress_certificate */
-        gint hs_ext_compress_certificate_algorithms_length;
-        gint hs_ext_compress_certificate_algorithm;
-        gint hs_ext_compress_certificate_uncompressed_length;
-        gint hs_ext_compress_certificate_compressed_certificate_message_length;
-        gint hs_ext_compress_certificate_compressed_certificate_message;
+        int hs_ext_compress_certificate_algorithms_length;
+        int hs_ext_compress_certificate_algorithm;
+        int hs_ext_compress_certificate_uncompressed_length;
+        int hs_ext_compress_certificate_compressed_certificate_message_length;
+        int hs_ext_compress_certificate_compressed_certificate_message;
 
-        gint hs_ext_record_size_limit;
+        /* Token Binding Negotiation */
+        int hs_ext_token_binding_version_major;
+        int hs_ext_token_binding_version_minor;
+        int hs_ext_token_binding_key_parameters;
+        int hs_ext_token_binding_key_parameters_length;
+        int hs_ext_token_binding_key_parameter;
+
+        int hs_ext_record_size_limit;
 
         /* QUIC Transport Parameters */
-        gint hs_ext_quictp_len;
-        gint hs_ext_quictp_parameter;
-        gint hs_ext_quictp_parameter_type;
-        gint hs_ext_quictp_parameter_len;
-        gint hs_ext_quictp_parameter_len_old;
-        gint hs_ext_quictp_parameter_value;
-        gint hs_ext_quictp_parameter_original_destination_connection_id;
-        gint hs_ext_quictp_parameter_max_idle_timeout;
-        gint hs_ext_quictp_parameter_stateless_reset_token;
-        gint hs_ext_quictp_parameter_initial_max_data;
-        gint hs_ext_quictp_parameter_initial_max_stream_data_bidi_local;
-        gint hs_ext_quictp_parameter_initial_max_stream_data_bidi_remote;
-        gint hs_ext_quictp_parameter_initial_max_stream_data_uni;
-        gint hs_ext_quictp_parameter_initial_max_streams_bidi;
-        gint hs_ext_quictp_parameter_initial_max_streams_uni;
-        gint hs_ext_quictp_parameter_ack_delay_exponent;
-        gint hs_ext_quictp_parameter_max_ack_delay;
-        gint hs_ext_quictp_parameter_max_udp_payload_size;
-        gint hs_ext_quictp_parameter_pa_ipv4address;
-        gint hs_ext_quictp_parameter_pa_ipv6address;
-        gint hs_ext_quictp_parameter_pa_ipv4port;
-        gint hs_ext_quictp_parameter_pa_ipv6port;
-        gint hs_ext_quictp_parameter_pa_connectionid_length;
-        gint hs_ext_quictp_parameter_pa_connectionid;
-        gint hs_ext_quictp_parameter_pa_statelessresettoken;
-        gint hs_ext_quictp_parameter_active_connection_id_limit;
-        gint hs_ext_quictp_parameter_initial_source_connection_id;
-        gint hs_ext_quictp_parameter_retry_source_connection_id;
-        gint hs_ext_quictp_parameter_max_datagram_frame_size;
-        gint hs_ext_quictp_parameter_cibir_encoding_length;
-        gint hs_ext_quictp_parameter_cibir_encoding_offset;
-        gint hs_ext_quictp_parameter_loss_bits;
-        gint hs_ext_quictp_parameter_enable_time_stamp_v2;
-        gint hs_ext_quictp_parameter_min_ack_delay;
-        gint hs_ext_quictp_parameter_google_user_agent_id;
-        gint hs_ext_quictp_parameter_google_key_update_not_yet_supported;
-        gint hs_ext_quictp_parameter_google_quic_version;
-        gint hs_ext_quictp_parameter_google_initial_rtt;
-        gint hs_ext_quictp_parameter_google_support_handshake_done;
-        gint hs_ext_quictp_parameter_google_quic_params;
-        gint hs_ext_quictp_parameter_google_quic_params_unknown_field;
-        gint hs_ext_quictp_parameter_google_connection_options;
-        gint hs_ext_quictp_parameter_google_supported_versions_length;
-        gint hs_ext_quictp_parameter_google_supported_version;
-        gint hs_ext_quictp_parameter_facebook_partial_reliability;
-        gint hs_ext_quictp_parameter_chosen_version;
-        gint hs_ext_quictp_parameter_other_version;
+        int hs_ext_quictp_len;
+        int hs_ext_quictp_parameter;
+        int hs_ext_quictp_parameter_type;
+        int hs_ext_quictp_parameter_len;
+        int hs_ext_quictp_parameter_len_old;
+        int hs_ext_quictp_parameter_value;
+        int hs_ext_quictp_parameter_original_destination_connection_id;
+        int hs_ext_quictp_parameter_max_idle_timeout;
+        int hs_ext_quictp_parameter_stateless_reset_token;
+        int hs_ext_quictp_parameter_initial_max_data;
+        int hs_ext_quictp_parameter_initial_max_stream_data_bidi_local;
+        int hs_ext_quictp_parameter_initial_max_stream_data_bidi_remote;
+        int hs_ext_quictp_parameter_initial_max_stream_data_uni;
+        int hs_ext_quictp_parameter_initial_max_streams_bidi;
+        int hs_ext_quictp_parameter_initial_max_streams_uni;
+        int hs_ext_quictp_parameter_ack_delay_exponent;
+        int hs_ext_quictp_parameter_max_ack_delay;
+        int hs_ext_quictp_parameter_max_udp_payload_size;
+        int hs_ext_quictp_parameter_pa_ipv4address;
+        int hs_ext_quictp_parameter_pa_ipv6address;
+        int hs_ext_quictp_parameter_pa_ipv4port;
+        int hs_ext_quictp_parameter_pa_ipv6port;
+        int hs_ext_quictp_parameter_pa_connectionid_length;
+        int hs_ext_quictp_parameter_pa_connectionid;
+        int hs_ext_quictp_parameter_pa_statelessresettoken;
+        int hs_ext_quictp_parameter_active_connection_id_limit;
+        int hs_ext_quictp_parameter_initial_source_connection_id;
+        int hs_ext_quictp_parameter_retry_source_connection_id;
+        int hs_ext_quictp_parameter_max_datagram_frame_size;
+        int hs_ext_quictp_parameter_cibir_encoding_length;
+        int hs_ext_quictp_parameter_cibir_encoding_offset;
+        int hs_ext_quictp_parameter_loss_bits;
+        int hs_ext_quictp_parameter_address_discovery;
+        int hs_ext_quictp_parameter_enable_time_stamp_v2;
+        int hs_ext_quictp_parameter_min_ack_delay;
+        int hs_ext_quictp_parameter_google_user_agent_id;
+        int hs_ext_quictp_parameter_google_key_update_not_yet_supported;
+        int hs_ext_quictp_parameter_google_quic_version;
+        int hs_ext_quictp_parameter_google_initial_rtt;
+        int hs_ext_quictp_parameter_google_support_handshake_done;
+        int hs_ext_quictp_parameter_google_quic_params;
+        int hs_ext_quictp_parameter_google_quic_params_unknown_field;
+        int hs_ext_quictp_parameter_google_connection_options;
+        int hs_ext_quictp_parameter_google_supported_versions_length;
+        int hs_ext_quictp_parameter_google_supported_version;
+        int hs_ext_quictp_parameter_facebook_partial_reliability;
+        int hs_ext_quictp_parameter_chosen_version;
+        int hs_ext_quictp_parameter_other_version;
+        int hs_ext_quictp_parameter_enable_multipath;
+        int hs_ext_quictp_parameter_initial_max_paths;
+        int hs_ext_quictp_parameter_initial_max_path_id;
 
-        gint esni_suite;
-        gint esni_record_digest_length;
-        gint esni_record_digest;
-        gint esni_encrypted_sni_length;
-        gint esni_encrypted_sni;
-        gint esni_nonce;
+        int esni_suite;
+        int esni_record_digest_length;
+        int esni_record_digest;
+        int esni_encrypted_sni_length;
+        int esni_encrypted_sni;
+        int esni_nonce;
 
-        gint hs_ext_alps_len;
-        gint hs_ext_alps_alpn_list;
-        gint hs_ext_alps_alpn_str;
-        gint hs_ext_alps_alpn_str_len;
-        gint hs_ext_alps_settings;
+        int ech_echconfiglist_length;
+        int ech_echconfiglist;
+        int ech_echconfig;
+        int ech_echconfig_version;
+        int ech_echconfig_length;
+        int ech_echconfigcontents_maximum_name_length;
+        int ech_echconfigcontents_public_name_length;
+        int ech_echconfigcontents_public_name;
+        int ech_echconfigcontents_extensions_length;
+        int ech_echconfigcontents_extensions;
+        int ech_hpke_keyconfig;
+        int ech_hpke_keyconfig_config_id;
+        int ech_hpke_keyconfig_kem_id;
+        int ech_hpke_keyconfig_public_key_length;
+        int ech_hpke_keyconfig_public_key;
+        int ech_hpke_keyconfig_cipher_suites;
+        int ech_hpke_keyconfig_cipher_suites_length;
+        int ech_hpke_keyconfig_cipher_suite;
+        int ech_hpke_keyconfig_cipher_suite_kdf_id;
+        int ech_hpke_keyconfig_cipher_suite_aead_id;
+        int ech_clienthello_type;
+        int ech_cipher_suite;
+        int ech_config_id;
+        int ech_enc_length;
+        int ech_enc;
+        int ech_payload_length;
+        int ech_payload;
+        int ech_confirmation;
+        int ech_retry_configs;
+        int ech_padding_data;
 
-        /* do not forget to update SSL_COMMON_LIST_T and SSL_COMMON_HF_LIST! */
+        int hs_ext_alps_len;
+        int hs_ext_alps_alpn_list;
+        int hs_ext_alps_alpn_str;
+        int hs_ext_alps_alpn_str_len;
+        int hs_ext_alps_settings;
+
+        /* do not forget to update SSL_COMMON_HF_LIST! */
     } hf;
     struct {
-        gint hs_ext;
-        gint hs_ext_alpn;
-        gint hs_ext_cert_types;
-        gint hs_ext_groups;
-        gint hs_ext_curves_point_formats;
-        gint hs_ext_npn;
-        gint hs_ext_reneg_info;
-        gint hs_ext_key_share;
-        gint hs_ext_key_share_ks;
-        gint hs_ext_pre_shared_key;
-        gint hs_ext_psk_identity;
-        gint hs_ext_server_name;
-        gint hs_ext_oid_filter;
-        gint hs_ext_quictp_parameter;
-        gint hs_sig_hash_alg;
-        gint hs_sig_hash_algs;
-        gint urlhash;
-        gint keyex_params;
-        gint certificates;
-        gint cert_types;
-        gint dnames;
-        gint hs_random;
-        gint cipher_suites;
-        gint comp_methods;
-        gint session_ticket;
-        gint sct;
-        gint cert_status;
-        gint ocsp_response;
-        gint uncompressed_certificates;
-        gint hs_ext_alps;
+        int hs_ext;
+        int hs_ext_alpn;
+        int hs_ext_cert_types;
+        int hs_ext_groups;
+        int hs_ext_curves_point_formats;
+        int hs_ext_npn;
+        int hs_ext_reneg_info;
+        int hs_ext_key_share;
+        int hs_ext_key_share_ks;
+        int hs_ext_pre_shared_key;
+        int hs_ext_psk_identity;
+        int hs_ext_psk_binders;
+        int hs_ext_psk_binder;
+        int hs_ext_server_name;
+        int hs_ext_oid_filter;
+        int hs_ext_quictp_parameter;
+        int hs_ext_trusted_ca_keys;
+        int hs_ext_trusted_ca_key;
+        int hs_sig_hash_alg;
+        int hs_sig_hash_algs;
+        int urlhash;
+        int keyex_params;
+        int certificates;
+        int cert_types;
+        int dnames;
+        int hs_random;
+        int cipher_suites;
+        int comp_methods;
+        int session_ticket;
+        int sct;
+        int cert_status;
+        int ocsp_response;
+        int uncompressed_certificates;
+        int hs_ext_alps;
+        int ech_echconfiglist;
+        int ech_echconfig;
+        int ech_retry_configs;
+        int ech_hpke_keyconfig;
+        int ech_hpke_cipher_suites;
+        int ech_hpke_cipher_suite;
+        int ech_decrypt;
+        int hs_ext_token_binding_key_parameters;
 
-        /* do not forget to update SSL_COMMON_LIST_T and SSL_COMMON_ETT_LIST! */
+        /* do not forget to update SSL_COMMON_ETT_LIST! */
     } ett;
     struct {
         /* Generic expert info for malformed packets. */
+        expert_field client_version_error;
+        expert_field server_version_error;
+        expert_field legacy_version;
         expert_field malformed_vector_length;
         expert_field malformed_buffer_too_small;
         expert_field malformed_trailing_data;
 
         expert_field hs_ext_cert_status_undecoded;
+        expert_field hs_ciphersuite_undecoded;
+        expert_field hs_srv_keyex_illegal;
         expert_field resumed;
         expert_field record_length_invalid;
         expert_field decompression_error;
 
-        /* do not forget to update SSL_COMMON_LIST_T and SSL_COMMON_EI_LIST! */
+        expert_field ech_echconfig_invalid_version;
+        expert_field ech_accepted;
+        expert_field ech_rejected;
+
+        /* do not forget to update SSL_COMMON_EI_LIST! */
     } ei;
 } ssl_common_dissect_t;
 
 /* Header fields specific to DTLS. See packet-dtls.c */
 typedef struct {
-    gint hf_dtls_handshake_cookie_len;
-    gint hf_dtls_handshake_cookie;
+    int hf_dtls_handshake_cookie_len;
+    int hf_dtls_handshake_cookie;
 
     /* Do not forget to initialize dtls_hfs to -1 in packet-dtls.c! */
 } dtls_hfs_t;
 
 /* Header fields specific to SSL. See packet-tls.c */
 typedef struct {
-    gint hs_md5_hash;
-    gint hs_sha_hash;
+    int hs_md5_hash;
+    int hs_sha_hash;
 
     /* Do not forget to initialize ssl_hfs to -1 in packet-tls.c! */
 } ssl_hfs_t;
+
+typedef struct {
+    uint32_t       max_version;
+    bool           server_name_present;
+    int            num_cipher_suites;
+    int            num_extensions;
+    wmem_strbuf_t *alpn;
+    wmem_array_t  *cipher_array;
+    wmem_array_t  *extension_array;
+    wmem_list_t   *sighash_list;
+} ja4_data_t;
 
 
 /* Helpers for dissecting Variable-Length Vectors. {{{ */
@@ -1142,13 +1314,13 @@ typedef struct {
  * require one byte while 400 needs two bytes). Expert info is added if the
  * length field from the tvb is outside the (min_value, max_value) range.
  *
- * Returns TRUE if there is enough space for the length field and data elements
- * and FALSE otherwise.
+ * Returns true if there is enough space for the length field and data elements
+ * and false otherwise.
  */
-extern gboolean
+extern bool
 ssl_add_vector(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
-               guint offset, guint offset_end, guint32 *ret_length,
-               int hf_length, guint32 min_value, guint32 max_value);
+               unsigned offset, unsigned offset_end, uint32_t *ret_length,
+               int hf_length, uint32_t min_value, uint32_t max_value);
 
 /**
  * Helper to check whether the data in a vector with multiple elements is
@@ -1156,147 +1328,126 @@ ssl_add_vector(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo, prot
  * adding all kinds of fields) does not match "offset_end" (the end of the
  * vector), expert info is added.
  *
- * Returns TRUE if the offset matches the end of the vector and FALSE otherwise.
+ * Returns true if the offset matches the end of the vector and false otherwise.
  */
-extern gboolean
+extern bool
 ssl_end_vector(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
-               guint offset, guint offset_end);
+               unsigned offset, unsigned offset_end);
 /* }}} */
 
 
 extern void
 ssl_check_record_length(ssl_common_dissect_t *hf, packet_info *pinfo,
                         ContentType content_type,
-                        guint record_length, proto_item *length_pi,
-                        guint16 version, tvbuff_t *decrypted_tvb);
+                        unsigned record_length, proto_item *length_pi,
+                        uint16_t version, tvbuff_t *decrypted_tvb);
 
 void
 ssl_dissect_change_cipher_spec(ssl_common_dissect_t *hf, tvbuff_t *tvb,
                                packet_info *pinfo, proto_tree *tree,
-                               guint32 offset, SslSession *session,
-                               gboolean is_from_server,
+                               uint32_t offset, SslSession *session,
+                               bool is_from_server,
                                const SslDecryptSession *ssl);
 
-extern void
+extern int
 ssl_dissect_hnd_cli_hello(ssl_common_dissect_t *hf, tvbuff_t *tvb,
-                          packet_info *pinfo, proto_tree *tree, guint32 offset,
-                          guint32 offset_end, SslSession *session,
+                          packet_info *pinfo, proto_tree *tree, uint32_t offset,
+                          uint32_t offset_end, SslSession *session,
                           SslDecryptSession *ssl,
-                          dtls_hfs_t *dtls_hfs);
+                          dtls_hfs_t *dtls_hfs, ssl_master_key_map_t *mk_map);
 
 extern void
 ssl_dissect_hnd_srv_hello(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info* pinfo,
-                          proto_tree *tree, guint32 offset, guint32 offset_end,
+                          proto_tree *tree, uint32_t offset, uint32_t offset_end,
                           SslSession *session, SslDecryptSession *ssl,
-                          gboolean is_dtls, gboolean is_hrr);
+                          bool is_dtls, bool is_hrr);
 
 extern void
 ssl_dissect_hnd_hello_retry_request(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info* pinfo,
-                                    proto_tree *tree, guint32 offset, guint32 offset_end,
+                                    proto_tree *tree, uint32_t offset, uint32_t offset_end,
                                     SslSession *session, SslDecryptSession *ssl,
-                                    gboolean is_dtls);
+                                    bool is_dtls);
 
 extern void
 ssl_dissect_hnd_encrypted_extensions(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info* pinfo,
-                                     proto_tree *tree, guint32 offset, guint32 offset_end,
+                                     proto_tree *tree, uint32_t offset, uint32_t offset_end,
                                      SslSession *session, SslDecryptSession *ssl,
-                                     gboolean is_dtls);
+                                     bool is_dtls);
 
 extern void
 ssl_dissect_hnd_new_ses_ticket(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo,
-                               proto_tree *tree, guint32 offset, guint32 offset_end,
+                               proto_tree *tree, uint32_t offset, uint32_t offset_end,
                                SslSession *session, SslDecryptSession *ssl,
-                               gboolean is_dtls, GHashTable *session_hash);
+                               bool is_dtls, GHashTable *session_hash);
 
 extern void
 ssl_dissect_hnd_cert(ssl_common_dissect_t *hf, tvbuff_t *tvb, proto_tree *tree,
-                     guint32 offset, guint32 offset_end, packet_info *pinfo,
+                     uint32_t offset, uint32_t offset_end, packet_info *pinfo,
                      SslSession *session, SslDecryptSession *ssl,
-                     gboolean is_from_server, gboolean is_dtls);
+                     bool is_from_server, bool is_dtls);
 
 extern void
 ssl_dissect_hnd_cert_req(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo,
-                         proto_tree *tree, guint32 offset, guint32 offset_end,
-                         SslSession *session, gboolean is_dtls);
+                         proto_tree *tree, uint32_t offset, uint32_t offset_end,
+                         SslSession *session, bool is_dtls);
 
 extern void
 ssl_dissect_hnd_cli_cert_verify(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo,
-                                proto_tree *tree, guint32 offset, guint32 offset_end, guint16 version);
+                                proto_tree *tree, uint32_t offset, uint32_t offset_end, uint16_t version);
 
 extern void
 ssl_dissect_hnd_finished(ssl_common_dissect_t *hf, tvbuff_t *tvb,
-                         proto_tree *tree, guint32 offset, guint32 offset_end,
+                         proto_tree *tree, uint32_t offset, uint32_t offset_end,
                          const SslSession *session, ssl_hfs_t *ssl_hfs);
 
 extern void
-ssl_dissect_hnd_cert_url(ssl_common_dissect_t *hf, tvbuff_t *tvb, proto_tree *tree, guint32 offset);
+ssl_dissect_hnd_cert_url(ssl_common_dissect_t *hf, tvbuff_t *tvb, proto_tree *tree, uint32_t offset);
 
-extern guint32
+extern uint32_t
 tls_dissect_hnd_certificate_status(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo,
-                                   proto_tree *tree, guint32 offset, guint32 offset_end);
+                                   proto_tree *tree, uint32_t offset, uint32_t offset_end);
 
 extern void
 ssl_dissect_hnd_cli_keyex(ssl_common_dissect_t *hf, tvbuff_t *tvb,
-                          proto_tree *tree, guint32 offset, guint32 length,
+                          proto_tree *tree, uint32_t offset, uint32_t length,
                           const SslSession *session);
 
 extern void
 ssl_dissect_hnd_srv_keyex(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo,
-                          proto_tree *tree, guint32 offset, guint32 offset_end,
+                          proto_tree *tree, uint32_t offset, uint32_t offset_end,
                           const SslSession *session);
 
 extern void
 tls13_dissect_hnd_key_update(ssl_common_dissect_t *hf, tvbuff_t *tvb,
-                             proto_tree *tree, guint32 offset);
+                             proto_tree *tree, uint32_t offset);
 
-extern guint32
+extern uint32_t
 tls_dissect_sct_list(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
-                     guint32 offset, guint32 offset_end, guint16 version);
+                     uint32_t offset, uint32_t offset_end, uint16_t version);
 
-extern gboolean
+extern bool
 tls13_hkdf_expand_label_context(int md, const StringInfo *secret,
                         const char *label_prefix, const char *label,
-                        const guint8 *context, guint8 context_length,
-                        guint16 out_len, guchar **out);
+                        const uint8_t *context, uint8_t context_length,
+                        uint16_t out_len, unsigned char **out);
 
-extern gboolean
+extern bool
 tls13_hkdf_expand_label(int md, const StringInfo *secret,
                         const char *label_prefix, const char *label,
-                        guint16 out_len, guchar **out);
+                        uint16_t out_len, unsigned char **out);
 
 extern void
 ssl_dissect_hnd_compress_certificate(ssl_common_dissect_t *hf, tvbuff_t *tvb, proto_tree *tree,
-                                     guint32 offset, guint32 offset_end, packet_info *pinfo,
+                                     uint32_t offset, uint32_t offset_end, packet_info *pinfo,
                                      SslSession *session _U_, SslDecryptSession *ssl _U_,
-                                     gboolean is_from_server _U_, gboolean is_dtls _U_);
+                                     bool is_from_server _U_, bool is_dtls _U_);
+
+extern tap_packet_status
+ssl_follow_tap_listener(void *tapdata, packet_info *pinfo, epan_dissect_t *edt _U_, const void *ssl, tap_flags_t flags _U_);
+
 /* {{{ */
 #define SSL_COMMON_LIST_T(name) \
-ssl_common_dissect_t name = {   \
-    /* hf */ {                  \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1                                  \
-    },                                                                  \
-    /* ett */ {                                                         \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1          \
-    },                                                                  \
-    /* ei */ {                                                          \
-        EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT   \
-    },                                                                  \
-}
+ssl_common_dissect_t name
 /* }}} */
 
 /* {{{ */
@@ -1310,6 +1461,11 @@ ssl_common_dissect_t name = {   \
       { "Extensions Length", prefix ".handshake.extensions_length",     \
         FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
         "Length of hello extensions", HFILL }                           \
+    },                                                                  \
+    { & name .hf.hs_ext,                                                \
+      { "Extension", prefix ".handshake.extension",                     \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "Hello extension", HFILL }                                      \
     },                                                                  \
     { & name .hf.hs_ext_type,                                           \
       { "Type", prefix ".handshake.extension.type",                     \
@@ -1325,6 +1481,26 @@ ssl_common_dissect_t name = {   \
       { "Data", prefix ".handshake.extension.data",                     \
         FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
         "Hello Extension data", HFILL }                                 \
+    },                                                                  \
+    { & name .hf.hs_ext_ech_outer_ext_len,                              \
+      { "Outer Extensions List Length", prefix ".handshake.extensions_ech_outer_extensions_length", \
+        FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_ech_outer_ext,                                  \
+      { "Outer Extensions List", prefix ".handshake.extensions_ech_outer_extensions", \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "List of extensions derived from Outer Client Hello", HFILL }   \
+    },                                                                  \
+    { & name .hf.hs_ech_confirm,                                        \
+      { "ECH Confirmation Bytes", prefix ".handshake.ech_confirm",      \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                  \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ech_confirm_compute,                                \
+      { "Computed ECH Confirmation Bytes", prefix ".handshake.ech_confirm_compute", \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                \
+        NULL, HFILL }                                                   \
     },                                                                  \
     { & name .hf.hs_ext_supported_groups_len,                           \
       { "Supported Groups List Length", prefix ".handshake.extensions_supported_groups_length", \
@@ -1461,9 +1637,29 @@ ssl_common_dissect_t name = {   \
         FT_NONE, BASE_NONE, NULL, 0x0,                                  \
         NULL, HFILL }                                                   \
     },                                                                  \
+    { & name .hf.hs_ext_psk_binder,                                     \
+      { "PSK Binder", prefix ".handshake.extensions.psk.binder",        \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_psk_binder_binder_length,                       \
+      { "Binder Length", prefix ".handshake.extensions.psk.binder.binder_length", \
+        FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_psk_binder_binder,                              \
+      { "Binder", prefix ".handshake.extensions.psk.binder.binder",     \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        NULL, HFILL }                                                   \
+    },                                                                  \
     { & name .hf.hs_ext_psk_identity_selected,                          \
       { "Selected Identity", prefix ".handshake.extensions.psk.identity.selected", \
         FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_session_ticket,                                 \
+      { "Session Ticket", prefix ".handshake.extensions.session_ticket", \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
         NULL, HFILL }                                                   \
     },                                                                  \
     { & name .hf.hs_ext_supported_versions_len,                         \
@@ -1909,12 +2105,12 @@ ssl_common_dissect_t name = {   \
     { & name .hf.hs_client_version,                                     \
       { "Version", prefix ".handshake.version",                         \
         FT_UINT16, BASE_HEX, VALS(ssl_versions), 0x0,                   \
-        "Maximum version supported by client", HFILL }                  \
+        "Maximum version supported by client [legacy_version if supported_versions ext is present]", HFILL } \
     },                                                                  \
     { & name .hf.hs_server_version,                                     \
       { "Version", prefix ".handshake.version",                         \
         FT_UINT16, BASE_HEX, VALS(ssl_versions), 0x0,                   \
-        "Version selected by server", HFILL }                           \
+        "Version selected by server [legacy_version if supported_versions ext is present]", HFILL } \
     },                                                                  \
     { & name .hf.hs_cipher_suites_len,                                  \
       { "Cipher Suites Length", prefix ".handshake.cipher_suites_length", \
@@ -1949,7 +2145,7 @@ ssl_common_dissect_t name = {   \
     { & name .hf.hs_session_ticket_lifetime_hint,                       \
       { "Session Ticket Lifetime Hint",                                 \
         prefix ".handshake.session_ticket_lifetime_hint",               \
-        FT_UINT32, BASE_DEC|BASE_UNIT_STRING, &units_second_seconds, 0x0, \
+        FT_UINT32, BASE_DEC|BASE_UNIT_STRING, UNS(&units_second_seconds), 0x0, \
         "New Session Ticket Lifetime Hint", HFILL }                     \
     },                                                                  \
     { & name .hf.hs_session_ticket_age_add,                             \
@@ -1980,7 +2176,7 @@ ssl_common_dissect_t name = {   \
     },                                                                  \
     { & name .hf.hs_finished,                                           \
       { "Verify Data", prefix ".handshake.verify_data",                 \
-        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
         "Opaque verification data", HFILL }                             \
     },                                                                  \
     { & name .hf.hs_client_cert_vrfy_sig_len,                           \
@@ -2010,6 +2206,16 @@ ssl_common_dissect_t name = {   \
     },                                                                  \
     { & name .hf.hs_ja3s_hash,                                          \
       { "JA3S", prefix ".handshake.ja3s",                               \
+        FT_STRING, BASE_NONE, NULL, 0x0,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ja4,                                                \
+      { "JA4", prefix ".handshake.ja4",                                 \
+        FT_STRING, BASE_NONE, NULL, 0x0,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ja4_r,                                              \
+      { "JA4_r", prefix ".handshake.ja4_r",                             \
         FT_STRING, BASE_NONE, NULL, 0x0,                                \
         NULL, HFILL }                                                   \
     },                                                                  \
@@ -2158,6 +2364,31 @@ ssl_common_dissect_t name = {   \
         FT_BYTES, BASE_NONE, NULL, 0x00,                                \
         NULL, HFILL }                                                   \
     },                                                                  \
+    { & name .hf.hs_ext_token_binding_version_major,                    \
+      { "Protocol Major Version", prefix ".token_binding.version_major", \
+        FT_UINT8, BASE_HEX, NULL, 0x00,                                 \
+        "Major version of the Token Binding protocol", HFILL }          \
+    },                                                                  \
+    { & name .hf.hs_ext_token_binding_version_minor,                    \
+      { "Protocol Minor Version", prefix ".token_binding.version_minor", \
+        FT_UINT8, BASE_HEX, NULL, 0x00,                                 \
+        "Minor version of the Token Binding protocol", HFILL }          \
+    },                                                                  \
+    { & name .hf.hs_ext_token_binding_key_parameters,                   \
+      { "Key Parameters", prefix ".token_binding.key_parameters",       \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_token_binding_key_parameters_length,            \
+      { "Key Parameters Length", prefix ".token_binding.key_parameters_length", \
+        FT_UINT8, BASE_DEC, NULL, 0x00,                                 \
+        "Length of the key parameters list", HFILL }                    \
+    },                                                                  \
+    { & name .hf.hs_ext_token_binding_key_parameter,                    \
+      { "Key Parameter", prefix ".token_binding.key_parameter",         \
+        FT_UINT8, BASE_DEC, VALS(token_binding_key_parameter_vals), 0x00, \
+        "Identifier of the Token Binding key parameter", HFILL }         \
+    },                                                                  \
     { & name .hf.hs_ext_record_size_limit,                              \
       { "Record Size Limit", prefix ".record_size_limit",               \
         FT_UINT16, BASE_DEC, NULL, 0x00,                                \
@@ -2184,7 +2415,7 @@ ssl_common_dissect_t name = {   \
         NULL, HFILL }                                                   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_len_old,                       \
-      { "Length", prefix ".quic.parameter.lengt.old",                   \
+      { "Length", prefix ".quic.parameter.length.old",                  \
         FT_UINT16, BASE_DEC, NULL, 0x00,                                \
         NULL, HFILL }                                                   \
     },                                                                  \
@@ -2323,6 +2554,11 @@ ssl_common_dissect_t name = {   \
         FT_UINT64, BASE_DEC, NULL, 0x00,                                \
         NULL, HFILL }                                                   \
     },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_address_discovery,             \
+      { "address_discovery", prefix ".quic.parameter.address_discovery",  \
+        FT_UINT64, BASE_DEC|BASE_VAL64_STRING, VALS64(quic_address_discovery_vals), 0x00,  \
+        NULL, HFILL }                                                   \
+    },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_enable_time_stamp_v2,          \
       { "Enable TimestampV2", prefix ".quic.parameter.enable_time_stamp_v2", \
         FT_UINT64, BASE_DEC|BASE_VAL64_STRING, VALS64(quic_enable_time_stamp_v2_vals), 0x00,                                \
@@ -2398,6 +2634,21 @@ ssl_common_dissect_t name = {   \
         FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
         NULL, HFILL }                                                   \
     },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_enable_multipath,              \
+      { "Enable Multipath", prefix ".quic.parameter.enable_multipath", \
+        FT_UINT64, BASE_DEC|BASE_VAL64_STRING, VALS64(quic_enable_multipath_vals), 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_initial_max_paths,             \
+      { "Initial Max Paths", prefix ".quic.parameter.initial_max_paths", \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_initial_max_path_id,           \
+      { "Initial Max Path ID", prefix ".quic.parameter.initial_max_path_id", \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
     { & name .hf.hs_ext_connection_id_length,                           \
       { "Connection ID length", prefix ".connection_id_length",         \
         FT_UINT8, BASE_DEC, NULL, 0x00,                                 \
@@ -2407,6 +2658,41 @@ ssl_common_dissect_t name = {   \
       { "Connection ID", prefix ".connection_id",                       \
         FT_BYTES, BASE_NONE, NULL, 0x00,                                \
         NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_trusted_ca_keys_len,                            \
+      { "Trusted CA keys length", prefix ".handshake.trusted_ca.keys_length", \
+        FT_UINT16, BASE_DEC, NULL, 0x00,                                \
+        "Length of Trusted CA keys extension", HFILL }                  \
+    },                                                                  \
+    { & name .hf.hs_ext_trusted_ca_keys_list,                           \
+      { "Trusted CA keys", prefix ".handshake.trusted_ca.keys",         \
+        FT_NONE, BASE_NONE, NULL, 0x00,                                 \
+        "List of Trusted CA keys", HFILL }                              \
+    },                                                                  \
+    { & name .hf.hs_ext_trusted_ca_key,                                 \
+      { "Trusted CA key", prefix ".handshake.trusted_ca.key",           \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_trusted_ca_key_type,                            \
+      { "Trusted CA key type", prefix ".handshake.trusted_ca.key_type", \
+        FT_UINT8, BASE_DEC, VALS(tls_hello_ext_trusted_ca_key_type), 0x00, \
+        "Type of Trusted CA key", HFILL }                               \
+    },                                                                  \
+    { & name .hf.hs_ext_trusted_ca_key_hash,                            \
+      { "Trusted CA key hash", prefix ".handshake.trusted_ca.key_hash", \
+        FT_BYTES, BASE_NONE, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_trusted_ca_key_dname_len,                       \
+      { "Distinguished Name Length", prefix ".handshake.trusted_ca.key_dname_len", \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "Length of distinguished name", HFILL }                         \
+    },                                                                  \
+    { & name .hf.hs_ext_trusted_ca_key_dname,                           \
+      { "Distinguished Name", prefix ".handshake.trusted_ca.key_dname", \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "Distinguished name of a CA that the client trusts", HFILL }    \
     },                                                                  \
     { & name .hf.esni_suite,                                            \
       { "Cipher Suite", prefix ".esni.suite",                           \
@@ -2437,6 +2723,156 @@ ssl_common_dissect_t name = {   \
       { "Nonce", prefix ".esni.nonce",                                  \
         FT_BYTES, BASE_NONE, NULL, 0x00,                                \
         "Contents of ClientESNIInner.nonce", HFILL }                    \
+    },                                                                  \
+    { & name .hf.ech_echconfiglist_length,                              \
+      { "ECHConfigList length", prefix ".ech.echconfiglist_length",     \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "Encrypted ClientHello (ECH) Configurations length", HFILL }    \
+    },                                                                  \
+    { & name .hf.ech_echconfiglist,                                     \
+      { "ECHConfigList", prefix ".ech.echconfiglist",                   \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "Encrypted ClientHello (ECH) Configurations", HFILL }           \
+    },                                                                  \
+    { & name .hf.ech_echconfig,                                         \
+      { "ECHConfig", prefix ".ech.echconfig",                           \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "Encrypted ClientHello (ECH) Configuration", HFILL }            \
+    },                                                                  \
+    { & name .hf.ech_echconfig_version,                                 \
+      { "Version", prefix ".ech.echconfig.version",                     \
+        FT_UINT16, BASE_HEX, NULL, 0x0,                                 \
+        "Encrypted ClientHello: ECHConfig version", HFILL }             \
+    },                                                                  \
+    { & name .hf.ech_echconfig_length,                                  \
+      { "Length", prefix ".ech.echconfig.length",                       \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "Encrypted ClientHello: ECHConfig length", HFILL }              \
+    },                                                                  \
+    { & name .hf.ech_echconfigcontents_maximum_name_length,             \
+      { "Maximum Name Length", prefix ".ech.echconfigcontents.maximum_name_length", \
+        FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
+        "The longest name of a backend server, if known", HFILL }       \
+    },                                                                  \
+    { & name .hf.ech_echconfigcontents_public_name_length,              \
+      { "Public Name length", prefix ".ech.echconfigcontents.public_name_length", \
+        FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
+        "Length of the Public Name field", HFILL }                      \
+    },                                                                  \
+    { & name .hf.ech_echconfigcontents_public_name,                     \
+      { "Public Name", prefix ".ech.echconfigcontents.public_name",     \
+        FT_STRING, BASE_NONE, NULL, 0x0,                                \
+        "The DNS name of the client-facing server, i.e., the entity trusted to update the ECH configuration", HFILL } \
+    },                                                                  \
+    { & name .hf.ech_echconfigcontents_extensions_length,               \
+      { "Extensions length", prefix ".ech.echconfigcontents.extensions_length", \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "Length of the Extensions field", HFILL }                       \
+    },                                                                  \
+    { & name .hf.ech_echconfigcontents_extensions,                      \
+      { "Extensions", prefix ".ech.echconfigcontents.extensions",       \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        "A list of extensions that the client must take into consideration when generating a ClientHello message", HFILL } \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig,                                    \
+      { "HPKE Key Config", prefix ".ech.hpke.keyconfig",                \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "HPKE Key Config", HFILL }                                      \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_config_id,                          \
+      { "Config Id", prefix ".ech.hpke.keyconfig.config_id",            \
+        FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
+        "HPKE Config Id", HFILL }                                       \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_kem_id,                             \
+      { "KEM Id", prefix ".ech.hpke.keyconfig.kem_id",                  \
+        FT_UINT16, BASE_DEC, VALS(kem_id_type_vals), 0x0,               \
+        "HPKE KEM Id", HFILL }                                          \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_public_key_length,                  \
+      { "Public Key length", prefix ".ech.hpke.keyconfig.public_key_length", \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "HPKE Public Key length", HFILL }                               \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_public_key,                         \
+      { "Public Key", prefix ".ech.hpke.keyconfig.public_key",          \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        "HPKE Public Key", HFILL }                                      \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_cipher_suites,                      \
+      { "Cipher Suites", prefix ".ech.hpke.keyconfig.cipher_suites",    \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "HPKE Cipher Suites", HFILL }                                   \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_cipher_suites_length,               \
+      { "Cipher Suites length", prefix ".ech.hpke.keyconfig.cipher_suites_length", \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "HPKE Cipher Suites length", HFILL }                            \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_cipher_suite,                       \
+      { "Cipher Suite", prefix ".ech.hpke.keyconfig.cipher_suite",      \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "HPKE Cipher Suite", HFILL }                                    \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_cipher_suite_kdf_id,                \
+      { "KDF Id", prefix ".ech.hpke.keyconfig.cipher_suite.kdf_id",     \
+        FT_UINT16, BASE_DEC, VALS(kdf_id_type_vals), 0x0,               \
+        "HPKE KDF Id", HFILL }                                          \
+    },                                                                  \
+    { & name .hf.ech_hpke_keyconfig_cipher_suite_aead_id,               \
+      { "AEAD Id", prefix ".ech.hpke.keyconfig.cipher_suite.aead_id",   \
+        FT_UINT16, BASE_DEC, VALS(aead_id_type_vals), 0x0,              \
+        "HPKE AEAD Id", HFILL }                                         \
+    },                                                                  \
+    { & name .hf.ech_clienthello_type,                                  \
+      { "Client Hello type", prefix ".ech.client_hello_type",           \
+        FT_UINT8, BASE_DEC, VALS(tls_hello_ext_ech_clienthello_types), 0x0, \
+        "Client Hello type", HFILL }                                     \
+    },                                                                  \
+    { & name .hf.ech_cipher_suite,                                      \
+      { "Cipher Suite", prefix ".ech.cipher_suite",                     \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "The cipher suite used to encrypt ClientHelloInner", HFILL }    \
+    },                                                                  \
+    { & name .hf.ech_config_id,                                         \
+      { "Config Id", prefix ".ech.config_id",                           \
+        FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
+        "The ECHConfigContents.key_config.config_id for the chosen ECHConfig", HFILL } \
+    },                                                                  \
+    { & name .hf.ech_enc_length,                                        \
+      { "Enc length", prefix ".ech.enc_length",                         \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.ech_enc,                                               \
+      { "Enc", prefix ".ech.enc",                                       \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        "The HPKE encapsulated key, used by servers to decrypt the corresponding payload field", HFILL } \
+    },                                                                  \
+    { & name .hf.ech_payload_length,                                    \
+      { "Payload length", prefix ".ech.payload_length",                 \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "Payload Length", HFILL }                                       \
+    },                                                                  \
+    { & name .hf.ech_payload,                                           \
+      { "Payload", prefix ".ech.payload",                               \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        "The serialized and encrypted ClientHelloInner structure", HFILL } \
+    },                                                                  \
+    { & name .hf.ech_confirmation,                                      \
+      { "Confirmation", prefix ".ech.confirmation",                     \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        "Confirmation of ECH acceptance in a HelloRetryRequest", HFILL } \
+    },                                                                  \
+    { & name .hf.ech_retry_configs,                                     \
+      { "Retry Configs", prefix ".ech.retry_configs",                   \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "ECHConfig structures for one-time use by the client in a retry connection", HFILL } \
+    },                                                                  \
+    { & name .hf.ech_padding_data,                                      \
+      { "ECH Encrypted Padding", prefix ".ech.encrypted_padding",       \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        "Must be zero", HFILL }                                         \
     },                                                                  \
     { & name .hf.hs_ext_alps_len,                                       \
       { "ALPS Extension Length", prefix ".handshake.extensions_alps_len", \
@@ -2478,9 +2914,13 @@ ssl_common_dissect_t name = {   \
         & name .ett.hs_ext_key_share_ks,            \
         & name .ett.hs_ext_pre_shared_key,          \
         & name .ett.hs_ext_psk_identity,            \
+        & name .ett.hs_ext_psk_binders,             \
+        & name .ett.hs_ext_psk_binder,              \
         & name .ett.hs_ext_server_name,             \
         & name .ett.hs_ext_oid_filter,              \
         & name .ett.hs_ext_quictp_parameter,        \
+        & name .ett.hs_ext_trusted_ca_keys,         \
+        & name .ett.hs_ext_trusted_ca_key,          \
         & name .ett.hs_sig_hash_alg,                \
         & name .ett.hs_sig_hash_algs,               \
         & name .ett.urlhash,                        \
@@ -2497,10 +2937,31 @@ ssl_common_dissect_t name = {   \
         & name .ett.ocsp_response,                  \
         & name .ett.uncompressed_certificates,      \
         & name .ett.hs_ext_alps,                    \
+        & name .ett.ech_echconfiglist,              \
+        & name .ett.ech_echconfig,                  \
+        & name .ett.ech_retry_configs,              \
+        & name .ett.ech_hpke_keyconfig,             \
+        & name .ett.ech_hpke_cipher_suites,         \
+        & name .ett.ech_hpke_cipher_suite,          \
+        & name .ett.ech_decrypt,                    \
+        & name .ett.hs_ext_token_binding_key_parameters, \
+
 /* }}} */
 
 /* {{{ */
 #define SSL_COMMON_EI_LIST(name, prefix)                       \
+    { & name .ei.client_version_error, \
+        { prefix ".handshake.client_version_error", PI_PROTOCOL, PI_WARN, \
+        "Client Hello legacy version field specifies version 1.3, not version 1.2; some servers may not be able to handle that.", EXPFILL } \
+    }, \
+    { & name .ei.server_version_error, \
+        { prefix ".handshake.server_version_error", PI_PROTOCOL, PI_WARN, \
+        "Server Hello legacy version field specifies version 1.3, not version 1.2; some middleboxes may not be able to handle that.", EXPFILL } \
+    }, \
+    { & name .ei.legacy_version, \
+        { prefix ".handshake.legacy_version", PI_DEPRECATED, PI_CHAT, \
+        "This legacy_version field MUST be ignored. The supported_versions extension is present and MUST be used instead.", EXPFILL } \
+    }, \
     { & name .ei.malformed_vector_length, \
         { prefix ".malformed.vector_length", PI_PROTOCOL, PI_WARN, \
         "Variable vector length is outside the permitted range", EXPFILL } \
@@ -2515,7 +2976,15 @@ ssl_common_dissect_t name = {   \
     }, \
     { & name .ei.hs_ext_cert_status_undecoded, \
         { prefix ".handshake.status_request.undecoded", PI_UNDECODED, PI_NOTE, \
-        "Responder ID list or Request Extensions are not implemented, contact Wireshark developers if you want this to be supported", EXPFILL } \
+        "Responder ID list or Request Extensions are not implemented", EXPFILL } \
+    }, \
+    { & name .ei.hs_ciphersuite_undecoded, \
+        { prefix ".handshake.ciphersuite.undecoded", PI_UNDECODED, PI_NOTE, \
+        "Ciphersuite not implemented", EXPFILL } \
+    }, \
+    { & name .ei.hs_srv_keyex_illegal, \
+        { prefix ".handshake.server_keyex_illegal", PI_PROTOCOL, PI_WARN, \
+        "It is not legal to send the ServerKeyExchange message for this ciphersuite", EXPFILL } \
     }, \
     { & name .ei.resumed, \
         { prefix ".resumed", PI_SEQUENCE, PI_NOTE, \
@@ -2528,6 +2997,18 @@ ssl_common_dissect_t name = {   \
     { & name .ei.decompression_error, \
         { prefix ".decompression_error", PI_PROTOCOL, PI_ERROR, \
         "Decompression error", EXPFILL } \
+    }, \
+    { & name .ei.ech_echconfig_invalid_version, \
+        { prefix ".ech_echconfig_invalid_version", PI_PROTOCOL, PI_ERROR, \
+        "Invalid/unknown ECHConfig version", EXPFILL } \
+    }, \
+    { & name .ei.ech_accepted, \
+        { prefix ".ech_accepted", PI_PROTOCOL, PI_NOTE, \
+        "Calculated ECH Confirmation matches Server Random bytes, ECH was accepted", EXPFILL } \
+    }, \
+    { & name .ei.ech_rejected, \
+        { prefix ".ech_rejected", PI_PROTOCOL, PI_WARN, \
+        "Calculated ECH Confirmation does not match Server Random bytes, ECH was rejected", EXPFILL } \
     }
 /* }}} */
 
@@ -2540,24 +3021,24 @@ ssl_common_register_dtls_alpn_dissector_table(const char *name,
     const char *ui_name, const int proto);
 
 extern void
-ssl_common_register_options(module_t *module, ssl_common_options_t *options, gboolean is_dtls);
+ssl_common_register_options(module_t *module, ssl_common_options_t *options, bool is_dtls);
 
 #ifdef SSL_DECRYPT_DEBUG
 extern void
-ssl_debug_printf(const gchar* fmt,...) G_GNUC_PRINTF(1,2);
+ssl_debug_printf(const char* fmt,...) G_GNUC_PRINTF(1,2);
 extern void
-ssl_print_data(const gchar* name, const guchar* data, size_t len);
+ssl_print_data(const char* name, const unsigned char* data, size_t len);
 extern void
-ssl_print_string(const gchar* name, const StringInfo* data);
+ssl_print_string(const char* name, const StringInfo* data);
 extern void
-ssl_set_debug(const gchar* name);
+ssl_set_debug(const char* name);
 extern void
 ssl_debug_flush(void);
 #else
 
 /* No debug: nullify debug operation*/
 static inline void G_GNUC_PRINTF(1,2)
-ssl_debug_printf(const gchar* fmt _U_,...)
+ssl_debug_printf(const char* fmt _U_,...)
 {
 }
 #define ssl_print_data(a, b, c)
@@ -2566,6 +3047,11 @@ ssl_debug_printf(const gchar* fmt _U_,...)
 #define ssl_debug_flush()
 
 #endif /* SSL_DECRYPT_DEBUG */
+
+
+uint32_t
+ssl_dissect_ext_ech_echconfiglist(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo,
+                                  proto_tree *tree, uint32_t offset, uint32_t offset_end);
 
 #endif /* __PACKET_TLS_UTILS_H__ */
 

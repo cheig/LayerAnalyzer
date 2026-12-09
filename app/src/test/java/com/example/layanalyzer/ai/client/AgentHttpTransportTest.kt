@@ -364,6 +364,41 @@ class AgentHttpTransportTest {
         assertEquals(9L, response.bytesReceived)
     }
 
+    @Test
+    fun streamingDecodesMultiByteUtf8Across2KiBChunkBoundariesWithoutCorruption() = runBlocking {
+        // 构造恰好跨越 2048 字节与 TCP 分块边界的多字节中文与 Emoji 文本
+        val prefix = "a".repeat(2047)
+        val multiByteText = "中文协议分析🚀结束"
+        val payload = prefix + multiByteText
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse()
+                .setBody(payload)
+                // 极小分块确保 UTF-8 字符被切在 TCP 与 2 KiB 解码边界上
+                .throttleBody(7, 1, TimeUnit.MILLISECONDS)
+        )
+        server.start()
+        try {
+            val chunks = StringBuilder()
+            val response = transport().executeStreaming(
+                AgentHttpRequest(
+                    requestId = "utf8-boundary-stream",
+                    url = server.url("/stream").toString(),
+                    timeoutMillis = 10_000L
+                )
+            ) { chunk ->
+                chunks.append(chunk)
+            }
+
+            assertEquals(200, response.statusCode)
+            val decoded = chunks.toString()
+            assertFalse("流式解码不应包含 U+FFFD 替换字符", decoded.contains('\uFFFD'))
+            assertEquals(payload, decoded)
+        } finally {
+            server.shutdown()
+        }
+    }
+
     private fun transport(
         debugCapture: AgentResponseDebugCapture? = null
     ) = OkHttpAgentHttpTransport(

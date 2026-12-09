@@ -10,11 +10,14 @@ import com.example.layanalyzer.ai.agent.AgentRunOutcome
 import com.example.layanalyzer.ai.agent.AgentRunSnapshot
 import com.example.layanalyzer.ai.agent.AgentStopReason
 import com.example.layanalyzer.ai.agent.ProtocolAnalysisAgent
+import com.example.layanalyzer.ai.audit.isAgentFatal
 import com.example.layanalyzer.model.AgentAnalysisMode
 import com.example.layanalyzer.model.AgentAnalysisPlan
 import com.example.layanalyzer.model.AgentConversationItem
 import com.example.layanalyzer.model.AgentConversationRole
+import com.example.layanalyzer.model.AgentConversationRound
 import com.example.layanalyzer.model.AgentError
+import com.example.layanalyzer.model.AgentErrorCode
 import com.example.layanalyzer.model.AgentModelInteraction
 import com.example.layanalyzer.model.AgentModelMessage
 import com.example.layanalyzer.model.AgentPrivacyMode
@@ -28,10 +31,12 @@ import com.example.layanalyzer.model.AnalysisJobState
 import com.example.layanalyzer.model.AnalysisScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Everything needed to execute one analysis run. */
@@ -71,7 +76,8 @@ data class AgentRunRequest(
      * compiled from, forwarded to [ProtocolAnalysisAgent.run].  Null on
      * every path without an override.
      */
-    val evidenceFrameCount: Int? = null
+    val evidenceFrameCount: Int? = null,
+    val pastReports: List<AgentConversationRound> = emptyList()
 )
 
 /**
@@ -106,7 +112,8 @@ class AgentRunCoordinator(
      */
     private val jobStore: com.example.layanalyzer.data.AnalysisJobStore? = null,
     /** Capture the run is framed against, read at start for the checkpoint. */
-    private val captureSourceProvider: (() -> CaptureSourceInfo?)? = null
+    private val captureSourceProvider: (() -> CaptureSourceInfo?)? = null,
+    private val onTerminalSave: ((AgentRunRequest, AgentRunSnapshot, com.example.layanalyzer.ai.agent.AgentRunResult) -> Unit)? = null
 ) {
     private val guard = Any()
     private var activeJob: Job? = null
@@ -128,21 +135,39 @@ class AgentRunCoordinator(
     private val _snapshot = MutableStateFlow(AgentRunSnapshot())
     val snapshot: StateFlow<AgentRunSnapshot> = _snapshot.asStateFlow()
 
+    val handlesTerminalAutoSave: Boolean
+        get() = onTerminalSave != null
+
     val isRunning: Boolean
-        get() = synchronized(guard) { activeJob?.isActive == true }
+        get() = synchronized(guard) {
+            val job = activeJob ?: return@synchronized false
+            !job.isCompleted && !job.isCancelled
+        }
 
     /** The identity of the in-flight run, for notification and checkpoint use. */
     val activeIdentity: AgentRunIdentity?
         get() = synchronized(guard) { if (isRunning) currentIdentity else null }
+
+    /** 清理已结束运行的终态快照，避免切换会话或新建对话时重新投影旧的 Cancelled/Failed 状态。 */
+    fun resetSnapshot() {
+        if (isRunning) return
+        _snapshot.value = AgentRunSnapshot()
+        _jobState.value = AnalysisJobState(phase = AnalysisJobPhase.Completed)
+    }
 
     /**
      * Begin [request] on the shared scope.  Returns false — without touching
      * the current run — when one is already in flight.
      */
     fun start(request: AgentRunRequest): Boolean {
+        val job: Job
         synchronized(guard) {
-            if (activeJob?.isActive == true) return false
+            val currentJob = activeJob
+            if (currentJob != null && !currentJob.isCompleted && !currentJob.isCancelled) {
+                return false
+            }
             runGeneration += 1
+            val generation = runGeneration
             currentIdentity = request.identity
             currentRequest = request
             checkpointStage = com.example.layanalyzer.data.AnalysisCheckpoint.Queued
@@ -151,66 +176,91 @@ class AgentRunCoordinator(
             completedToolCallIds.clear()
             runStartedAtMillis = clock()
             lastCheckpointAtMillis = 0L
-        }
-        val generation = synchronized(guard) { runGeneration }
 
-        // A follow-up keeps the on-screen conversation: its carried-over items
-        // seed the fresh snapshot so the run appends below them instead of
-        // replacing them.  A retry passes none and starts visually clean.
-        _snapshot.value = AgentRunSnapshot(
-            phase = AgentRunPhase.Preparing,
-            messages = request.visibleMessages,
-            modelInteractions = request.visibleModelInteractions
-        )
-        _jobState.value = AnalysisJobState(
-            phase = AnalysisJobPhase.Queued,
-            scope = request.scope,
-            message = "Queued"
-        )
-        writeCheckpoint(force = true)
+            // A follow-up keeps the on-screen conversation: its carried-over items
+            // seed the fresh snapshot so the run appends below them instead of
+            // replacing them.  A retry passes none and starts visually clean.
+            _snapshot.value = AgentRunSnapshot(
+                phase = AgentRunPhase.Preparing,
+                messages = request.visibleMessages,
+                modelInteractions = request.visibleModelInteractions,
+                conversationId = request.identity.conversationId,
+                runId = request.identity.runId,
+                question = request.question
+            )
+            _jobState.value = AnalysisJobState(
+                phase = AnalysisJobPhase.Queued,
+                scope = request.scope,
+                message = "Queued"
+            )
+
+            // 在持锁期间以 LAZY 创建并绑定 activeJob，确保 onRunActiveChanged(true) 时 isRunning 与 activeIdentity 已就绪
+            job = scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    writeCheckpoint(force = true)
+                    val result = agent.run(
+                        question = request.question,
+                        scope = request.scope,
+                        privacyMode = request.privacyMode,
+                        listener = CoordinatorListener(generation),
+                        priorContext = request.priorContext,
+                        identity = request.identity,
+                        history = request.history,
+                        playbookId = request.playbookId,
+                        displayFilterOverride = request.displayFilterOverride,
+                        evidenceFrameCount = request.evidenceFrameCount
+                    )
+
+                    if (generation != synchronized(guard) { runGeneration }) return@launch
+
+                    when (val outcome = result.outcome) {
+                        is AgentRunOutcome.Completed -> {
+                            publishCompleted(request, outcome.report, result, outcome.stopReason)
+                        }
+                        is AgentRunOutcome.Failed -> {
+                            publishFailed(request, outcome.error, outcome.report, result, partialFailure = false)
+                        }
+                        is AgentRunOutcome.FailedWithPartialReport -> {
+                            publishFailed(request, outcome.error, outcome.report, result, partialFailure = true)
+                        }
+                        is AgentRunOutcome.Cancelled -> publishCancelled(request.identity.runId)
+                    }
+                } catch (cancelled: CancellationException) {
+                    // cancel() already published the terminal state.
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    if (failure.isAgentFatal()) throw failure
+                    if (generation == synchronized(guard) { runGeneration }) {
+                        publishExternalFailure(
+                            error = AgentError(
+                                code = AgentErrorCode.INTERNAL_ERROR,
+                                userMessage = "The analysis stopped unexpectedly.",
+                                retryable = true,
+                                details = mapOf("stage" to "coordinator")
+                            ),
+                            runIdToClear = request.identity.runId
+                        )
+                    }
+                } finally {
+                    val shouldNotifyInactive = synchronized(guard) {
+                        if (generation == runGeneration) {
+                            activeJob = null
+                            currentIdentity = null
+                            currentRequest = null
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (shouldNotifyInactive) {
+                        onRunActiveChanged(false)
+                    }
+                }
+            }
+            activeJob = job
+        }
         onRunActiveChanged(true)
-
-        val job = scope.launch {
-            val result = try {
-                agent.run(
-                    question = request.question,
-                    scope = request.scope,
-                    privacyMode = request.privacyMode,
-                    listener = CoordinatorListener(generation),
-                    priorContext = request.priorContext,
-                    identity = request.identity,
-                    history = request.history,
-                    playbookId = request.playbookId,
-                    displayFilterOverride = request.displayFilterOverride,
-                    evidenceFrameCount = request.evidenceFrameCount
-                )
-            } catch (cancelled: CancellationException) {
-                // cancel() already published the terminal state.
-                throw cancelled
-            }
-
-            if (generation != synchronized(guard) { runGeneration }) return@launch
-
-            when (val outcome = result.outcome) {
-                is AgentRunOutcome.Completed -> {
-                    publishCompleted(outcome.report, result, outcome.stopReason)
-                }
-                is AgentRunOutcome.Failed -> {
-                    publishFailed(outcome.error, outcome.report, result, partialFailure = false)
-                }
-                is AgentRunOutcome.FailedWithPartialReport -> {
-                    publishFailed(outcome.error, outcome.report, result, partialFailure = true)
-                }
-                is AgentRunOutcome.Cancelled -> publishCancelled()
-            }
-            synchronized(guard) {
-                activeJob = null
-                currentIdentity = null
-                currentRequest = null
-            }
-            onRunActiveChanged(false)
-        }
-        synchronized(guard) { activeJob = job }
+        job.start()
         return true
     }
 
@@ -223,45 +273,48 @@ class AgentRunCoordinator(
      * which may never resume.
      */
     fun cancel() {
-        val job = synchronized(guard) {
+        val (job, runIdToDelete) = synchronized(guard) {
+            val currentJob = activeJob ?: return
             runGeneration += 1
-            val job = activeJob
+            val runId = currentIdentity?.runId
             activeJob = null
             currentIdentity = null
             currentRequest = null
-            job
-        } ?: return
+            currentJob to runId
+        }
         agent.cancel()
         job.cancel()
-        publishCancelled()
+        publishCancelled(runIdToDelete)
         onRunActiveChanged(false)
     }
 
     /** The terminal state a cancelled run resolves to, for external callers. */
-    fun publishExternalFailure(error: AgentError) {
-        val current = _snapshot.value
-        _snapshot.value = current.copy(
-            phase = AgentRunPhase.Failed,
-            activeTool = null,
-            error = error,
-            streamingText = ""
-        )
+    fun publishExternalFailure(error: AgentError, runIdToClear: String? = null) {
+        _snapshot.update { current ->
+            current.copy(
+                phase = AgentRunPhase.Failed,
+                activeTool = null,
+                error = error,
+                streamingText = ""
+            )
+        }
         _jobState.value = AnalysisJobState(
             phase = AnalysisJobPhase.Failed,
             errorCode = error.code.name,
             message = "Analysis ended"
         )
+        if (!runIdToClear.isNullOrBlank()) clearCheckpoint(runIdToClear)
     }
 
     // -------------------------------------------------------------- terminals
 
     private fun publishCompleted(
+        request: AgentRunRequest,
         report: AgentReport,
         result: com.example.layanalyzer.ai.agent.AgentRunResult,
         stopReason: AgentStopReason
     ) {
-        val current = _snapshot.value
-        _snapshot.value = current.copy(
+        val preSaveSnap = _snapshot.value.copy(
             phase = AgentRunPhase.Completed,
             activeTool = null,
             report = report,
@@ -269,60 +322,121 @@ class AgentRunCoordinator(
             analysisMode = result.analysisMode,
             tokenUsage = result.tokenUsage,
             streamingText = "",
-            transcript = result.finalTranscript
+            transcript = result.finalTranscript,
+            conversationId = result.identity?.conversationId ?: request.identity.conversationId,
+            runId = result.identity?.runId ?: request.identity.runId,
+            question = request.question,
+            stopReason = stopReason,
+            lastRunRecord = result.runRecord
         )
+        runCatching { onTerminalSave?.invoke(request, preSaveSnap, result) }
+        var completedSteps = preSaveSnap.completedSteps
+        _snapshot.update { current ->
+            completedSteps = current.completedSteps
+            current.copy(
+                phase = AgentRunPhase.Completed,
+                activeTool = null,
+                report = report,
+                error = null,
+                analysisMode = result.analysisMode,
+                tokenUsage = result.tokenUsage,
+                streamingText = "",
+                transcript = result.finalTranscript,
+                conversationId = result.identity?.conversationId ?: request.identity.conversationId,
+                runId = result.identity?.runId ?: request.identity.runId,
+                question = request.question,
+                stopReason = stopReason,
+                lastRunRecord = result.runRecord
+            )
+        }
         _jobState.value = AnalysisJobState(
             phase = AnalysisJobPhase.Completed,
-            processed = current.completedSteps.toLong(),
-            total = current.completedSteps.toLong(),
+            processed = completedSteps.toLong(),
+            total = completedSteps.toLong(),
             message = "Analysis complete"
         )
-        clearCheckpoint()
+        clearCheckpoint(request.identity.runId)
     }
 
     private fun publishFailed(
+        request: AgentRunRequest,
         error: AgentError,
         partialReport: AgentReport?,
         result: com.example.layanalyzer.ai.agent.AgentRunResult,
         partialFailure: Boolean
     ) {
-        val current = _snapshot.value
-        _snapshot.value = current.copy(
-            phase = if (partialFailure) {
-                AgentRunPhase.FailedWithPartialReport
-            } else {
-                AgentRunPhase.Failed
-            },
-            activeTool = null,
-            report = partialReport ?: current.report,
-            error = error,
-            analysisMode = result.analysisMode,
-            tokenUsage = result.tokenUsage,
-            streamingText = "",
-            transcript = result.finalTranscript.takeIf { partialFailure } ?: emptyList()
-        )
+        val phase = if (partialFailure) {
+            AgentRunPhase.FailedWithPartialReport
+        } else {
+            AgentRunPhase.Failed
+        }
+        val transcript = result.finalTranscript.takeIf { partialReport != null } ?: emptyList()
+        if (partialReport != null) {
+            val preSaveSnap = _snapshot.value.copy(
+                phase = phase,
+                activeTool = null,
+                report = partialReport,
+                error = error,
+                analysisMode = result.analysisMode,
+                tokenUsage = result.tokenUsage,
+                streamingText = "",
+                transcript = transcript,
+                conversationId = result.identity?.conversationId ?: request.identity.conversationId,
+                runId = result.identity?.runId ?: request.identity.runId,
+                question = request.question,
+                stopReason = null,
+                lastRunRecord = result.runRecord
+            )
+            runCatching { onTerminalSave?.invoke(request, preSaveSnap, result) }
+        }
+        var completedSteps = _snapshot.value.completedSteps
+        _snapshot.update { current ->
+            completedSteps = current.completedSteps
+            current.copy(
+                phase = phase,
+                activeTool = null,
+                report = partialReport ?: current.report,
+                error = error,
+                analysisMode = result.analysisMode,
+                tokenUsage = result.tokenUsage,
+                streamingText = "",
+                transcript = transcript,
+                conversationId = result.identity?.conversationId ?: request.identity.conversationId,
+                runId = result.identity?.runId ?: request.identity.runId,
+                question = request.question,
+                stopReason = null,
+                lastRunRecord = result.runRecord
+            )
+        }
         _jobState.value = AnalysisJobState(
             phase = AnalysisJobPhase.Failed,
-            processed = current.completedSteps.toLong(),
+            processed = completedSteps.toLong(),
             errorCode = error.code.name,
             message = "Analysis failed"
         )
-        clearCheckpoint()
+        clearCheckpoint(request.identity.runId)
     }
 
-    private fun publishCancelled() {
-        val current = _snapshot.value
-        _snapshot.value = current.copy(
-            phase = AgentRunPhase.Cancelled,
-            activeTool = null,
-            streamingText = ""
-        )
+    private fun publishCancelled(runIdToDelete: String? = null) {
+        _snapshot.update { current ->
+            current.copy(
+                phase = AgentRunPhase.Cancelled,
+                activeTool = null,
+                streamingText = ""
+            )
+        }
         _jobState.value = AnalysisJobState(
             phase = AnalysisJobPhase.Cancelled,
             message = "Analysis cancelled"
         )
-        clearCheckpoint()
+        clearCheckpoint(runIdToDelete)
     }
+
+    private fun isTerminalPhase(phase: AgentRunPhase): Boolean =
+        phase == AgentRunPhase.Completed ||
+            phase == AgentRunPhase.Failed ||
+            phase == AgentRunPhase.FailedWithPartialReport ||
+            phase == AgentRunPhase.Cancelled
 
     // -------------------------------------------------------------- listener
 
@@ -336,76 +450,94 @@ class AgentRunCoordinator(
             if (!current()) return
             // Terminal phases are published from the run's result instead, so a
             // report and its phase always land together.
-            if (phase == AgentRunPhase.Completed ||
-                phase == AgentRunPhase.Failed ||
-                phase == AgentRunPhase.Cancelled
-            ) {
+            if (isTerminalPhase(phase)) {
                 return
             }
-            val snap = _snapshot.value
-            _snapshot.value = snap.copy(
-                phase = phase,
-                activeTool = if (phase == AgentRunPhase.RunningTool) snap.activeTool else null
-            )
-            _jobState.value = AnalysisJobState(
-                phase = AnalysisJobPhase.Running,
-                processed = snap.completedSteps.toLong(),
-                message = phase.name
-            )
+            var stepsForJob = 0L
+            var updated = false
+            _snapshot.update { snap ->
+                if (!current() || isTerminalPhase(snap.phase)) return@update snap
+                updated = true
+                stepsForJob = snap.completedSteps.toLong()
+                snap.copy(
+                    phase = phase,
+                    activeTool = if (phase == AgentRunPhase.RunningTool) snap.activeTool else null
+                )
+            }
+            if (!updated || !current()) return
+            _jobState.update { currentJob ->
+                if (!current()) currentJob else AnalysisJobState(
+                    phase = AnalysisJobPhase.Running,
+                    processed = stepsForJob,
+                    message = phase.name
+                )
+            }
         }
 
         override fun onToolActivity(activity: AgentToolActivity) {
             if (!current()) return
-            val snap = _snapshot.value
-            val running = activity.status == AgentToolActivityStatus.Running ||
-                activity.status == AgentToolActivityStatus.Queued
-            // The loop reports the same call twice (running, then finished), so
-            // merge on id rather than appending a duplicate row.
-            val merged = snap.toolActivities.toMutableList()
-            val index = merged.indexOfFirst { it.toolCallId == activity.toolCallId }
-            if (index >= 0) merged[index] = activity else merged += activity
-            _snapshot.value = snap.copy(
-                activeTool = if (running) activity else null,
-                toolActivities = merged,
-                completedSteps = merged.count {
-                    it.status != AgentToolActivityStatus.Running &&
-                        it.status != AgentToolActivityStatus.Queued
-                }
-            )
+            _snapshot.update { snap ->
+                if (!current() || isTerminalPhase(snap.phase)) return@update snap
+                val running = activity.status == AgentToolActivityStatus.Running ||
+                    activity.status == AgentToolActivityStatus.Queued
+                // The loop reports the same call twice (running, then finished), so
+                // merge on id rather than appending a duplicate row.
+                val merged = snap.toolActivities.toMutableList()
+                val index = merged.indexOfFirst { it.toolCallId == activity.toolCallId }
+                if (index >= 0) merged[index] = activity else merged += activity
+                snap.copy(
+                    activeTool = if (running) activity else null,
+                    toolActivities = merged,
+                    completedSteps = merged.count {
+                        it.status != AgentToolActivityStatus.Running &&
+                            it.status != AgentToolActivityStatus.Queued
+                    }
+                )
+            }
         }
 
         override fun onMessage(item: AgentConversationItem) {
             if (!current()) return
-            val snap = _snapshot.value
-            val merged = snap.messages.toMutableList()
-            // Retry status updates reuse an id so only the current x/y attempt
-            // stays visible. Id-less messages retain append-only behavior.
-            val index = item.id.takeIf { it.isNotBlank() }
-                ?.let { id -> merged.indexOfFirst { it.id == id } }
-                ?: -1
-            if (index >= 0) merged[index] = item else merged += item
-            _snapshot.value = snap.copy(messages = merged)
+            _snapshot.update { snap ->
+                if (!current() || isTerminalPhase(snap.phase)) return@update snap
+                val merged = snap.messages.toMutableList()
+                // Retry status updates reuse an id so only the current x/y attempt
+                // stays visible. Id-less messages retain append-only behavior.
+                val index = item.id.takeIf { it.isNotBlank() }
+                    ?.let { id -> merged.indexOfFirst { it.id == id } }
+                    ?: -1
+                if (index >= 0) merged[index] = item else merged += item
+                snap.copy(messages = merged)
+            }
         }
 
         override fun onModelInteraction(interaction: AgentModelInteraction) {
             if (!current()) return
-            val snap = _snapshot.value
-            _snapshot.value = snap.copy(
-                modelInteractions = snap.modelInteractions + interaction
-            )
+            _snapshot.update { snap ->
+                if (!current() || isTerminalPhase(snap.phase)) return@update snap
+                snap.copy(
+                    modelInteractions = snap.modelInteractions + interaction
+                )
+            }
         }
 
         override fun onStreamingUpdate(text: String) {
             if (!current()) return
-            _snapshot.value = _snapshot.value.copy(streamingText = text)
+            _snapshot.update { snap ->
+                if (!current() || isTerminalPhase(snap.phase)) return@update snap
+                snap.copy(streamingText = text)
+            }
         }
 
         override fun onAnalysisPlan(plan: AgentAnalysisPlan, completedSteps: Int) {
             if (!current()) return
-            _snapshot.value = _snapshot.value.copy(
-                analysisPlan = plan,
-                completedPlanSteps = completedSteps.coerceIn(0, plan.steps.size)
-            )
+            _snapshot.update { snap ->
+                if (!current() || isTerminalPhase(snap.phase)) return@update snap
+                snap.copy(
+                    analysisPlan = plan,
+                    completedPlanSteps = completedSteps.coerceIn(0, plan.steps.size)
+                )
+            }
         }
 
         override fun onModelRequestStarted(requestId: String, turn: Int?) {
@@ -466,47 +598,62 @@ class AgentRunCoordinator(
     private fun writeCheckpoint(force: Boolean = false) {
         val store = jobStore ?: return
         val now = clock()
-        val (shouldWrite, snap) = synchronized(guard) {
+        val args = synchronized(guard) {
+            val req = currentRequest ?: return
+            val identity = currentIdentity ?: return
             val tooSoon = !force && (now - lastCheckpointAtMillis) < DEBOUNCE_MILLIS
             if (tooSoon) return
             lastCheckpointAtMillis = now
-            true to _snapshot.value
+            CheckpointWriteArgs(
+                request = req,
+                identity = identity,
+                snap = _snapshot.value,
+                stage = checkpointStage,
+                requestId = inFlightRequestId,
+                turn = checkpointTurn,
+                toolIds = completedToolCallIds.toList(),
+                startedAtMillis = runStartedAtMillis
+            )
         }
-        if (!shouldWrite) return
-        val req = currentRequest ?: return
-        val identity = currentIdentity ?: return
         val captureSource = captureSourceProvider?.invoke()
-        val stage = synchronized(guard) { checkpointStage }
-        val requestId = synchronized(guard) { inFlightRequestId }
-        val turn = synchronized(guard) { checkpointTurn }
-        val toolIds = synchronized(guard) { completedToolCallIds.toList() }
         store.write(
             com.example.layanalyzer.data.AnalysisJobCheckpoint(
-                conversationId = identity.conversationId,
-                runId = identity.runId,
-                requestId = requestId,
+                conversationId = args.identity.conversationId,
+                runId = args.identity.runId,
+                requestId = args.requestId,
                 captureFingerprint = captureSource?.fingerprint.orEmpty(),
                 captureLocalPath = captureSource?.localPath.orEmpty(),
                 captureDisplayName = captureSource?.displayName.orEmpty(),
                 captureSizeBytes = captureSource?.sizeBytes ?: 0L,
-                scope = req.scope,
-                privacyMode = req.privacyMode,
-                question = req.question,
-                checkpoint = stage,
-                turn = turn,
-                completedSteps = snap.completedSteps,
-                completedToolCallIds = toolIds,
-                transcript = snap.messages,
-                startedAtMillis = runStartedAtMillis
+                scope = args.request.scope,
+                privacyMode = args.request.privacyMode,
+                question = args.request.question,
+                checkpoint = args.stage,
+                turn = args.turn,
+                completedSteps = args.snap.completedSteps,
+                completedToolCallIds = args.toolIds,
+                transcript = args.snap.messages,
+                startedAtMillis = args.startedAtMillis
             )
         )
     }
 
-    private fun clearCheckpoint() {
+    private fun clearCheckpoint(runId: String? = null) {
         val store = jobStore ?: return
-        val runId = synchronized(guard) { currentIdentity?.runId }
-        if (runId != null) store.delete(runId)
+        val targetRunId = runId ?: synchronized(guard) { currentIdentity?.runId }
+        if (!targetRunId.isNullOrBlank()) store.delete(targetRunId)
     }
+
+    private data class CheckpointWriteArgs(
+        val request: AgentRunRequest,
+        val identity: AgentRunIdentity,
+        val snap: AgentRunSnapshot,
+        val stage: com.example.layanalyzer.data.AnalysisCheckpoint,
+        val requestId: String?,
+        val turn: Int,
+        val toolIds: List<String>,
+        val startedAtMillis: Long
+    )
 
     companion object {
         private const val DEBOUNCE_MILLIS = 2_000L

@@ -35,12 +35,12 @@ class ScopedDFilter {
   dfilter_t *filter_ = nullptr;
 };
 
-struct ScopedGFree {
-  gchar *value = nullptr;
-  ScopedGFree() = default;
-  ~ScopedGFree() { g_free(value); }
-  ScopedGFree(const ScopedGFree &) = delete;
-  ScopedGFree &operator=(const ScopedGFree &) = delete;
+struct ScopedDfError {
+  df_error_t *value = nullptr;
+  ScopedDfError() = default;
+  ~ScopedDfError() { df_error_free(&value); }
+  ScopedDfError(const ScopedDfError &) = delete;
+  ScopedDfError &operator=(const ScopedDfError &) = delete;
 };
 
 /**
@@ -76,13 +76,21 @@ Java_com_example_layanalyzer_NativeEngine_queryPacketSummaries(
   const int boundedCount = std::min(static_cast<int>(count), 100);
   result["offset"] = start;
 
-  const char *filterChars = env->GetStringUTFChars(jFilter, nullptr);
-  std::string filter = filterChars ? filterChars : "";
-  if (filterChars) env->ReleaseStringUTFChars(jFilter, filterChars);
+  std::string filter;
+  if (jFilter) {
+    const char *filterChars = env->GetStringUTFChars(jFilter, nullptr);
+    if (!filterChars) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      result["error"] = "Failed to read display filter.";
+      return new_java_string(env, dump_json(result));
+    }
+    filter = filterChars;
+    env->ReleaseStringUTFChars(jFilter, filterChars);
+  }
   filter = trim_copy(filter);
 
   dfilter_t *compiled = nullptr;
-  ScopedGFree errorMessage;
+  ScopedDfError errorMessage;
   bool compiledOk = true;
   if (!filter.empty()) {
     std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
@@ -92,7 +100,7 @@ Java_com_example_layanalyzer_NativeEngine_queryPacketSummaries(
   scopedFilter.reset(compiled);
   if (!compiledOk) {
     result["error"] = std::string(
-        errorMessage.value ? errorMessage.value : "Invalid display filter.");
+        (errorMessage.value && errorMessage.value->msg) ? errorMessage.value->msg : "Invalid display filter.");
     return new_java_string(env, dump_json(result));
   }
 
@@ -278,24 +286,32 @@ Java_com_example_layanalyzer_NativeEngine_validateDisplayFilter(JNIEnv *env,
     return new_java_string(env, dump_json(result));
   }
 
-  const char *filter_chars = env->GetStringUTFChars(jFilter, nullptr);
-  std::string filter = filter_chars ? filter_chars : "";
-  if (filter_chars) env->ReleaseStringUTFChars(jFilter, filter_chars);
+  std::string filter;
+  if (jFilter) {
+    const char *filter_chars = env->GetStringUTFChars(jFilter, nullptr);
+    if (!filter_chars) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      json result = {{"success", false}, {"error", "Failed to read display filter."}};
+      return new_java_string(env, dump_json(result));
+    }
+    filter = filter_chars;
+    env->ReleaseStringUTFChars(jFilter, filter_chars);
+  }
   if (filter.empty()) {
     json result = {{"success", true}, {"error", ""}};
     return new_java_string(env, dump_json(result));
   }
 
   dfilter_t *compiled_filter = nullptr;
-  gchar *error_message = nullptr;
+  df_error_t *error_message = nullptr;
   bool compiled = false;
   {
     std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
     compiled = dfilter_compile(filter.c_str(), &compiled_filter, &error_message);
     if (compiled_filter) dfilter_free(compiled_filter);
   }
-  std::string error = compiled ? "" : (error_message ? error_message : "Invalid display filter.");
-  g_free(error_message);
+  std::string error = compiled ? "" : ((error_message && error_message->msg) ? error_message->msg : "Invalid display filter.");
+  df_error_free(&error_message);
   json result = {{"success", compiled}, {"error", error}};
   return new_java_string(env, dump_json(result));
 }
@@ -313,11 +329,20 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
     return new_java_string(env, dump_json(result));
   }
 
-  const char *filterChars = env->GetStringUTFChars(jFilter, nullptr);
-  std::string filter = filterChars ? filterChars : "";
-  env->ReleaseStringUTFChars(jFilter, filterChars);
-
   const int total_frames = static_cast<int>(session->frame_offsets.size());
+  std::string filter;
+  if (jFilter) {
+    const char *filterChars = env->GetStringUTFChars(jFilter, nullptr);
+    if (!filterChars) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      json result = {{"success", false}, {"error", "Failed to read display filter."},
+                     {"count", visible_frame_count(session)}};
+      PERF_FILTER_RESULT(invalid_filter, total_frames, -1);
+      return new_java_string(env, dump_json(result));
+    }
+    filter = filterChars;
+    env->ReleaseStringUTFChars(jFilter, filterChars);
+  }
   uint64_t filter_request_generation = 0;
   {
     std::unique_lock<std::shared_mutex> state_lock(session->state_mutex);
@@ -353,14 +378,14 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
   }
 
   dfilter_t *df = nullptr;
-  gchar *err_msg = nullptr;
+  df_error_t *err_msg = nullptr;
   bool compiled = false;
   {
     std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
     compiled = dfilter_compile(filter.c_str(), &df, &err_msg);
   }
   if (!compiled) {
-    std::string error = err_msg ? err_msg : "Invalid display filter.";
+    std::string error = (err_msg && err_msg->msg) ? err_msg->msg : "Invalid display filter.";
     int current_count = 0;
     {
       std::unique_lock<std::shared_mutex> state_lock(session->state_mutex);
@@ -374,7 +399,7 @@ Java_com_example_layanalyzer_NativeEngine_applyDisplayFilter(JNIEnv *env,
     }
     json result = {{"success", false}, {"error", error},
                    {"count", current_count}};
-    g_free(err_msg);
+    df_error_free(&err_msg);
     PERF_FILTER_RESULT(invalid_filter, total_frames, -1);
     return new_java_string(env, dump_json(result));
   }
@@ -459,12 +484,26 @@ Java_com_example_layanalyzer_NativeEngine_searchPackets(JNIEnv *env,
                                                         jstring jQuery) {
   auto session = acquire_session(sessionPtr);
   if (!session || !session->wth || !session->epan) return env->NewIntArray(0);
-  const char *modeChars = env->GetStringUTFChars(jMode, nullptr);
-  const char *queryChars = env->GetStringUTFChars(jQuery, nullptr);
-  std::string mode = modeChars ? modeChars : "text";
-  std::string query = queryChars ? queryChars : "";
-  env->ReleaseStringUTFChars(jMode, modeChars);
-  env->ReleaseStringUTFChars(jQuery, queryChars);
+  std::string mode = "text";
+  if (jMode) {
+    const char *modeChars = env->GetStringUTFChars(jMode, nullptr);
+    if (!modeChars) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      return env->NewIntArray(0);
+    }
+    mode = modeChars;
+    env->ReleaseStringUTFChars(jMode, modeChars);
+  }
+  std::string query;
+  if (jQuery) {
+    const char *queryChars = env->GetStringUTFChars(jQuery, nullptr);
+    if (!queryChars) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      return env->NewIntArray(0);
+    }
+    query = queryChars;
+    env->ReleaseStringUTFChars(jQuery, queryChars);
+  }
 
   uint64_t search_request_generation =
       session->search_request_generation.fetch_add(1, std::memory_order_relaxed) + 1;
@@ -501,8 +540,8 @@ Java_com_example_layanalyzer_NativeEngine_searchPackets(JNIEnv *env,
           continue;
         }
         if (mode == "hex") {
-          matched = bytes_contain(ws_buffer_start_ptr(&frame.buf),
-                                  packet_data_length(&frame.rec, &frame.buf),
+          matched = bytes_contain(ws_buffer_start_ptr(&frame.rec.data),
+                                  packet_data_length(&frame.rec, &frame.rec.data),
                                   hexNeedle);
         } else if (mode == "field") {
           matched = tree_contains_text(frame.edt->tree, query);

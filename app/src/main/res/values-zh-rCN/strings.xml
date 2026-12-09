@@ -1436,6 +1436,30 @@
     <string name="tls_ca_setup_export_description">导出内容只有公钥证书，绝不包含私钥。</string>
     <string name="tls_ca_setup_export_done">已导出公钥证书。</string>
     <string name="tls_ca_setup_export_failed">无法写入证书。</string>
+    <string name="tls_ca_setup_backup_title">加密备份与恢复（.p12）</string>
+    <string name="tls_ca_setup_backup_description">使用口令加密备份个人 CA，重装应用、清除数据或更换测试机后可直接恢复，继续沿用已安装的系统/用户证书。</string>
+    <string name="tls_ca_setup_backup">备份 CA（.p12）</string>
+    <string name="tls_ca_setup_import">导入 CA 备份（.p12）</string>
+    <string name="tls_ca_setup_backup_done">已保存加密 CA 备份。</string>
+    <string name="tls_ca_setup_backup_failed">无法写入备份文件。</string>
+    <string name="tls_ca_setup_import_done">已导入本地 CA。</string>
+    <string name="tls_ca_setup_backup_dialog_title">设置备份口令</string>
+    <string name="tls_ca_setup_backup_warning">此 .p12 文件包含受口令保护的 CA 私钥，仅限个人保管，切勿分享他人或提交到代码仓库。</string>
+    <string name="tls_ca_setup_backup_password_label">口令（至少 6 位）</string>
+    <string name="tls_ca_setup_backup_password_confirm_label">确认口令</string>
+    <string name="tls_ca_setup_backup_password_invalid">备份口令至少需要 %1$d 个可见字符，不能包含控制字符。</string>
+    <string name="tls_ca_setup_backup_password_mismatch">两次输入的口令不一致。</string>
+    <string name="tls_ca_setup_backup_confirm">导出备份</string>
+    <string name="tls_ca_setup_import_dialog_title">导入 CA 备份</string>
+    <string name="tls_ca_setup_import_dialog_hint">请输入该 .p12 / .pfx 备份的口令；如文件未设口令可留空。</string>
+    <string name="tls_ca_setup_import_replace_notice">导入将替换当前本地 CA。请确认未在抓包；若新证书指纹与之前不同，需手动移除旧证书。</string>
+    <string name="tls_ca_setup_import_password_label">备份口令</string>
+    <string name="tls_ca_setup_import_confirm">导入</string>
+    <string name="tls_ca_setup_error_wrong_password">备份口令错误。</string>
+    <string name="tls_ca_setup_error_unsupported">不支持的证书算法：仅支持自签名 RSA 根 CA 证书。</string>
+    <string name="tls_ca_setup_error_expired">该 CA 证书已过期。</string>
+    <string name="tls_ca_setup_error_not_yet_valid">该 CA 证书尚未生效。</string>
+    <string name="tls_ca_setup_error_invalid_format">无效的 CA 或 PKCS#12 备份文件。</string>
     <string name="tls_ca_setup_install">安装证书</string>
     <string name="tls_ca_setup_install_legacy_hint">打开系统证书安装器（Android 8–10）。完成它并不代表任何 App 已信任该 CA。</string>
     <string name="tls_ca_setup_install_modern_hint">Android 11 及以后不能通过普通应用安装接口安装 CA。请先导出证书，再从系统设置安装：设置 → 安全 → 加密与凭据 → 安装证书 → CA 证书。</string>
@@ -1529,13 +1553,13 @@
     <string name="tls_capture_import_failed">无法导入会话包。格式、校验和、完整性或大小限制未通过校验，或存储不可用。</string>
     <!-- TLS-407: offline user help, also reachable when interception is disabled. -->
     <string name="tls_usage_help_title">TLS 使用说明与限制</string>
-    <string name="tls_usage_help_status">当前验证覆盖 MI 9、Android 11/API 30、ARM64、4 KiB 页和 Debug 构建。其他平台、当前签名 Release、16 KiB 运行和性能仍待验证。已代理、已保存密钥、已验证可解密是不同结果，均不代表所选应用的全部流量已解密。</string>
+    <string name="tls_usage_help_status">TLS 解密的实际效果取决于 Android 版本、设备环境、应用证书信任策略及网络协议，不保证所选应用的全部流量都能解密。已代理、已保存密钥和已验证可解密是不同指标，均不代表全部流量已成功解密。</string>
     <string name="tls_usage_help_prepare_title">1. 选择应用和目标</string>
     <string name="tls_usage_help_prepare">在“VPN 流量快照”中选择一个自有测试应用。开启“对所选范围解密 TLS”，选择“仅下列域名”，添加测试域名并检查候选端口（默认 443）。空域名列表不解密；绕过规则优先。选择“所选应用内的全部候选 TLS 连接”时，必须至少选择一个捕获应用。未开启“捕获 IPv6 路由”时，IPv6 会绕过 VPN。</string>
     <string name="tls_usage_help_ca_title">2. 生成并安装 CA</string>
     <string name="tls_usage_help_ca">打开“证书设置”→“生成 CA”，核对 SHA-256 指纹。“导出证书（.cer）”只导出公钥。Android 8–10 可点“安装证书”；Android 11 及以后先导出，再从“打开安全设置”进入系统的 CA 证书安装入口，具体路径因设备而异。系统安装完成不代表目标应用信任；targetSdk≥24 的应用默认不信任用户 CA，除非该应用自身允许。本地 CA 显示可用只说明本机材料可用。</string>
     <string name="tls_usage_help_capture_title">3. 开始和停止</string>
-    <string name="tls_usage_help_capture">首次测试保持 UDP/443 阻止关闭，开启“保留本次抓取的会话密钥”。点“开始”并完成系统 VPN 授权，再让测试应用新建 HTTPS 连接。用“停止”结束，再点“打开已保存文件”分析。更改解密模式须停止后重新开始；已代理连接可能中断，不会自动重放请求。连接容量取决于安装包配置。当前源码默认 TCP 1024，扩容档仍待容量验收；容量检查使用 64 条连接档。同时 TLS 握手的独立上限仍为 8。握手容量直通保留原始 TLS 连接，不产生代理密钥，不算解密成功；没有专用容量直通计数时表示未知，不能当作零。</string>
+    <string name="tls_usage_help_capture">首次测试保持 UDP/443 阻止关闭，开启“保留本次抓取的会话密钥”。点“开始”并完成系统 VPN 授权，再让测试应用新建 HTTPS 连接。用“停止”结束，再点“打开已保存文件”分析。更改解密模式须停止后重新开始；已代理连接可能中断，不会自动重放请求。同时 TLS 握手存在并发上限（默认 8 条）；超出上限时连接会直接透传原始 TLS 流量，不产生代理密钥，不算解密成功。</string>
     <string name="tls_usage_help_analysis_title">4. 查看和重新解密</string>
     <string name="tls_usage_help_analysis">打开已保存文件或首页“继续分析”记录，检查分段、丢包和密钥完整性提示。保留的对应密钥会随会话加载；未保留密钥时，关闭紧接抓包的分析后不保证还能解密。外部 PCAP 可从“更多文件操作”→“TLS 密钥日志”→“导入密钥日志”选择对应 NSS 文件。“清除分析密钥”只重置当前分析，不删除已保存资产。观察到 TLS 明文后，可在帧字节数据源中选择明文，或长按报文→“跟踪 TLS 流”；流包含显示过滤范围外的完整连接，预览上限 1 MiB。</string>
     <string name="tls_usage_help_export_title">5. 导出</string>
@@ -1543,7 +1567,7 @@
     <string name="tls_usage_help_cleanup_title">6. 删除与移除 CA</string>
     <string name="tls_usage_help_cleanup">先停止抓包并“关闭文件”，在首页“继续分析”记录右侧菜单点“删除”并确认，清理本地捕获、关联密钥和派生缓存。已另存或分享的文件须自行删除。移除系统信任需在系统安全设置的用户受信任凭据中，按主体和指纹找到本地 CA 并移除；“重置 CA”、删除抓包或卸载应用均不能代替这一步。CA 私钥不能解密没有对应会话密钥的历史抓包。</string>
     <string name="tls_usage_help_limits_title">7. 支持边界</string>
-    <string name="tls_usage_help_limits">核心范围为 TCP 上的 TLS 1.2/1.3 与 HTTP/1.1、HTTP/2。本轮真实 IPv6/双栈 TLS、系统 CA 安装/移除及其他平台信任行为仍待验证。HTTP/2 Follow 是整连接字节流，不是消息浏览器；HTTP/2 对象导出不支持。HTTP/3/QUIC、DTLS、ECH、mTLS、TLS-PSK、STARTTLS 和嵌套 TLS 不承诺主动解密；不绕过证书固定。阻止 UDP/443 仅尝试回退 TCP，可能使网络失败，不是 HTTP/3 解密，且要求所选应用范围、无绕过规则、候选端口包含 443。</string>
+    <string name="tls_usage_help_limits">核心范围为 TCP 上的 TLS 1.2/1.3 与 HTTP/1.1、HTTP/2。IPv6/双栈 TLS 以及不同系统的 CA 信任行为可能存在差异。HTTP/2 Follow 是整连接字节流，不是消息浏览器；HTTP/2 对象导出不支持。HTTP/3/QUIC、DTLS、ECH、mTLS、TLS-PSK、STARTTLS 和嵌套 TLS 不支持主动解密；不绕过证书固定。阻止 UDP/443 仅尝试回退 TCP，可能使网络失败，不是 HTTP/3 解密，且要求所选应用范围、无绕过规则、候选端口包含 443。</string>
     <string name="tls_usage_help_errors_title">8. 常见问题</string>
     <string name="tls_usage_help_errors">无法开始：检查引擎、规则、本地 CA 和存储。只有收到 TLS Alert 才归类为下游 TLS 拒绝；提前 EOF/reset 或残缺记录属于 I/O 连接关闭，握手停滞属于超时，均不能单独证明证书固定。核对 CA 指纹与目标信任设置，绕过仅影响后续连接。上游证书失败：检查证书链、域名和时间，保持验证开启。无明文：检查 IPv6/QUIC、新连接、对应密钥、握手包及完整分段。密钥不完整：停止、释放存储并检查完整性，重置 CA 不能恢复旧密钥。UI 历史淘汰、引擎事件丢失和 journal 写入丢失是不同指标。云端 AI 分析须独立内容授权和脱敏。</string>
 
@@ -1572,4 +1596,5 @@
     <string name="tls_connection_error_downstream_alert">客户端发送了 TLS 拒绝告警。可能涉及 CA 信任、证书固定或协议兼容性；仅凭此告警不能确定具体原因。</string>
     <string name="tls_connection_error_cancelled">连接已取消，例如抓包停止时的清理取消；这不是加密记录解密失败。</string>
     <string name="tls_connection_handshake_capacity_bypass">%1$d 条连接因 TLS 同时握手名额不足而直通，未被代理拦截，也未生成代理密钥；这不是加密记录解密失败。</string>
+    <string name="error_no_activity_for_action">没有可用于处理此操作的系统应用。</string>
 </resources>

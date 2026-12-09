@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
 class TlsHttpObjectsTest {
     @Before fun engineReady() {
         NativeTestSupport.awaitApplicationEngine()
-        assertTrue(NativeEngine.getVersion().contains("4.0.10"))
+        assertTrue(NativeEngine.getVersion().contains("5.0.0"))
         assertFalse("Acceptance must exercise production JNI", BuildConfig.TLS_PROBE_ENABLED)
     }
 

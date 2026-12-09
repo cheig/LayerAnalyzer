@@ -98,10 +98,23 @@ internal object TlsCaExportPlan {
     )
 
     /** Always ends in `.cer`; uses a short, non-sensitive slice of the CA id. */
-    fun suggestedFileName(caId: String?): String {
+    fun suggestedFileName(caId: String?): String =
+        "layeranalyzer-ca${caIdSuffix(caId)?.let { "-$it" }.orEmpty()}.cer"
+
+    const val MIN_BACKUP_PASSWORD_LENGTH = TlsCertificateManager.MIN_BACKUP_PASSWORD_LENGTH
+    const val MAX_BACKUP_PASSWORD_LENGTH = TlsCertificateManager.MAX_BACKUP_PASSWORD_LENGTH
+    const val MAX_BACKUP_FILE_BYTES = TlsCertificateManager.MAX_PKCS12_BYTES
+
+    /** 个人加密备份文件名始终以 `.p12` 结尾，与公钥 `.cer` 明确区分。 */
+    fun suggestedBackupFileName(caId: String?): String =
+        "layeranalyzer-ca-backup${caIdSuffix(caId)?.let { "-$it" }.orEmpty()}.p12"
+
+    fun isExportPasswordValid(password: CharArray): Boolean =
+        TlsCertificateManager.isValidExportPassword(password)
+
+    private fun caIdSuffix(caId: String?): String? {
         val hex = caId?.lowercase(Locale.ROOT)?.filter { it in '0'..'9' || it in 'a'..'f' }
-        val suffix = hex?.takeIf { it.length >= 8 }?.take(8)
-        return if (suffix == null) "layeranalyzer-ca.cer" else "layeranalyzer-ca-$suffix.cer"
+        return hex?.takeIf { it.length >= 8 }?.take(8)
     }
 
     /**
@@ -140,6 +153,12 @@ internal class TlsCaUiOperations(private val manager: TlsCertificateManager) {
     suspend fun generate(): TlsCaStatus = withContext(Dispatchers.IO) { manager.ensureGenerated() }
 
     suspend fun export(): TlsCaPublicExport = withContext(Dispatchers.IO) { manager.exportPublicCertificate() }
+
+    suspend fun exportBackup(password: CharArray): ByteArray =
+        withContext(Dispatchers.IO) { manager.exportPkcs12Backup(password) }
+
+    suspend fun importBackup(pkcs12Bytes: ByteArray, password: CharArray): TlsCaStatus =
+        withContext(Dispatchers.IO) { manager.importPkcs12Backup(pkcs12Bytes, password) }
 
     suspend fun reset(): TlsCaStatus = withContext(Dispatchers.IO) { manager.reset() }
 }

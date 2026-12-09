@@ -7,6 +7,7 @@ package com.example.layanalyzer.capture.tls
 import android.content.Context
 import com.example.layanalyzer.NativeEngine
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -17,7 +18,11 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
+import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.PrivateKey
+import java.security.UnrecoverableEntryException
+import java.security.UnrecoverableKeyException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.security.interfaces.RSAPrivateCrtKey
@@ -26,6 +31,8 @@ import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Locale
 import java.util.UUID
+import javax.crypto.AEADBadTagException
+import javax.crypto.BadPaddingException
 import org.json.JSONObject
 import org.json.JSONTokener
 
@@ -33,7 +40,7 @@ import org.json.JSONTokener
 enum class TlsCertificateErrorCode {
     INVALID_ARGUMENT, NOT_READY, UNSUPPORTED, CAPACITY_EXCEEDED,
     IO_ERROR, DISK_FULL, KEY_UNAVAILABLE, INVALID_FORMAT,
-    EXPIRED, NOT_YET_VALID, CAPTURE_ACTIVE, IN_USE, ALREADY_EXISTS
+    EXPIRED, NOT_YET_VALID, CAPTURE_ACTIVE, IN_USE, ALREADY_EXISTS, WRONG_PASSWORD
 }
 
 /**
@@ -202,7 +209,7 @@ class TlsCertificateManager internal constructor(
     fun ensureGenerated(checkCancelled: () -> Unit = {}): TlsCaStatus = storeIo {
         val current = status()
         if (current.state != TlsCaState.MISSING) return@storeIo current
-        publish(generation = FIRST_GENERATION, previous = null, checkCancelled)
+        publishGenerated(generation = FIRST_GENERATION, previous = null, checkCancelled)
     }
 
     /**
@@ -257,7 +264,85 @@ class TlsCertificateManager internal constructor(
         checkCancelled()
         if (activeLeases > 0) fail(TlsCertificateErrorCode.CAPTURE_ACTIVE)
         val previous = readIndexQuietly()
-        publish((previous?.caGeneration ?: 0L) + 1, previous?.certificateSha256, checkCancelled)
+        publishGenerated((previous?.caGeneration ?: 0L) + 1, previous?.certificateSha256, checkCancelled)
+    }
+
+    /**
+     * 导出加密的个人 CA 备份（PKCS#12，含公钥证书与口令保护的私钥）。
+     * 与 [exportPublicCertificate] 严格分离：此方法仅用于用户自主备份与跨重装恢复，
+     * 返回前即刻擦除内存中解封出的明文私钥与口令副本。
+     */
+    @Synchronized
+    fun exportPkcs12Backup(password: CharArray): ByteArray = storeIo {
+        val secret = password.copyOf()
+        try {
+            if (!isValidExportPassword(secret)) fail(TlsCertificateErrorCode.INVALID_ARGUMENT)
+            val live = loadLive() ?: fail(TlsCertificateErrorCode.NOT_READY)
+            val now = clock()
+            if (now < live.notBeforeMillis) fail(TlsCertificateErrorCode.NOT_YET_VALID)
+            if (now >= live.notAfterMillis) fail(TlsCertificateErrorCode.EXPIRED)
+            val privateKeyPkcs8 = unseal(live)
+            try {
+                val privateKey: PrivateKey = try {
+                    KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(privateKeyPkcs8))
+                } catch (_: GeneralSecurityException) {
+                    fail(TlsCertificateErrorCode.INVALID_FORMAT)
+                }
+                val keyStore = KeyStore.getInstance("PKCS12").apply {
+                    load(null, null)
+                    setKeyEntry(PKCS12_ALIAS, privateKey, secret, arrayOf(live.certificate))
+                }
+                return@storeIo ByteArrayOutputStream().use { output ->
+                    keyStore.store(output, secret)
+                    output.toByteArray()
+                }
+            } finally {
+                privateKeyPkcs8.fill(0)
+            }
+        } finally {
+            secret.fill('\u0000')
+        }
+    }
+
+    /**
+     * 从加密的 PKCS#12 备份导入个人 CA，并在通过结构、RSA 匹配、自签名与有效期校验后
+     * 经现有 C06 加密存储链路重新封装发布。抓包持有租约期间拒绝导入。
+     */
+    @Synchronized
+    fun importPkcs12Backup(
+        pkcs12Bytes: ByteArray,
+        password: CharArray,
+        checkCancelled: () -> Unit = {}
+    ): TlsCaStatus = storeIo {
+        checkCancelled()
+        if (activeLeases > 0) fail(TlsCertificateErrorCode.CAPTURE_ACTIVE)
+        if (pkcs12Bytes.isEmpty() || pkcs12Bytes.size > MAX_PKCS12_BYTES ||
+            password.size > MAX_BACKUP_PASSWORD_LENGTH
+        ) fail(TlsCertificateErrorCode.INVALID_ARGUMENT)
+
+        val secret = password.copyOf()
+        var privateKeyPkcs8: ByteArray? = null
+        try {
+            val (certificateDer, keyPkcs8) = extractRsaCaFromPkcs12(pkcs12Bytes, secret)
+            privateKeyPkcs8 = keyPkcs8
+            if (keyPkcs8.size > MAX_IMPORT_PRIVATE_KEY_BYTES) {
+                fail(TlsCertificateErrorCode.INVALID_ARGUMENT)
+            }
+            val importedSha256 = sha256(certificateDer)
+            val previous = readIndexQuietly()
+            // 恢复同一张 CA 时不标记旧证书移除提示，避免用户误删正在继续沿用的系统/用户证书。
+            val previousSha256 = previous?.certificateSha256?.takeIf { it != importedSha256 }
+            return@storeIo publishMaterial(
+                certificateDer = certificateDer,
+                privateKey = keyPkcs8,
+                generation = (previous?.caGeneration ?: 0L) + 1,
+                previous = previousSha256,
+                checkCancelled = checkCancelled
+            )
+        } finally {
+            privateKeyPkcs8?.fill(0)
+            secret.fill('\u0000')
+        }
     }
 
     // ------------------------------------------------------------------ state
@@ -301,18 +386,26 @@ class TlsCertificateManager internal constructor(
 
     // -------------------------------------------------------------- generation
 
+    private fun publishGenerated(generation: Long, previous: String?, checkCancelled: () -> Unit): TlsCaStatus {
+        checkCancelled()
+        val generated = material.generate()
+        if (generated.size != 2) fail(TlsCertificateErrorCode.INVALID_ARGUMENT)
+        return publishMaterial(generated[0], generated[1], generation, previous, checkCancelled)
+    }
+
     /**
      * One publication: write a new `<caId>` directory, then move `current.json`
      * onto it. Until that rename the new CA does not exist, and afterwards the
      * previous one is unreachable. A crash in between leaves an unpublished
      * directory that the next publication deletes.
      */
-    private fun publish(generation: Long, previous: String?, checkCancelled: () -> Unit): TlsCaStatus {
-        checkCancelled()
-        val generated = material.generate()
-        if (generated.size != 2) fail(TlsCertificateErrorCode.INVALID_ARGUMENT)
-        val certificateDer = generated[0]
-        val privateKey = generated[1]
+    private fun publishMaterial(
+        certificateDer: ByteArray,
+        privateKey: ByteArray,
+        generation: Long,
+        previous: String?,
+        checkCancelled: () -> Unit
+    ): TlsCaStatus {
         try {
             checkCancelled()
             val certificate = validateMaterial(certificateDer, privateKey)
@@ -354,30 +447,96 @@ class TlsCertificateManager internal constructor(
             privateKeyPkcs8.isEmpty() || privateKeyPkcs8.size > MAX_PRIVATE_KEY_BYTES
         ) fail(TlsCertificateErrorCode.INVALID_ARGUMENT)
         val certificate = parseCertificate(certificateDer)
-        if (certificate.basicConstraints < 0) fail(TlsCertificateErrorCode.INVALID_FORMAT)
-        // TLS-205 mints RSA 3072 roots; comparing the modulus catches a truncated
-        // or mismatched key before it is persisted, instead of at the next start.
-        // Another root algorithm would need its own comparison added here.
-        if (certificate.publicKey is RSAPublicKey) {
-            val publicKey = certificate.publicKey as RSAPublicKey
-            val privateKey = try {
-                KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(privateKeyPkcs8))
-            } catch (_: GeneralSecurityException) {
-                fail(TlsCertificateErrorCode.INVALID_FORMAT)
-            }
-            if (privateKey !is RSAPrivateKey || privateKey.modulus != publicKey.modulus) {
-                fail(TlsCertificateErrorCode.INVALID_FORMAT)
-            }
-            // e is only reachable on the CRT form, which is what a PKCS#8 RSA key
-            // decodes to on Android and on the JVM; RSAPrivateKey alone exposes d.
-            if (privateKey is RSAPrivateCrtKey && privateKey.publicExponent != publicKey.publicExponent) {
-                fail(TlsCertificateErrorCode.INVALID_FORMAT)
-            }
+        if (certificate.basicConstraints < 0 || certificate.keyUsage?.getOrNull(KEY_USAGE_KEY_CERT_SIGN) != true) {
+            fail(TlsCertificateErrorCode.INVALID_FORMAT)
+        }
+        // Go 叶子签发器当前固定使用 SHA256WithRSA，非 RSA 根 CA 无法在引擎中工作。
+        val publicKey = certificate.publicKey as? RSAPublicKey ?: fail(TlsCertificateErrorCode.UNSUPPORTED)
+        val privateKey = try {
+            KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(privateKeyPkcs8))
+        } catch (_: GeneralSecurityException) {
+            fail(TlsCertificateErrorCode.INVALID_FORMAT)
+        }
+        if (privateKey !is RSAPrivateKey || privateKey.modulus != publicKey.modulus) {
+            fail(TlsCertificateErrorCode.INVALID_FORMAT)
+        }
+        // e is only reachable on the CRT form, which is what a PKCS#8 RSA key
+        // decodes to on Android and on the JVM; RSAPrivateKey alone exposes d.
+        if (privateKey is RSAPrivateCrtKey && privateKey.publicExponent != publicKey.publicExponent) {
+            fail(TlsCertificateErrorCode.INVALID_FORMAT)
+        }
+        try {
+            certificate.verify(publicKey)
+        } catch (_: Exception) {
+            fail(TlsCertificateErrorCode.INVALID_FORMAT)
         }
         val now = clock()
         if (now < certificate.notBefore.time) fail(TlsCertificateErrorCode.NOT_YET_VALID)
         if (now >= certificate.notAfter.time) fail(TlsCertificateErrorCode.EXPIRED)
         return certificate
+    }
+
+    /** 从 PKCS#12 容器解出首个 RSA CA 密钥对，把口令错与格式错严格拆开。 */
+    private fun extractRsaCaFromPkcs12(pkcs12Bytes: ByteArray, secret: CharArray): Pair<ByteArray, ByteArray> {
+        val keyStore = try {
+            KeyStore.getInstance("PKCS12").apply {
+                load(ByteArrayInputStream(pkcs12Bytes), secret)
+            }
+        } catch (error: Exception) {
+            fail(classifyPkcs12Error(error))
+        }
+
+        val aliases = keyStore.aliases()
+        while (aliases.hasMoreElements()) {
+            val alias = aliases.nextElement()
+            val isKey = runCatching { keyStore.isKeyEntry(alias) }.getOrDefault(false)
+            if (!isKey) continue
+            val key = try {
+                keyStore.getKey(alias, secret)
+            } catch (error: Exception) {
+                fail(classifyPkcs12Error(error))
+            }
+            val cert = runCatching { keyStore.getCertificate(alias) as? X509Certificate }.getOrNull() ?: continue
+            if (key == null) continue
+            if (cert.publicKey !is RSAPublicKey || key !is RSAPrivateKey) {
+                fail(TlsCertificateErrorCode.UNSUPPORTED)
+            }
+            if (!"PKCS#8".equals(key.format, ignoreCase = true)) {
+                fail(TlsCertificateErrorCode.INVALID_FORMAT)
+            }
+            val certDer = runCatching { cert.encoded }.getOrNull() ?: fail(TlsCertificateErrorCode.INVALID_FORMAT)
+            val keyPkcs8 = key.encoded ?: fail(TlsCertificateErrorCode.INVALID_FORMAT)
+            if (certDer.isEmpty() || keyPkcs8.isEmpty()) fail(TlsCertificateErrorCode.INVALID_FORMAT)
+            return certDer to keyPkcs8
+        }
+        fail(TlsCertificateErrorCode.INVALID_FORMAT)
+    }
+
+    private fun classifyPkcs12Error(error: Throwable): TlsCertificateErrorCode {
+        var current: Throwable? = error
+        var depth = 0
+        while (current != null && depth < 16) {
+            if (current is UnrecoverableKeyException ||
+                current is UnrecoverableEntryException ||
+                current is BadPaddingException ||
+                current is AEADBadTagException
+            ) {
+                return TlsCertificateErrorCode.WRONG_PASSWORD
+            }
+            val message = current.message?.lowercase(Locale.ROOT).orEmpty()
+            if ("wrong password" in message ||
+                "password" in message && ("incorrect" in message || "invalid" in message || "verify" in message) ||
+                "mac check failed" in message ||
+                "mac verification" in message ||
+                "integrity check failed" in message ||
+                "decryption" in message
+            ) {
+                return TlsCertificateErrorCode.WRONG_PASSWORD
+            }
+            current = current.cause
+            depth++
+        }
+        return TlsCertificateErrorCode.INVALID_FORMAT
     }
 
     // ------------------------------------------------------------------- index
@@ -481,7 +640,7 @@ class TlsCertificateManager internal constructor(
     private class LiveCa(
         val index: CaIndex,
         val certificateDer: ByteArray,
-        private val certificate: X509Certificate
+        val certificate: X509Certificate
     ) {
         val caId get() = index.caId
         val caGeneration get() = index.caGeneration
@@ -692,12 +851,23 @@ class TlsCertificateManager internal constructor(
         /** The container stores one PKCS#8 block, so its record bound is the key bound. */
         private const val MAX_PRIVATE_KEY_BYTES = TlsEncryptedAsset.MAX_PLAINTEXT_RECORD_BYTES
         private const val MAX_CONTAINER_BYTES = 32768
+        /** 与 Go 引擎 ParseMaterial 的私钥上限（16 KiB）保持一致。 */
+        private const val MAX_IMPORT_PRIVATE_KEY_BYTES = 16384
+        private const val KEY_USAGE_KEY_CERT_SIGN = 5
+        private const val PKCS12_ALIAS = "layeranalyzer-ca"
+        internal const val MIN_BACKUP_PASSWORD_LENGTH = 6
+        internal const val MAX_BACKUP_PASSWORD_LENGTH = 256
+        internal const val MAX_PKCS12_BYTES = 65536
         private val INDEX_FIELDS = setOf(
             "schemaVersion", "caId", "caGeneration", "certificateSha256", "notAfterMillis",
             "previousCertificateSha256"
         )
         private val UUID_PATTERN = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         private val posix = java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
+
+        internal fun isValidExportPassword(password: CharArray): Boolean =
+            password.size in MIN_BACKUP_PASSWORD_LENGTH..MAX_BACKUP_PASSWORD_LENGTH &&
+                password.none { it.code < 0x20 || it.code == 0x7f }
 
         private fun fail(code: TlsCertificateErrorCode): Nothing = throw TlsCertificateException(code)
     }

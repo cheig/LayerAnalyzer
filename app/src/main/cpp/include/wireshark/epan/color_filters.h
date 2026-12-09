@@ -7,12 +7,15 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-#ifndef  __COLOR_FILTERS_H__
-#define  __COLOR_FILTERS_H__
+#pragma once
+#include <glib.h>
+#include <string.h>
 
 #include "ws_symbol_export.h"
 
 #include <wsutil/color.h>
+#include <wsutil/wmem/wmem_list.h>
+#include <wsutil/profile_inherit.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,20 +23,25 @@ extern "C" {
 
 struct epan_dissect;
 
-#define COLORFILTERS_FILE_NAME          "colorfilters"
+#define COLORING_RULES_FILE_NAME "coloring_rules.jsonc"
+/* Legacy name */
+#define COLORFILTERS_FILE_NAME "colorfilters"
 
 #define CONVERSATION_COLOR_PREFIX       "___conversation_color_filter___"
 /** @file
  *  Color filters.
  */
 
-/* Data for a color filter. */
+/**
+ * @brief Data for a color filter.
+ */
 typedef struct _color_filter {
-    gchar     *filter_name;         /* name of the filter */
-    gchar     *filter_text;         /* text of the filter expression */
+    char      *filter_name;         /* name of the filter */
+    char      *filter_text;         /* text of the filter expression */
     color_t    bg_color;            /* background color for packets that match */
     color_t    fg_color;            /* foreground color for packets that match */
-    gboolean   disabled;            /* set if the filter is disabled */
+    bool       enabled;             /* set if the filter is enabled */
+    char      *source_profile;      /* the parent profile the filter is inherited from, NULL if own */
 
                                     /* only used inside of color_filters.c */
     struct epan_dfilter *c_colorfilter;  /* compiled filter expression */
@@ -41,155 +49,255 @@ typedef struct _color_filter {
                                     /* only used outside of color_filters.c (beside init) */
 } color_filter_t;
 
-/** A color filter was added (while importing).
+/**
+ * @brief Tells whether a rule is a conversation (temporary) coloring rule.
+ * @param colorf the rule
+ * @return true if the rule name starts with CONVERSATION_COLOR_PREFIX
+ */
+static inline bool
+color_filter_is_tmp(const color_filter_t *colorf)
+{
+    return strncmp(colorf->filter_name, CONVERSATION_COLOR_PREFIX,
+                   strlen(CONVERSATION_COLOR_PREFIX)) == 0;
+}
+
+/** @brief A color filter was added (while importing).
  * (color_filters.c calls this for every filter coming in)
  *
  * @param colorf the new color filter
  * @param user_data from caller
  */
-typedef void (*color_filter_add_cb_func)(color_filter_t *colorf, gpointer user_data);
+typedef void (*color_filter_add_cb_func)(color_filter_t *colorf, void *user_data);
 
-/** Init the color filters (incl. initial read from file). */
-WS_DLL_PUBLIC gboolean color_filters_init(gchar** err_msg, color_filter_add_cb_func add_cb);
+/**
+ * @brief Init the color filters (incl. initial read from file).
+ * @param err_msg Pointer to a string that will receive an error message if the initialization fails.
+ * @param add_cb Callback function to be called when a color filter is added.
+ * @param app_env_var_prefix Prefix for application environment variables.
+ * @return true if the initialization was successful, false otherwise.
+ */
+WS_DLL_PUBLIC bool color_filters_init(char** err_msg, color_filter_add_cb_func add_cb, const char* app_env_var_prefix);
 
-/** Reload the color filters */
-WS_DLL_PUBLIC gboolean color_filters_reload(gchar** err_msg, color_filter_add_cb_func add_cb);
+/**
+ * @brief Reload the color filters
+ * @param err_msg Pointer to a string that will receive an error message if the reload fails.
+ * @param add_cb Callback function to be called when a color filter is added.
+ * @param app_env_var_prefix Prefix for application environment variables.
+ * @return true if the reload was successful, false otherwise.
+ */
+WS_DLL_PUBLIC bool color_filters_reload(char** err_msg, color_filter_add_cb_func add_cb, const char* app_env_var_prefix);
 
-/** Cleanup remaining color filter zombies */
+/**
+ * @brief Cleanup remaining color filter zombies
+ */
 WS_DLL_PUBLIC void color_filters_cleanup(void);
 
-/** Color filters currently used?
+/**
+ * @brief Check if color filters are currently used.
  *
- * @return TRUE, if filters are used
+ * @return true, if filters are used
  */
-WS_DLL_PUBLIC gboolean color_filters_used(void);
+WS_DLL_PUBLIC bool color_filters_used(void);
 
-/** Are there any temporary coloring filters used?
+/**
+ * @brief Are there any temporary coloring filters used?
  *
- * @return TRUE, if temporary coloring filters are used
+ * @return true, if temporary coloring filters are used
  */
-WS_DLL_PUBLIC gboolean tmp_color_filters_used(void);
+WS_DLL_PUBLIC bool tmp_color_filters_used(void);
 
-/** Get the filter string of a temporary color filter
+/**
+ * @brief Get the filter string of a temporary color filter
  *
  * @param filt_nr a number 1-10 pointing to a temporary color
  * @return the current filter string which is assigned to the specified slot, or NULL if not available.
  */
-WS_DLL_PUBLIC gchar*
-color_filters_get_tmp(guint8 filt_nr);
+WS_DLL_PUBLIC char*
+color_filters_get_tmp(uint8_t filt_nr);
 
-/** Set the filter string of a temporary color filter
+/**
+ * @brief Set the filter string of a temporary color filter
  *
  * @param filt_nr a number 1-10 pointing to a temporary color
  * @param filter the new filter-string
  * @param disabled whether the filter-rule should be disabled
  * @param err_msg a string with error message
  */
-WS_DLL_PUBLIC gboolean
-color_filters_set_tmp(guint8 filt_nr, const gchar *filter, gboolean disabled, gchar **err_msg);
+WS_DLL_PUBLIC bool
+color_filters_set_tmp(uint8_t filt_nr, const char *filter, bool disabled, char **err_msg);
 
-/** Get a temporary color filter.
+/**
+ * @brief Get a temporary color filter.
  *
  * @param filter_num A number from 1 to 10 specifying the color to fetch.
  * @return The corresponding color or NULL.
  */
 WS_DLL_PUBLIC const color_filter_t *
-color_filters_tmp_color(guint8 filter_num);
+color_filters_tmp_color(uint8_t filter_num);
 
-/** Reset the temporary color filters
+/**
+ * @brief Reset the temporary color filters
  *
+ * @param err_msg a string with error message
+ * @return true if successful, false otherwise
  */
-WS_DLL_PUBLIC gboolean
-color_filters_reset_tmp(gchar **err_msg);
+WS_DLL_PUBLIC bool
+color_filters_reset_tmp(char **err_msg);
 
-/* Prime the epan_dissect_t with all the compiler
+/**
+ * @brief Prime the epan_dissect_t with all the compiled
  * color filters of the current filter list.
  *
- * @param the epan dissector details
+ * Disabled filters count only when gui.coloring_rules_include_disabled
+ * is set.
+ *
+ * @param edt the epan dissector details
  */
 WS_DLL_PUBLIC void color_filters_prime_edt(struct epan_dissect *edt);
 
-/** Colorize a specific packet.
+/**
+ * @brief Check if any of the enabled compiled color filters of the current
+ * filter list depend on a given header field.
+ *
+ * Disabled filters count only when gui.coloring_rules_include_disabled
+ * is set.
+ *
+ * @param hfid The header field ID to check
+ * @return true if the color filter contains the header field.
+ */
+WS_DLL_PUBLIC bool
+color_filters_use_hfid(int hfid);
+
+/**
+ * @brief Check if any of the enabled compiled color filters of the current
+ * filter list depend on any field in a given protocol.
+ *
+ * Disabled filters count only when gui.coloring_rules_include_disabled
+ * is set.
+ *
+ * @param proto_id The protocol ID to check
+ * @return true if the color filter contains a field from the protocol
+ */
+WS_DLL_PUBLIC bool
+color_filters_use_proto(int proto_id);
+
+/**
+ * @brief Colorize a packet with ALL matching filters.
  *
  * @param edt the dissected packet
- * @return the matching color filter or NULL
+ * @param scope wmem allocator to use for the returned list (e.g. wmem_file_scope())
+ * @param matches output parameter: wmem_list_t of matching color_filter_t* (can be NULL)
+ * @param include_disabled also match disabled, non-conversation filters; they
+ * are added to matches but are never returned
+ * @return the first matching enabled color filter or NULL
  */
 WS_DLL_PUBLIC const color_filter_t *
-color_filters_colorize_packet(struct epan_dissect *edt);
+color_filters_colorize_packet_all(struct epan_dissect *edt,
+        wmem_allocator_t *scope, wmem_list_t **matches, bool include_disabled);
 
-/** Clone the currently active filter list.
+/**
+ * @brief Clone the currently active filter list.
  *
  * @param user_data will be returned by each call to color_filter_add_cb()
  * @param add_cb the callback function to add color filter
  */
-WS_DLL_PUBLIC void color_filters_clone(gpointer user_data, color_filter_add_cb_func add_cb);
+WS_DLL_PUBLIC void color_filters_clone(void *user_data, color_filter_add_cb_func add_cb);
 
-/** Load filters (import) from some other filter file.
+/**
+ * @brief Load filters (import) from some other filter file.
  *
  * @param path the path to the import file
  * @param user_data will be returned by each call to color_filter_add_cb()
  * @param err_msg a string with error message
  * @param add_cb the callback function to add color filter
- * @return TRUE, if read succeeded
+ * @return true, if read succeeded
  */
-WS_DLL_PUBLIC gboolean color_filters_import(const gchar *path, gpointer user_data, gchar **err_msg, color_filter_add_cb_func add_cb);
+WS_DLL_PUBLIC bool color_filters_import(const char *path, void *user_data, char **err_msg, color_filter_add_cb_func add_cb);
 
-/** Read filters from the global filter file (not the users file).
+/**
+ * @brief Read the coloring rules inherited from the parent profiles.
+ *
+ * Reads the rules of the parent profile and up, nearest parent first. Rules disabled in a parent, conversation rules and
+ * rules duplicating the name or filter of a rule from a nearer parent are
+ * skipped. A parent that does not inherit and has no coloring rules file,
+ * like the Default profile, contributes the global rules. Each rule passed
+ * to add_cb has inherited and source_profile set.
+ *
+ * @param user_data Data passed to add_cb.
+ * @param err_msg Set to a g_malloc()'d error message on failure.
+ * @param add_cb Called for each inherited rule.
+ * @param app_env_var_prefix The prefix for the application environment variable.
+ * @return true on success.
+ */
+WS_DLL_PUBLIC bool color_filters_read_inherited(void *user_data, char** err_msg, color_filter_add_cb_func add_cb, const char* app_env_var_prefix);
+
+/**
+ * @brief Read filters from the global filter file (not the users file).
  *
  * @param user_data will be returned by each call to color_filter_add_cb()
  * @param err_msg a string with error message
  * @param add_cb the callback function to add color filter
- * @return TRUE, if read succeeded
+ * @param app_env_var_prefix The prefix for the application environment variable used to get the global configuration directory.
+ * @return true, if read succeeded
  */
-WS_DLL_PUBLIC gboolean color_filters_read_globals(gpointer user_data, gchar** err_msg, color_filter_add_cb_func add_cb);
+WS_DLL_PUBLIC bool color_filters_read_globals(void *user_data, char** err_msg, color_filter_add_cb_func add_cb, const char* app_env_var_prefix);
 
 
-/** Apply a changed filter list.
+/**
+ * @brief Apply a changed filter list.
  *
  * @param tmp_cfl the temporary color filter list to apply
  * @param edit_cfl the edited permanent color filter list to apply
  * @param err_msg a string with error message
  */
-WS_DLL_PUBLIC gboolean color_filters_apply(GSList *tmp_cfl, GSList *edit_cfl, gchar** err_msg);
+WS_DLL_PUBLIC bool color_filters_apply(GSList *tmp_cfl, GSList *edit_cfl, char** err_msg);
 
-/** Save filters in users filter file.
+/**
+ * @brief Save filters in users filter file.
  *
  * @param cfl the filter list to write
  * @param err_msg a string with error message
- * @return TRUE if write succeeded
+ * @param app_name Proper name of the application (used in comment strings)
+ * @param app_env_var_prefix The prefix for the application environment variable used to get the global configuration directory.
+ * @return true if write succeeded
  */
-WS_DLL_PUBLIC gboolean color_filters_write(GSList *cfl, gchar** err_msg);
+WS_DLL_PUBLIC bool color_filters_write(GSList *cfl, const char* app_name, const char* app_env_var_prefix, char** err_msg);
 
-/** Save filters (export) to some other filter file.
+/**
+ * @brief Save filters (export) to some other filter file.
  *
  * @param path the path to the filter file
  * @param cfl the filter list to write
- * @param only_selected TRUE if only the selected filters should be saved
+ * @param only_selected true if only the selected filters should be saved
  * @param err_msg a string with error message
- * @return TRUE, if write succeeded
+ * @param app_name Proper name of the application (used in comment strings)
+ * @return true, if write succeeded
  */
-WS_DLL_PUBLIC gboolean color_filters_export(const gchar *path, GSList *cfl, gboolean only_selected, gchar** err_msg);
+WS_DLL_PUBLIC bool color_filters_export(const char *path, GSList *cfl, bool only_selected, const char* app_name, char** err_msg);
 
-/** Create a new color filter (g_malloc'ed).
+/**
+ * @brief Create a new color filter (g_malloc'ed).
  *
  * @param name the name of the filter
  * @param filter_string the filter string
  * @param bg_color background color
  * @param fg_color foreground color
- * @param disabled gboolean
+ * @param enabled bool
  * @return the new color filter
  */
 WS_DLL_PUBLIC color_filter_t *color_filter_new(
-    const gchar *name, const gchar *filter_string,
-    color_t *bg_color, color_t *fg_color, gboolean disabled);
+    const char *name, const char *filter_string,
+    color_t *bg_color, color_t *fg_color, bool enabled);
 
-/** Delete a single color filter (g_free'ed).
+/**
+ * @brief Delete a single color filter (g_free'ed).
  *
  * @param colorf the color filter to be removed
  */
 WS_DLL_PUBLIC void color_filter_delete(color_filter_t *colorf);
 
-/** Delete a filter list including all entries.
+/**
+ * @brief Delete a filter list including all entries.
  *
  * @param cfl the filter list to delete
  */
@@ -198,8 +306,6 @@ WS_DLL_PUBLIC void color_filter_list_delete(GSList **cfl);
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
-
-#endif
 
 /*
  * Editor modelines  -  https://www.wireshark.org/tools/modelines.html

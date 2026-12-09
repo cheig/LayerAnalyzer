@@ -194,8 +194,11 @@ class PacketRepository(
         handle != 0L && handle == scopedReadsHandle
     @Volatile
     private var currentFile: FileSessionInfo? = null
+    @Volatile
     private var firstPacketTimestamp: Double = 0.0
+    @Volatile
     private var timeDisplayFormat: TimeDisplayFormat = TimeDisplayFormat.Relative
+    @Volatile
     private var activeDisplayFilter: String = ""
     private val appliedDecodeAsEntries = mutableSetOf<Pair<String, Int>>()
 
@@ -254,7 +257,8 @@ class PacketRepository(
         // Cancellation is lock-free on the native side. Signal it before
         // closeFile waits for the session lifetime write lock.
         NativeEngine.cancelLongRunningOperations()
-        resetAppliedDecodeAsRules()
+        // 会话即将由 NativeEngine.closeFile 销毁，直接清空本地记录，避免在关闭路径反复重建解析状态。
+        appliedDecodeAsEntries.clear()
         val closingSession = sessionPtr
         if (closingSession != 0L) {
             NativeEngine.closeFile(closingSession)
@@ -269,6 +273,11 @@ class PacketRepository(
     override fun currentFile(): FileSessionInfo? = currentFile
 
     override fun currentSessionHandle(): Long = sessionPtr
+
+    /**
+     * 在分析读锁保护下执行同步原生读取，禁止在 [block] 内存在挂起点。
+     */
+    fun <T> withAnalysisRead(block: (Long) -> T): T = analysisGate.read { block(sessionPtr) }
 
     override fun cancelLongRunningOperations() {
         NativeEngine.cancelLongRunningOperations()
@@ -345,7 +354,7 @@ class PacketRepository(
         return analysisGate.read {
             if (sessionPtr == 0L || start < 0 || count <= 0) return@read emptyList()
             val coreSummaries = NativeEngine.getPacketSummaries(sessionPtr, start, count)
-            return@read coreSummaries.map { core ->
+            return@read coreSummaries.filterNotNull().map { core ->
                 PacketSummary(
                     frameNumber = core.num.toLong(),
                     time = String.format(Locale.US, "%.6f", core.time),
@@ -1197,14 +1206,6 @@ class PacketRepository(
             }.getOrDefault(String.format(Locale.US, "%.6f", timestamp))
             TimeDisplayFormat.Delta -> String.format(Locale.US, "+0.000000")
         }
-    }
-
-    private fun resetAppliedDecodeAsRules() {
-        if (sessionPtr == 0L) return
-        appliedDecodeAsEntries.toList().forEach { (table, port) ->
-            NativeEngine.resetDecodeAs(sessionPtr, table, port)
-        }
-        appliedDecodeAsEntries.clear()
     }
 
     private fun renderProtocolNode(node: ProtocolNode, appendLine: (String) -> Unit, level: Int = 0) {

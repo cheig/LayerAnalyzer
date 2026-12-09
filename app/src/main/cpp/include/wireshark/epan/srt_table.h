@@ -7,10 +7,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-
-#ifndef __SRT_TABLE_H__
-#define __SRT_TABLE_H__
-
+#pragma once
 #include "tap.h"
 #include "timestats.h"
 #include <epan/wmem_scopes.h>
@@ -42,7 +39,7 @@ struct register_srt;
 struct _srt_data_t;
 typedef void (*srt_proc_table_cb)(srt_stat_table* rst, int indx, struct _srt_data_t* gui_data);
 typedef void (*srt_init_cb)(struct register_srt* srt, GArray* srt_array);
-typedef guint (*srt_param_handler_cb)(struct register_srt* srt, const char* opt_arg, char** err);
+typedef unsigned (*srt_param_handler_cb)(struct register_srt* srt, const char* opt_arg, char** err);
 
 /** tap data
  */
@@ -53,6 +50,10 @@ typedef struct _srt_data_t {
 
 /** Structure for information about a registered service response table */
 typedef struct register_srt register_srt_t;
+
+/** Initialize the service response time system.
+ */
+extern void srt_table_init(void);
 
 /** Register the service response time table for the srt windows.
  *
@@ -135,13 +136,13 @@ WS_DLL_PUBLIC void free_srt_table(register_srt_t *srt, GArray* srt_array);
  */
 WS_DLL_PUBLIC void reset_srt_table(GArray* srt_array);
 
-/** Interator to walk srt tables and execute func
+/** Iterator to walk srt tables and execute func
  * Used for initialization
  *
- * @param func action to be performed on all converation tables
+ * @param func action to be performed on all conversation tables
  * @param user_data any data needed to help perform function
  */
-WS_DLL_PUBLIC void srt_table_iterate_tables(wmem_foreach_func func, gpointer user_data);
+WS_DLL_PUBLIC void srt_table_iterate_tables(wmem_foreach_func func, void *user_data);
 
 /** Return filter used for register_tap_listener
  *
@@ -165,7 +166,14 @@ WS_DLL_PUBLIC void srt_table_dissector_init(register_srt_t* srt, GArray* srt_arr
  * @param srt Registered SRT
  * @return SRT tap string
  */
-WS_DLL_PUBLIC gchar* srt_table_get_tap_string(register_srt_t* srt);
+WS_DLL_PUBLIC char* srt_table_get_tap_string(register_srt_t* srt);
+
+/** Helper function to get handler of parameter
+ *
+ * @param srt Registered SRT
+ * @return Parameter function handler for the table
+ */
+WS_DLL_PUBLIC srt_param_handler_cb srt_table_get_param_handler_cb(register_srt_t* srt);
 
 /** Init an srt table data structure.
  *
@@ -201,8 +209,6 @@ WS_DLL_PUBLIC void add_srt_table_data(srt_stat_table *rst, int proc_index, const
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
-
-#endif /* __SRT_TABLE_H__ */
 
 /*
  * Editor modelines

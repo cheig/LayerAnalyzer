@@ -122,8 +122,9 @@ open class LiveCaptureVpnService : VpnService() {
 
     override fun onRevoke() {
         pendingStart = null
+        // 不同步调用 super.onRevoke()，避免其立即 stopSelf() 剥夺前台服务优先级，
+        // 导致 runCapture 的 finally 尚未完成 PCAP/TLS/manifest 落盘即被系统降级。
         stopCapture()
-        super.onRevoke()
     }
 
     override fun onDestroy() {
@@ -158,9 +159,13 @@ open class LiveCaptureVpnService : VpnService() {
                 else postedNotificationTlsState ?: CaptureNotificationTlsState.NOT_INTERCEPTING
             startForeground(NOTIFICATION_ID, buildNotification(notificationState))
         } catch (error: Exception) {
-            stopCapture()
-            LiveCaptureStore.fail(error.message ?: getString(R.string.error_capture_notification))
-            stopSelfResult(latestStartId)
+            if (canStart) {
+                synchronized(lifecycleLock) { lifecycle = CaptureLifecycle.Idle }
+                LiveCaptureStore.fail(error.message ?: getString(R.string.error_capture_notification))
+                stopSelfResult(latestStartId)
+            } else {
+                Log.w(LOG_TAG, "启动前台通知失败，保留当前抓包会话。", error)
+            }
             return
         }
         if (!canStart) {
@@ -652,6 +657,9 @@ open class LiveCaptureVpnService : VpnService() {
             if (!Tun2SocksBridge.isRunning()) {
                 throw IOException("TUN forwarding engine stopped unexpectedly.")
             }
+            if (!session.socksSessionStats().running) {
+                throw IOException("Local SOCKS5 forwarding server stopped unexpectedly.")
+            }
             if (!diagnosticChecked && SystemClock.elapsedRealtime() >= diagnosticAt) {
                 val stats = runCatching { Tun2SocksBridge.getStats() }.getOrNull()
                 if (stats != null && stats.size == 4 && stats[0] > 0L) {
@@ -1103,9 +1111,13 @@ open class LiveCaptureVpnService : VpnService() {
         private val failureLock = Any()
 
         @Volatile
+        private var pumpsStarted = false
+
+        @Volatile
         private var failure: Throwable? = null
 
         fun startPumps() {
+            pumpsStarted = true
             Thread(
                 {
                     pump(
@@ -1139,7 +1151,7 @@ open class LiveCaptureVpnService : VpnService() {
                     // and cannot decrypt an otherwise complete TLS connection.
                     // record only copies into the bounded queue (no disk I/O).
                     sink.record(buffer, length)
-                    writePacket(destination, buffer, length)
+                    writePacket(destination, buffer, length) { stopRequested.get() || !forwarding.get() }
                 }
             } catch (error: Throwable) {
                 if (forwarding.get()) {
@@ -1156,8 +1168,10 @@ open class LiveCaptureVpnService : VpnService() {
 
         fun isForwarding(): Boolean = forwarding.get()
 
-        fun awaitPumps(timeoutMillis: Long): Boolean =
-            pumpsFinished.await(timeoutMillis, TimeUnit.MILLISECONDS)
+        fun awaitPumps(timeoutMillis: Long): Boolean {
+            if (!pumpsStarted) return false
+            return pumpsFinished.await(timeoutMillis, TimeUnit.MILLISECONDS)
+        }
 
         fun pumpFailure(): Throwable? = synchronized(failureLock) { failure }
 
@@ -1506,6 +1520,7 @@ private fun readPacket(fd: FileDescriptor, buffer: ByteArray): Int {
     val ready = try {
         Os.poll(arrayOf(pollFd), PACKET_POLL_TIMEOUT_MILLIS)
     } catch (error: ErrnoException) {
+        if (error.errno == OsConstants.EINTR) return 0
         throw IOException("Unable to poll packet relay.", error)
     }
     if (ready == 0) return 0
@@ -1529,13 +1544,19 @@ private fun readPacket(fd: FileDescriptor, buffer: ByteArray): Int {
     }
 }
 
-private fun writePacket(fd: FileDescriptor, buffer: ByteArray, length: Int) {
+private fun writePacket(
+    fd: FileDescriptor,
+    buffer: ByteArray,
+    length: Int,
+    stopRequested: () -> Boolean
+) {
     while (true) {
+        if (stopRequested()) throw EOFException("Capture stopped.")
         try {
             val written = Os.write(fd, buffer, 0, length)
             if (written == length) return
             if (written == 0) {
-                waitForWritablePacketRelay(fd)
+                waitForWritablePacketRelay(fd, stopRequested)
                 continue
             }
             // Both TUN and the SOCK_SEQPACKET relay require one complete IP
@@ -1546,7 +1567,7 @@ private fun writePacket(fd: FileDescriptor, buffer: ByteArray, length: Int) {
             if (
                 error.errno == OsConstants.EAGAIN
             ) {
-                waitForWritablePacketRelay(fd)
+                waitForWritablePacketRelay(fd, stopRequested)
                 continue
             }
             throw IOException("Unable to write packet relay.", error)
@@ -1554,15 +1575,17 @@ private fun writePacket(fd: FileDescriptor, buffer: ByteArray, length: Int) {
     }
 }
 
-private fun waitForWritablePacketRelay(fd: FileDescriptor) {
+private fun waitForWritablePacketRelay(fd: FileDescriptor, stopRequested: () -> Boolean) {
     val pollFd = StructPollfd().apply {
         this.fd = fd
         events = OsConstants.POLLOUT.toShort()
     }
     while (true) {
+        if (stopRequested()) throw EOFException("Capture stopped.")
         val ready = try {
             Os.poll(arrayOf(pollFd), PACKET_POLL_TIMEOUT_MILLIS)
         } catch (error: ErrnoException) {
+            if (error.errno == OsConstants.EINTR) continue
             throw IOException("Unable to poll packet relay for writing.", error)
         }
         if (ready == 0) continue

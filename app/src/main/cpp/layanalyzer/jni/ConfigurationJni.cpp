@@ -53,11 +53,26 @@ Java_com_example_layanalyzer_NativeEngine_applyDecodeAs(JNIEnv *env,
     return new_java_string(env, dump_json(result));
   }
 
+  if (!jTableName || !jDissectorName) {
+    result["error"] = "Decode As table and protocol are required.";
+    return new_java_string(env, dump_json(result));
+  }
   const char *tableChars = env->GetStringUTFChars(jTableName, nullptr);
-  const char *dissectorChars = env->GetStringUTFChars(jDissectorName, nullptr);
-  std::string tableName = tableChars ? tableChars : "";
-  std::string dissectorName = dissectorChars ? dissectorChars : "";
+  if (!tableChars) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    result["error"] = "Failed to read Decode As table.";
+    return new_java_string(env, dump_json(result));
+  }
+  std::string tableName(tableChars);
   env->ReleaseStringUTFChars(jTableName, tableChars);
+
+  const char *dissectorChars = env->GetStringUTFChars(jDissectorName, nullptr);
+  if (!dissectorChars) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    result["error"] = "Failed to read Decode As protocol.";
+    return new_java_string(env, dump_json(result));
+  }
+  std::string dissectorName(dissectorChars);
   env->ReleaseStringUTFChars(jDissectorName, dissectorChars);
 
   if (tableName.empty() || dissectorName.empty()) {
@@ -91,8 +106,17 @@ Java_com_example_layanalyzer_NativeEngine_resetDecodeAs(JNIEnv *env,
     result["error"] = "No capture is open.";
     return new_java_string(env, dump_json(result));
   }
+  if (!jTableName) {
+    result["error"] = "Decode As table is required.";
+    return new_java_string(env, dump_json(result));
+  }
   const char *tableChars = env->GetStringUTFChars(jTableName, nullptr);
-  std::string tableName = tableChars ? tableChars : "";
+  if (!tableChars) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    result["error"] = "Failed to read Decode As table.";
+    return new_java_string(env, dump_json(result));
+  }
+  std::string tableName(tableChars);
   env->ReleaseStringUTFChars(jTableName, tableChars);
   if (tableName.empty()) {
     result["error"] = "Decode As table is required.";
@@ -208,9 +232,16 @@ Java_com_example_layanalyzer_NativeEngine_setEspDecryptionMode(JNIEnv *env,
                                                                jobject /* this */,
                                                                jlong sessionPtr,
                                                                jstring jMode) {
-  const char *mode_chars = env->GetStringUTFChars(jMode, nullptr);
-  const std::string mode = mode_chars ? mode_chars : "";
-  if (mode_chars) env->ReleaseStringUTFChars(jMode, mode_chars);
+  std::string mode;
+  if (jMode) {
+    const char *mode_chars = env->GetStringUTFChars(jMode, nullptr);
+    if (mode_chars) {
+      mode = mode_chars;
+      env->ReleaseStringUTFChars(jMode, mode_chars);
+    } else if (env->ExceptionCheck()) {
+      env->ExceptionClear();
+    }
+  }
 
   json root = {{"schemaVersion", 1},
                {"mode", mode},

@@ -8,10 +8,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-
-#ifndef __SMINMPEC_H__
-#define __SMINMPEC_H__
-
+#pragma once
 /*
  * These are SMI Network Management Private Enterprise Codes for
  * organizations; see
@@ -50,6 +47,7 @@
 #define VENDOR_NOMADIX               3309
 #define VENDOR_T_MOBILE              3414 /* Former VoiceStream Wireless, Inc. */
 #define VENDOR_BROADBAND_FORUM       3561 /* Former ADSL Forum */
+#define VENDOR_NOKIA                 3729
 #define VENDOR_ZTE                   3902
 #define VENDOR_SIEMENS               4329
 #define VENDOR_CABLELABS             4491
@@ -87,5 +85,3 @@
 #define VENDOR_ERICSSON_CANADA_INC  46098u
 #define VENDOR_NIAGARA_NETWORKS     47729u
 #define VENDOR_CISCO_WIFI           4232704
-
-#endif /* __SMINMPEC_H__ */

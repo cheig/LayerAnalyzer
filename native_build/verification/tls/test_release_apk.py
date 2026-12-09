@@ -4,7 +4,7 @@ import struct
 import unittest
 
 from check_release_apk import (CALLBACK, CALLBACK_METHODS, EXCEPTION, NATIVE, PROGRESS_CALLBACK_METHODS, TLS_METHODS,
-                               check_dex, dependency_closure, jni_name, scan_entry)
+                               WIRESHARK_REQUIRED_EXPORTS, check_dex, check_wireshark_exports, dependency_closure, jni_name, scan_entry)
 from dex_contract import read_dex
 
 
@@ -159,6 +159,12 @@ class ReleaseApkTest(unittest.TestCase):
             struct.pack_into("<II", data, offset, count, start)
         struct.pack_into("<8I", data, class_defs, 0, 1, 0xffffffff, 0, 0, 0, class_data, 0)
         self.assertEqual({("defined", "()V")}, set(read_dex(data)["Ltest;"]["methods"]))
+
+    def test_wireshark_exports_rejects_stale_library(self):
+        check_wireshark_exports(WIRESHARK_REQUIRED_EXPORTS)
+        for bad in (["layanalyzer_addr_resolv_scope_fix_v1"], sorted(WIRESHARK_REQUIRED_EXPORTS)[:-1]):
+            with self.assertRaisesRegex(ValueError, r"Wireshark 5\.0\+ ABI exports missing"):
+                check_wireshark_exports(bad)
 
 
 if __name__ == "__main__":

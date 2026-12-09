@@ -98,9 +98,6 @@ class OpenAiResponsesModelClient(
 
         val output = root.optJSONArray("output")
             ?: return AgentModelResponse.Failure(AiModelErrors.malformed("missing_output"), usage)
-        val toolCalls = parseToolCalls(output)
-        if (toolCalls.isNotEmpty()) return AgentModelResponse.ToolCalls(toolCalls, usage)
-
         if (hasRefusal(output)) {
             return AgentModelResponse.Refusal(
                 reason = "provider_refusal",
@@ -114,16 +111,31 @@ class OpenAiResponsesModelClient(
             )
         }
 
+        val status = root.optString("status")
         val incompleteReason = root.optJSONObject("incomplete_details")?.optString("reason")
-        if (root.optString("status").equals("incomplete", ignoreCase = true) &&
-            incompleteReason.equals("max_output_tokens", ignoreCase = true)
+        val toolCalls = parseToolCalls(output)
+        // 先检查响应是否被截断（status == incomplete），避免半截 tool_call 以 {} 空参数执行
+        if (status.equals("incomplete", ignoreCase = true) &&
+            (incompleteReason.equals("max_output_tokens", ignoreCase = true) ||
+                (incompleteReason.isNullOrBlank() && (toolCalls.isNotEmpty() || hasFunctionCall(output))))
         ) {
-            return AgentModelResponse.Failure(outputTruncatedError(), usage)
+            val target = if (toolCalls.isNotEmpty() || hasFunctionCall(output)) {
+                AgentTruncationTarget.ToolCalls
+            } else {
+                AgentTruncationTarget.FinalReport
+            }
+            return AgentModelResponse.Failure(
+                outputTruncatedError(
+                    target = target,
+                    finishReason = incompleteReason?.takeIf { it.isNotBlank() } ?: status
+                ),
+                usage
+            )
         }
+        if (toolCalls.isNotEmpty()) return AgentModelResponse.ToolCalls(toolCalls, usage)
 
         val content = outputText(output).ifBlank { root.optString("output_text") }
-        val providerFinishReason = incompleteReason?.takeIf { it.isNotBlank() }
-            ?: root.optString("status")
+        val providerFinishReason = incompleteReason?.takeIf { it.isNotBlank() } ?: status
         val decoded = decodeFinalReportContent(content, providerFinishReason)
         decoded.error?.let { return AgentModelResponse.Failure(it, usage) }
         return AgentModelResponse.Final(report = requireNotNull(decoded.report), usage = usage)
@@ -316,6 +328,13 @@ class OpenAiResponsesModelClient(
                 if (part.optString("type") == "output_text") append(part.optString("text"))
             }
         }
+    }
+
+    private fun hasFunctionCall(output: JSONArray): Boolean {
+        for (index in 0 until output.length()) {
+            if (output.optJSONObject(index)?.optString("type") == "function_call") return true
+        }
+        return false
     }
 
     private fun hasRefusal(output: JSONArray): Boolean {

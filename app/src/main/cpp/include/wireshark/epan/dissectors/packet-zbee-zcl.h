@@ -13,16 +13,18 @@
 #ifndef PACKET_ZBEE_ZCL_H
 #define PACKET_ZBEE_ZCL_H
 
+#include <wsutil/epochs.h>
+
 /*  Structure to contain the ZCL frame information */
 typedef struct{
-    gboolean    mfr_spec;
-    gboolean    direction;
-    gboolean    disable_default_resp;
+    bool        mfr_spec;
+    bool        direction;
+    bool        disable_default_resp;
 
-    guint8      frame_type;
-    guint16     mfr_code;
-    guint8      tran_seqno;
-    guint8      cmd_id;
+    uint8_t     frame_type;
+    uint16_t    mfr_code;
+    uint8_t     tran_seqno;
+    uint8_t     cmd_id;
 } zbee_zcl_packet;
 
 /* ZCL Commands */
@@ -45,8 +47,8 @@ typedef struct{
 #define ZBEE_ZCL_CMD_WRITE_ATTR_STRUCT_RESP     0x10
 #define ZBEE_ZCL_CMD_DISCOVER_CMDS_REC          0x11
 #define ZBEE_ZCL_CMD_DISCOVER_CMDS_REC_RESP     0x12
-#define ZBEE_ZCL_CMD_DISCOVER_CMDS_GEN          0X13
-#define ZBEE_ZCL_CMD_DISCOVER_CMDS_GEN_RESP     0X14
+#define ZBEE_ZCL_CMD_DISCOVER_CMDS_GEN          0x13
+#define ZBEE_ZCL_CMD_DISCOVER_CMDS_GEN_RESP     0x14
 #define ZBEE_ZCL_CMD_DISCOVER_ATTR_EXTENDED     0x15
 #define ZBEE_ZCL_CMD_DISCOVER_ATTR_EXTENDED_RESP 0x16
 
@@ -124,17 +126,9 @@ typedef struct{
 #define ZBEE_ZCL_UNKNOWN            0xff
 
 /* ZCL Miscellaneous */
-#define ZBEE_ZCL_INVALID_STR_LENGTH             0xff
-#define ZBEE_ZCL_INVALID_LONG_STR_LENGTH        0xffff
-#define ZBEE_ZCL_NUM_INDIVIDUAL_ETT             2
-#define ZBEE_ZCL_NUM_ATTR_ETT                   64
-#define ZBEE_ZCL_NUM_IND_FIELD                  16
-#define ZBEE_ZCL_NUM_ARRAY_ELEM_ETT             16
-#define ZBEE_ZCL_NUM_TOTAL_ETT                  (ZBEE_ZCL_NUM_INDIVIDUAL_ETT + ZBEE_ZCL_NUM_ATTR_ETT + ZBEE_ZCL_NUM_ARRAY_ELEM_ETT)
 #define ZBEE_ZCL_DIR_REPORTED                   0
 #define ZBEE_ZCL_DIR_RECEIVED                   1
-/* seconds elapsed from year 1970 to 2000 */
-#define ZBEE_ZCL_NSTIME_UTC_OFFSET              (((3*365 + 366)*7 + 2*365)*24*3600)
+
 #define IS_ANALOG_SUBTYPE(x)    ( (x & 0xF0) == 0x20 || (x & 0xF8) == 0x38 || (x & 0xF8) == 0xE0 )
 
 /* ZCL Status Enumerations */
@@ -184,7 +178,7 @@ typedef struct{
 /* ZigBee ZCL Cluster Key */
 #define ZCL_CLUSTER_MFR_KEY(cluster_id,mfr_code)    (((mfr_code)<<16) | (cluster_id))
 
-typedef void (*zbee_zcl_fn_attr_data)(proto_tree *tree, tvbuff_t *tvb, guint *offset, guint16 attr_id, guint data_type, gboolean client_attr);
+typedef void (*zbee_zcl_fn_attr_data)(proto_tree *tree, packet_info* pinfo, tvbuff_t *tvb, unsigned *offset, uint16_t attr_id, unsigned data_type, bool client_attr);
 
 typedef struct _zbee_zcl_cluster_desc {
     int         proto_id;
@@ -195,8 +189,8 @@ typedef struct _zbee_zcl_cluster_desc {
     int         hf_attr_client_id;
     int         hf_cmd_rx_id;
     int         hf_cmd_tx_id;
-    guint16     cluster_id;
-    guint16     mfr_code;
+    uint16_t    cluster_id;
+    uint16_t    mfr_code;
     zbee_zcl_fn_attr_data fn_attr_data;
 } zbee_zcl_cluster_desc;
 
@@ -204,24 +198,27 @@ extern const value_string zbee_zcl_short_data_type_names[];
 extern const value_string zbee_mfr_code_names[];
 extern const value_string zbee_zcl_status_names[];
 
+extern const time_value_string now_strings[];
+extern const time_value_string zbee_zcl_utctime_strings[];
+
 /* Dissector functions */
-extern void dissect_zcl_read_attr (tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint *offset, guint16 cluster_id, guint16 mfr_code, gboolean direction);
-extern void dissect_zcl_write_attr (tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint *offset, guint16 cluster_id, guint16 mfr_code, gboolean direction);
-extern void dissect_zcl_report_attr(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, guint *offset, guint16 cluster_id, guint16 mfr_code, gboolean direction);
-extern void dissect_zcl_read_attr_resp (tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint *offset, guint16 cluster_id, guint16 mfr_code, gboolean direction);
-extern void dissect_zcl_attr_id(tvbuff_t *tvb, proto_tree *tree, guint *offset, guint16 cluster_id, guint16 mfr_code, gboolean client_attr);
-extern void dissect_zcl_attr_data_type_val(tvbuff_t *tvb, proto_tree *tree, guint *offset, guint16 attr_id, guint16 cluster_id, guint16 mfr_code, gboolean client_attr);
-extern guint dissect_zcl_attr_uint8 (tvbuff_t *tvb, proto_tree *tree, guint *offset, int *length);
+extern void dissect_zcl_read_attr (tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned *offset, uint16_t cluster_id, uint16_t mfr_code, bool direction);
+extern void dissect_zcl_write_attr (tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned *offset, uint16_t cluster_id, uint16_t mfr_code, bool direction);
+extern void dissect_zcl_report_attr(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, unsigned *offset, uint16_t cluster_id, uint16_t mfr_code, bool direction);
+extern void dissect_zcl_read_attr_resp (tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, unsigned *offset, uint16_t cluster_id, uint16_t mfr_code, bool direction);
+extern void dissect_zcl_attr_id(tvbuff_t *tvb, proto_tree *tree, unsigned *offset, uint16_t cluster_id, uint16_t mfr_code, bool client_attr);
+extern void dissect_zcl_attr_data_type_val(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, unsigned *offset, uint16_t attr_id, uint16_t cluster_id, uint16_t mfr_code, bool client_attr);
+extern unsigned dissect_zcl_attr_uint8 (tvbuff_t *tvb, proto_tree *tree, unsigned *offset, int *length);
 
 /* Helper functions */
 
 /* Exported DLL functions */
-WS_DLL_PUBLIC void decode_zcl_time_in_100ms (gchar *s, guint16 value);
-WS_DLL_PUBLIC void decode_zcl_time_in_seconds (gchar *s, guint16 value);
-WS_DLL_PUBLIC void decode_zcl_time_in_minutes (gchar *s, guint16 value);
-WS_DLL_PUBLIC void dissect_zcl_attr_data (tvbuff_t *tvb, proto_tree *tree, guint *offset, guint data_type, gboolean client_attr);
+WS_DLL_PUBLIC void decode_zcl_time_in_100ms (char *s, uint16_t value);
+WS_DLL_PUBLIC void decode_zcl_time_in_seconds (char *s, uint16_t value);
+WS_DLL_PUBLIC void decode_zcl_time_in_minutes (char *s, uint16_t value);
+WS_DLL_PUBLIC void dissect_zcl_attr_data (tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, unsigned *offset, unsigned data_type, bool client_attr);
 
-WS_DLL_PUBLIC void zbee_zcl_init_cluster(const char *proto_abbrev, int proto, gint ett, guint16 cluster_id, guint16 mfr_code, int hf_attr_server_id, int hf_attr_client_id, int hf_cmd_rx_id, int hf_cmd_tx_id, zbee_zcl_fn_attr_data fn_attr_data);
+WS_DLL_PUBLIC void zbee_zcl_init_cluster(const char *proto_abbrev, int proto, int ett, uint16_t cluster_id, uint16_t mfr_code, int hf_attr_server_id, int hf_attr_client_id, int hf_cmd_rx_id, int hf_cmd_tx_id, zbee_zcl_fn_attr_data fn_attr_data);
 
 /* Cluster-specific commands and parameters */
 #define ZBEE_ZCL_CSC_IAS_ZONE_C_ERC_NEP             0x02
@@ -252,5 +249,18 @@ WS_DLL_PUBLIC void zbee_zcl_init_cluster(const char *proto_abbrev, int proto, gi
 #define ZBEE_ZCL_CSC_THERMOSTAT_C_SWS_SP_C          0x02
 #define ZBEE_ZCL_CSC_THERMOSTAT_C_SWS_SP_H          0x01
 #define ZBEE_ZCL_CSC_THERMOSTAT_S_GWSR              0x00
+
+/*
+ * Convert a given Zigbee time value to an nstime_t, for initializing
+ * fields in a time_value_string.
+ *
+ * This might overflow when converted to a time_t, e.g. with 32-bit
+ * signed integer time_t. EPOCH_DELTA_2000_01_01_00_00_00_UTC is a
+ * UINT64_C so we can do this test to prevent overflow safely.
+ * Make sure to coordinate with whatever proto.c get_time_value()
+ * does with overflow of an ENC_TIME_ZBEE_ZCL.
+ */
+#define NSTIME_INIT_ZBEE(t) \
+    NSTIME_INIT_SECS(MIN(((uint32_t)(t)) + EPOCH_DELTA_2000_01_01_00_00_00_UTC, TIME_T_MAX))
 
 #endif /* PACKET_ZBEE_ZCL_H*/

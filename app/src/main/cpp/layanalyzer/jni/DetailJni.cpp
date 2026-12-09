@@ -146,7 +146,7 @@ static std::string recursive_tree_walk(
     // back into a display filter, where a transcoded value would look valid
     // while never matching the captured bytes.
     std::string label = get_node_text(finfo);
-    if (label.empty() && finfo->hfinfo) {
+    if (label.empty() && finfo->hfinfo && finfo->hfinfo->name) {
       label = finfo->hfinfo->name;
     }
     if (source_data && finfo->hfinfo && is_text_type(finfo->hfinfo->type)) {
@@ -333,8 +333,8 @@ Java_com_example_layanalyzer_NativeEngine_getPacketBytes(JNIEnv *env,
     int err = 0;
     gchar *err_info = nullptr;
     FrameRead packet_frame;
-    if (!wtap_seek_read(session->wth, offset, &packet_frame.rec,
-                        &packet_frame.buf, &err, &err_info)) {
+    if (!wtap_seek_read(session->wth, offset, &packet_frame.rec, &err,
+                        &err_info)) {
       LOGE("Failed to read bytes for frame %d: %s", packetIndex,
            err_info ? err_info : "unknown");
       g_free(err_info);
@@ -343,13 +343,13 @@ Java_com_example_layanalyzer_NativeEngine_getPacketBytes(JNIEnv *env,
 
     prepare_packet_record(session->wth, &packet_frame.rec);
     const size_t length = packet_data_length(&packet_frame.rec,
-                                             &packet_frame.buf);
+                                             &packet_frame.rec.data);
     if (length > static_cast<size_t>(std::numeric_limits<jsize>::max())) {
       LOGE("Frame %d is too large for a Java byte array: %zu bytes", packetIndex,
            length);
       return env->NewByteArray(0);
     }
-    const guint8 *data = ws_buffer_start_ptr(&packet_frame.buf);
+    const guint8 *data = ws_buffer_start_ptr(&packet_frame.rec.data);
     if (data && length > 0) packet_bytes.assign(data, data + length);
   }
 

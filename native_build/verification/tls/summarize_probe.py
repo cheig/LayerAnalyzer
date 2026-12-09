@@ -79,7 +79,7 @@ def summarize(root: Path) -> dict:
                 data = json.loads((directory / "report.json").read_text(encoding="utf-8"))
                 assert data["schemaVersion"] == 1 and data["fixtureId"] == fixture
                 assert data["complete"] is True and data["abi"] == abi and data["api"] >= 26
-                assert "4.0.10" in data["embeddedVersion"]
+                assert "5.0.0" in data["embeddedVersion"]
                 assert data["captureMethod"] == "Android VpnService TUN / original packet relay"
                 assert data["fdRecovered"] is True and data["fdFinal"] <= data["fdBaseline"]
                 assert data["routeReleaseMillis"] <= 2000 and data["stopMillis"] <= 5000

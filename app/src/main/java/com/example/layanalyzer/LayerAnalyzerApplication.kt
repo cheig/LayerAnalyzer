@@ -6,6 +6,7 @@ package com.example.layanalyzer
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.util.Log
 import androidx.multidex.MultiDexApplication
 import com.example.layanalyzer.capture.tls.TlsAssetException
@@ -201,10 +202,17 @@ class LayerAnalyzerApplication : MultiDexApplication() {
         )
     }
 
+    private val sharedAgentHttpClient: okhttp3.OkHttpClient by lazy {
+        OkHttpAgentHttpTransport.defaultClient()
+    }
+
     /** Lists the models a BYOK provider advertises via its `/models` endpoint. */
     val providerModelFetcher: ProviderModelFetcher by lazy {
         ProviderModelFetcher(
-            transport = OkHttpAgentHttpTransport(debugCapture = agentResponseDebugCapture)
+            transport = OkHttpAgentHttpTransport(
+                baseClient = sharedAgentHttpClient,
+                debugCapture = agentResponseDebugCapture
+            )
         )
     }
 
@@ -258,19 +266,70 @@ class LayerAnalyzerApplication : MultiDexApplication() {
             },
             onRunActiveChanged = { active ->
                 if (active) {
+                    val identity = agentRunCoordinator.activeIdentity
                     val intent = com.example.layanalyzer.ai.background.AgentAnalysisService
                         .startIntent(
-                            this,
-                            agentRunCoordinator.activeIdentity?.conversationId.orEmpty()
+                            context = this,
+                            conversationId = identity?.conversationId.orEmpty(),
+                            runId = identity?.runId
                         )
                     runCatching { androidx.core.content.ContextCompat.startForegroundService(this, intent) }
                 } else {
                     runCatching {
-                        startService(
-                            com.example.layanalyzer.ai.background.AgentAnalysisService.stopIntent(this)
+                        stopService(
+                            Intent(this, com.example.layanalyzer.ai.background.AgentAnalysisService::class.java)
                         )
                     }
                 }
+            },
+            onTerminalSave = { request, snap, result ->
+                // 即使 Activity/ViewModel 已销毁或旋转，也由后台协程直接持久化终端报告
+                val report = result.report ?: snap.report ?: return@AgentRunCoordinator
+                val convId = snap.conversationId?.takeIf { it.isNotBlank() }
+                    ?: request.identity.conversationId
+                val runId = snap.runId?.takeIf { it.isNotBlank() }
+                    ?: request.identity.runId
+                val session = sessionCoordinator.state.value
+                val fingerprint = session.fileFingerprint.ifBlank {
+                    result.runRecord?.captureFingerprint.orEmpty()
+                }
+                if (convId.isBlank() || fingerprint.isBlank()) return@AgentRunCoordinator
+                val existing = runCatching { agentSessionStore.load(convId) }.getOrNull()
+                val runIds = (existing?.runIds.orEmpty() + runId)
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                val createdAt = existing?.createdAtMillis?.takeIf { it > 0L }
+                    ?: System.currentTimeMillis()
+                val rounds = if (request.pastReports.isNotEmpty()) {
+                    request.pastReports
+                } else {
+                    existing?.rounds.orEmpty()
+                }
+                agentSessionStore.save(
+                    report = report,
+                    userQuestion = request.question,
+                    runRecord = result.runRecord,
+                    captureFingerprint = fingerprint,
+                    conversationId = convId,
+                    captureDisplayName = session.localPathIdentity,
+                    analysisConfigVersion = session.analysisConfigVersion,
+                    cacheHits = result.cacheHitArgumentHashes,
+                    autoSaved = true,
+                    messages = snap.messages,
+                    modelInteractions = snap.modelInteractions,
+                    toolActivities = snap.toolActivities,
+                    analysisPlan = snap.analysisPlan,
+                    completedPlanSteps = snap.completedPlanSteps,
+                    completedSteps = snap.completedSteps,
+                    privacyMode = request.privacyMode,
+                    tokenUsage = snap.tokenUsage,
+                    sessionGeneration = session.sessionGeneration,
+                    latestRunId = runId,
+                    runIds = runIds,
+                    createdAtMillis = createdAt,
+                    conversationTranscript = snap.transcript,
+                    rounds = rounds
+                )
             }
         )
     }
@@ -298,7 +357,10 @@ class LayerAnalyzerApplication : MultiDexApplication() {
             is AgentModelBackend.Mock -> MockAiModelClient.of(backend.scriptId)
             AgentModelBackend.OpenAiCompatibleByok -> OpenAiCompatibleModelClient(
                 apiBaseUrl = settings.gatewayBaseUrl,
-                transport = OkHttpAgentHttpTransport(debugCapture = agentResponseDebugCapture),
+                transport = OkHttpAgentHttpTransport(
+                    baseClient = sharedAgentHttpClient,
+                    debugCapture = agentResponseDebugCapture
+                ),
                 providerId = settings.providerId,
                 modelId = settings.modelId,
                 apiKeyProvider = providerSecretStore::read,
@@ -315,7 +377,10 @@ class LayerAnalyzerApplication : MultiDexApplication() {
             )
             AgentModelBackend.OpenAiResponsesByok -> OpenAiResponsesModelClient(
                 apiBaseUrl = settings.gatewayBaseUrl,
-                transport = OkHttpAgentHttpTransport(debugCapture = agentResponseDebugCapture),
+                transport = OkHttpAgentHttpTransport(
+                    baseClient = sharedAgentHttpClient,
+                    debugCapture = agentResponseDebugCapture
+                ),
                 providerId = settings.providerId,
                 modelId = settings.modelId,
                 apiKeyProvider = providerSecretStore::read,
@@ -330,7 +395,10 @@ class LayerAnalyzerApplication : MultiDexApplication() {
             )
             AgentModelBackend.AnthropicByok -> AnthropicModelClient(
                 apiBaseUrl = settings.gatewayBaseUrl,
-                transport = OkHttpAgentHttpTransport(debugCapture = agentResponseDebugCapture),
+                transport = OkHttpAgentHttpTransport(
+                    baseClient = sharedAgentHttpClient,
+                    debugCapture = agentResponseDebugCapture
+                ),
                 providerId = settings.providerId,
                 modelId = settings.modelId,
                 apiKeyProvider = providerSecretStore::read,
@@ -345,7 +413,10 @@ class LayerAnalyzerApplication : MultiDexApplication() {
             )
             AgentModelBackend.NormalizedByokGateway -> CloudAiModelClient(
                 gatewayBaseUrl = settings.gatewayBaseUrl,
-                transport = OkHttpAgentHttpTransport(debugCapture = agentResponseDebugCapture),
+                transport = OkHttpAgentHttpTransport(
+                    baseClient = sharedAgentHttpClient,
+                    debugCapture = agentResponseDebugCapture
+                ),
                 providerId = settings.providerId,
                 modelId = settings.modelId,
                 byokSecretProvider = providerSecretStore::read,
@@ -406,7 +477,10 @@ class LayerAnalyzerApplication : MultiDexApplication() {
                 deviceName = deviceId,
                 requireTls = true
             ),
-            transport = OkHttpAgentHttpTransport(debugCapture = agentResponseDebugCapture),
+            transport = OkHttpAgentHttpTransport(
+                baseClient = sharedAgentHttpClient,
+                debugCapture = agentResponseDebugCapture
+            ),
             pairingTokenProvider = { null },  // AI-26 will provide pairing UI and store
             onPairingExpired = {},
             initialCapabilities = configuredCapabilitiesFor(settings),
@@ -427,7 +501,10 @@ class LayerAnalyzerApplication : MultiDexApplication() {
         settings: AgentSettings
     ): GatewayAiModelClient = GatewayAiModelClient(
         gatewayBaseUrl = settings.gatewayBaseUrl,
-        transport = OkHttpAgentHttpTransport(debugCapture = agentResponseDebugCapture),
+        transport = OkHttpAgentHttpTransport(
+            baseClient = sharedAgentHttpClient,
+            debugCapture = agentResponseDebugCapture
+        ),
         providerId = settings.providerId,
         modelId = settings.modelId,
         accessTokenProvider = gatewaySessionStore::accessToken,
@@ -497,10 +574,12 @@ class LayerAnalyzerApplication : MultiDexApplication() {
         // The decoder owns only its native engine. Main startup would clear shared
         // media, recover active capture files and restore a second analysis session.
         if (processName == packageName + com.example.layanalyzer.capture.cellular.CellularLiveWire.PROCESS_SUFFIX) return
-        rtpMediaCache.clearAll()
-        // A process restart creates a fresh, disarmed capture object. Apply
-        // TTL/capacity cleanup without creating the private directory.
-        agentResponseDebugCapture.cleanup()
+        applicationScope.launch {
+            rtpMediaCache.clearAll()
+            // A process restart creates a fresh, disarmed capture object. Apply
+            // TTL/capacity cleanup without creating the private directory.
+            agentResponseDebugCapture.cleanup()
+        }
         repository.artifactLifecycle = com.example.layanalyzer.data.CaptureArtifactLifecycle(this)
         LiveCaptureStore.initialize(this)
         // TLS-313: keep the AI cache and saved conversations in step with the
@@ -564,10 +643,12 @@ class LayerAnalyzerApplication : MultiDexApplication() {
 
     fun declineSessionRestore() {
         if (_engineState.value !is EngineState.AwaitingSessionRestore) return
-        clearActiveSession()
         sessionCoordinator.invalidateSession()
-        repository.closeFile()
         _engineState.value = EngineState.Ready
+        applicationScope.launch {
+            clearActiveSession()
+            repository.closeFile()
+        }
     }
 
     fun requestActiveSessionConfirmation() {
@@ -762,7 +843,7 @@ class LayerAnalyzerApplication : MultiDexApplication() {
     private companion object {
         const val ASSET_DIRECTORY = "wireshark-data"
         const val ASSET_MARKER = ".asset-version"
-        const val ASSET_VERSION = "wireshark-4.0.10-v1"
+        const val ASSET_VERSION = "wireshark-5.0.0-v1"
     }
 }
 

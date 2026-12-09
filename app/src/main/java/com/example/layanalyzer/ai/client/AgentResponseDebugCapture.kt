@@ -177,8 +177,11 @@ class AgentResponseDebugCapture(
         ): Metadata {
             if (finished) return readMetadata()
             finished = true
-            output.flush()
-            output.close()
+            try {
+                output.flush()
+            } finally {
+                output.close()
+            }
             val complete = !cancelled && truncatedReason == null && processingFailure == null
             if (complete) partFile.renameTo(finalFile)
             val metadata = JSONObject()

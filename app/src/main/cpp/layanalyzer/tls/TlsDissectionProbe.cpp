@@ -227,10 +227,9 @@ json scan(jlong handle, guint port, bool http2, bool withTaps) {
             sourceBytes += size;
             if (sourceBytes > 4 * kMaxBytes || result["sources"].size() >= 8192)
                 throw Failure("CAPACITY_EXCEEDED", "Probe source copies exceed 4 MiB");
-            char* allocatedName = get_data_source_name(ds);
+            const char* sourceName = get_data_source_name(ds);
             Source source{index == 0 ? "raw" : "derived-" + std::to_string(index),
-                          allocatedName ? allocatedName : "", std::vector<guint8>(size)};
-            wmem_free(nullptr, allocatedName);
+                          sourceName ? sourceName : "", std::vector<guint8>(size)};
             if (size) tvb_memcpy(tvb, source.bytes.data(), 0, size);
             result["sources"].push_back({{"frameNumber", frame.fd->num}, {"id", source.id},
                 {"name", source.name}, {"byteLength", size},

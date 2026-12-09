@@ -113,22 +113,30 @@ struct FieldIndex {
       auto found = values.find(lowercase_copy(name));
       if (found == values.end()) continue;
       for (field_info *field : found->second) {
-        const ftenum_t type = fvalue_type_ftenum(&field->value);
+        if (!field) continue;
+        if (!field->value) {
+          if (field->hfinfo && field->hfinfo->type == FT_NONE) {
+            value = true;
+            return true;
+          }
+          continue;
+        }
+        const ftenum_t type = fvalue_type_ftenum(field->value);
         if (type == FT_NONE) {
           value = true;
           return true;
         }
         if (type == FT_BOOLEAN) {
-          value = fvalue_get_uinteger64(&field->value) != 0;
+          value = fvalue_get_uinteger64(field->value) != 0;
           return true;
         }
         if (type == FT_UINT8 || type == FT_UINT16 || type == FT_UINT24 ||
             type == FT_UINT32) {
-          value = fvalue_get_uinteger(&field->value) != 0;
+          value = fvalue_get_uinteger(field->value) != 0;
           return true;
         }
         if (type == FT_UINT64) {
-          value = fvalue_get_uinteger64(&field->value) != 0;
+          value = fvalue_get_uinteger64(field->value) != 0;
           return true;
         }
         value = true;

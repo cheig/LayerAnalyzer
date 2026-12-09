@@ -685,9 +685,12 @@ class AgentLoop(
                     // as the assistant turn that answers the current question.
                     // The revision path appends its own exchanges instead.
                     if (!awaitingRevision) {
-                        messages += AgentModelMessage.assistant(
-                            content = response.rawJson ?: response.report?.summary.orEmpty(),
-                            reasoningContent = response.reasoningContent
+                        appendOrReplaceAssistantMessage(
+                            messages = messages,
+                            message = AgentModelMessage.assistant(
+                                content = response.rawJson ?: response.report?.summary.orEmpty(),
+                                reasoningContent = response.reasoningContent
+                            )
                         )
                     }
                     finalizeReport(
@@ -1302,6 +1305,7 @@ class AgentLoop(
             prepared.none { it.call.toolName in ORCHESTRATION_TOOLS }
         val results = mutableListOf<AgentToolResult>()
         var stopReason: AgentStopReason? = null
+        var processedCount = 0
         val requiresPlanAcceptance = !delegated &&
             declaredPlan == null &&
             prepared.firstOrNull()?.call?.toolName == DeclareAnalysisPlanTool.NAME
@@ -1323,6 +1327,7 @@ class AgentLoop(
                 }
                 results += execution.result
                 val terminal = processToolExecution(execution, messages, turn, delegated)
+                processedCount += 1
                 if (terminal != null) {
                     if (stopReason == null) stopReason = terminal
                     break
@@ -1342,6 +1347,7 @@ class AgentLoop(
                 }
                 results += execution.result
                 val terminal = processToolExecution(execution, messages, turn, delegated)
+                processedCount += 1
                 if (terminal != null) {
                     if (stopReason == null) stopReason = terminal
                     break
@@ -1356,6 +1362,10 @@ class AgentLoop(
             if (requiresPlanAcceptance && declaredPlan == null && stopReason == null) {
                 messages += AgentModelMessage.user(AgentPrompt.INVALID_ANALYSIS_PLAN_NUDGE)
             }
+        }
+        if (stopReason != null && processedCount < prepared.size) {
+            // 提前结束批次时，为未执行调用补齐 Cancelled 状态与合成 Tool 消息，避免遗留悬挂 tool_call_id
+            recordSkippedBatchCalls(prepared.drop(processedCount), messages, results)
         }
 
         if (planGapFillNudgePending) {
@@ -1605,7 +1615,10 @@ class AgentLoop(
                 durationMillis = (clock() - startedAt).coerceAtLeast(0L),
                 status = "cancelled"
             )
-            controller.finish(AgentRunPhase.Cancelled)
+            // 子调查超时取消不应把共享根控制器锁死为 Cancelled，仅在根运行已取消时才终结控制器
+            if (controller.isCancelled) {
+                controller.finish(AgentRunPhase.Cancelled)
+            }
             throw cancelled
         }
         return ToolExecution(
@@ -3068,9 +3081,12 @@ class AgentLoop(
             revisionAttempted = true
             preRevisionReport = validation.report
             val transcript = requireNotNull(messages)
-            transcript += AgentModelMessage.assistant(
-                content = AgentJsonCodec.encodeReport(modeLimited),
-                reasoningContent = response.reasoningContent
+            appendOrReplaceAssistantMessage(
+                messages = transcript,
+                message = AgentModelMessage.assistant(
+                    content = AgentJsonCodec.encodeReport(modeLimited),
+                    reasoningContent = response.reasoningContent
+                )
             )
             transcript += AgentModelMessage.user(
                 AgentPrompt.revisionRequest(
@@ -3779,6 +3795,62 @@ class AgentLoop(
             )
         }
         return transition.moved
+    }
+
+    private fun appendOrReplaceAssistantMessage(
+        messages: MutableList<AgentModelMessage>,
+        message: AgentModelMessage
+    ) {
+        if (messages.lastOrNull()?.role == AgentModelMessageRole.Assistant) {
+            messages[messages.lastIndex] = message
+        } else {
+            messages += message
+        }
+    }
+
+    private fun recordSkippedBatchCalls(
+        remaining: List<PreparedToolCall>,
+        messages: MutableList<AgentModelMessage>,
+        results: MutableList<AgentToolResult>
+    ) {
+        remaining.forEach { item ->
+            val call = item.call
+            val skippedResult = skippedBatchCallResult(call)
+            results += skippedResult
+            recordSkippedActivity(call, skippedResult.error)
+            messages += AgentModelMessage.fromToolResult(skippedResult, toolContent(skippedResult))
+        }
+    }
+
+    private fun skippedBatchCallResult(call: AgentToolCall): AgentToolResult = AgentToolResult(
+        toolCallId = call.toolCallId,
+        toolName = call.toolName.takeIf { requested ->
+            toolRunner.toolDefinitions().any { it.name == requested }
+        }.orEmpty(),
+        success = false,
+        error = AgentError(
+            code = AgentErrorCode.CANCELLED,
+            userMessage = "This tool call was skipped because an earlier tool call in the same batch ended the turn.",
+            retryable = false,
+            details = mapOf("reason" to "batch_stopped_early")
+        )
+    )
+
+    private fun recordSkippedActivity(call: AgentToolCall, error: AgentError?) {
+        val startedAt = toolActivities.firstOrNull { it.toolCallId == call.toolCallId }
+            ?.startedAtMillis ?: clock()
+        val activity = AgentToolActivity(
+            toolCallId = call.toolCallId,
+            toolName = call.toolName.takeIf { requested ->
+                toolRunner.toolDefinitions().any { definition -> definition.name == requested }
+            } ?: "(rejected)",
+            status = AgentToolActivityStatus.Cancelled,
+            argumentsSummary = argumentsSummary(call.arguments),
+            startedAtMillis = startedAt,
+            completedAtMillis = clock(),
+            error = error
+        )
+        upsertActivity(activity)
     }
 
     private fun recordStartedActivity(call: AgentToolCall) {

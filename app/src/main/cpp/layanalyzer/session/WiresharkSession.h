@@ -33,7 +33,7 @@ struct CachedPacketSummary {
 };
 
 struct WiresharkSession {
-  // Wireshark 4.0 has one process-wide file scope. Held through final epan
+  // Wireshark keeps one process-wide file scope. Held through final epan
   // destruction, including sessions already detached from the registry.
   bool owns_file_scope = false;
   std::atomic<uint64_t> dissection_generation{0};
@@ -119,6 +119,9 @@ struct WiresharkSession {
   // Wireshark's wtap/epan objects are not safe for concurrent dissection.
   // Long operations take this mutex one frame at a time so paging can run
   // between frames. State that does not touch epan uses the read/write lock.
+  // 串行化依赖进程全局 Wireshark tap 注册表的扫描/导出操作；加锁顺序始终为
+  // tap_scan_mutex -> dissect_mutex -> http_objects_mutex。
+  std::mutex tap_scan_mutex;
   std::mutex dissect_mutex;
   std::mutex http_objects_mutex;
   // RTP 扫描代际与快照（RTP1-NAT-04）。每次 scanRtpStreams / 后续的
@@ -226,16 +229,13 @@ class RuntimeExclusiveGuard {
  public:
   RuntimeExclusiveGuard()
       : runtime_lock_(g_runtime_exclusive_mutex) {
-    {
-      std::lock_guard<std::mutex> lease_lock(g_lease_mutex);
-      g_engine_shutting_down = true;
-    }
     std::unique_lock<std::mutex> lease_lock(g_lease_mutex);
+    g_runtime_reconfiguring = true;
     g_lease_cv.wait(lease_lock,
                     [] { return g_active_session_leases == 0; });
     // acquire_session takes registry -> lease. Do not invert that order here:
-    // an arriving cancel/read may hold the registry while checking shutdown.
-    // Shutdown remains true under runtime_lock_, so no new lease can start.
+    // an arriving cancel/read may hold the registry while checking barriers.
+    // Reconfiguration remains true under runtime_lock_, so no new lease can start.
     lease_lock.unlock();
     // Acquire the registry only after all activities have drained. Taking it
     // first would deadlock with openFile's final publication step: openFile
@@ -247,11 +247,12 @@ class RuntimeExclusiveGuard {
   RuntimeExclusiveGuard &operator=(const RuntimeExclusiveGuard &) = delete;
 
   ~RuntimeExclusiveGuard() {
+    registry_lock_.unlock();
     {
       std::lock_guard<std::mutex> lease_lock(g_lease_mutex);
-      g_engine_shutting_down = false;
+      g_runtime_reconfiguring = false;
+      g_lease_cv.notify_all();
     }
-    registry_lock_.unlock();
   }
 
  private:
@@ -261,16 +262,13 @@ class RuntimeExclusiveGuard {
 
 struct FrameRead {
   wtap_rec rec;
-  Buffer buf;
 
   FrameRead() {
-    wtap_rec_init(&rec);
-    ws_buffer_init(&buf, 1500);
+    wtap_rec_init(&rec, 1500);
   }
 
   ~FrameRead() {
     wtap_rec_cleanup(&rec);
-    ws_buffer_free(&buf);
   }
 
   void reset() {
@@ -280,7 +278,6 @@ struct FrameRead {
 
 struct DissectedFrame {
   wtap_rec rec;
-  Buffer buf;
   // Borrowed from WiresharkSession::frame_data_store, which owns it for the
   // capture's lifetime. Never owned here: frame_data holds the frame's
   // file-scope proto data and has to outlive a single dissection call.
@@ -290,8 +287,7 @@ struct DissectedFrame {
   bool has_columns = false;
 
   DissectedFrame() {
-    wtap_rec_init(&rec);
-    ws_buffer_init(&buf, 1500);
+    wtap_rec_init(&rec, 1500);
     memset(&cinfo, 0, sizeof(column_info));
   }
 
@@ -302,8 +298,8 @@ struct DissectedFrame {
     if (edt) {
       epan_dissect_free(edt);
     }
+    // 5.0.0 dissect_record 让 edt->tvb 直接指向 rec.data，因此必须在 epan_dissect_free 之后清理 rec。
     wtap_rec_cleanup(&rec);
-    ws_buffer_free(&buf);
   }
 };
 

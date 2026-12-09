@@ -4,7 +4,7 @@
 <?avp-proto key="Example-AVP" value="data" ?>
 
 <!DOCTYPE dictionary SYSTEM "dictionary.dtd" [
-	<!-- Any files added here need to be added packaging/nsis/wireshark.nsi -->
+	<!-- Any files added here need to be added to packaging/nsis/wireshark.nsi -->
 
 	<!ENTITY nasreq			SYSTEM "nasreq.xml">
 	<!ENTITY eap			SYSTEM "eap.xml">
@@ -34,7 +34,10 @@
 	<!ENTITY Siemens		SYSTEM "Siemens.xml">
 	<!ENTITY Microsoft		SYSTEM "Microsoft.xml">
 	<!ENTITY Metaswitch		SYSTEM "Metaswitch.xml">
-	<!ENTITY Custom			SYSTEM "Custom.xml">
+	<!ENTITY Travelping		SYSTEM "Travelping.xml">
+	<!-- Additional entries and files can also be added to this separate entities file -->
+	<!ENTITY % Custom		SYSTEM "dictionary.ent">
+	%Custom;
 ]>
 <dictionary>
 	<base uri="http://www.ietf.org/rfc/rfc6733.txt">
@@ -304,6 +307,17 @@
 			The UTF8String MUST not contain any octets with a value of
 			zero.
 		-->
+		<typedefn type-name="Address" type-parent="OctetString"/>
+		<!--
+			The Address format is derived from the OctetString AVP Base
+			Format. It represents 32 bit (IPv4) [17] or 128 bit (IPv6) [16]
+			address, most significant octet first. The format of the
+			address (IPv4 or IPv6) is determined by the length. If the
+			attribute value is an IPv4 address, the AVP Length field MUST
+			be 12 (16 if 'V' bit is enabled), otherwise the AVP Length
+			field MUST be set to 24 (28 if the 'V' bit is enabled) for IPv6
+			addresses.
+		-->
 		<typedefn type-name="IPAddress" type-parent="OctetString"/>
 		<!--
 			The IPAddress format is derived from the OctetString AVP Base
@@ -314,6 +328,8 @@
 			be 12 (16 if 'V' bit is enabled), otherwise the AVP Length
 			field MUST be set to 24 (28 if the 'V' bit is enabled) for IPv6
 			addresses.
+			For AVPs with codes < 256, the RADIUS ipaddr encoding is used
+			instead.
 		-->
 		<typedefn type-name="DiameterIdentity" type-parent="OctetString"/>
 		<!--
@@ -689,7 +705,7 @@
 			the 'V' bit is enabled).
 		-->
 		<typedefn type-name="OctetStringOrUTF8" type-parent="OctetString"/>
-		<!-- A Wireshark extension to be able to use 
+		<!-- A Wireshark extension to be able to use
 			BASE_SHOW_ASCII_PRINTABLE 0x00010000 show byte array as ASCII if it's all printable characters
 		-->
 		<!-- ************************************************************** -->
@@ -1127,7 +1143,7 @@
 			<type type-name="UTF8String"/>
 		</avp>
 		<avp name="Framed-Pool" code="88" mandatory="must" may-encrypt="yes" protected="may" vendor-bit="mustnot">
-			<type type-name="OctetString"/>
+			<type type-name="UTF8String"/>
 		</avp>
 		<avp name="CUI" code="89" mandatory="must" may-encrypt="yes" protected="may" vendor-bit="mustnot">
 			<type type-name="UTF8String"/>
@@ -2560,7 +2576,7 @@
 			<enum name="Extended Echo Reply" code="43"/>
 			<enum name="RFC3692-style Experiment 1" code="253"/>
 			<enum name="RFC3692-style Experiment 2" code="254"/>
-			<enum name="Reserved" code="254"/>
+			<enum name="Reserved" code="255"/>
 		</avp>
 		<avp name="ICMP-Code" code="547" mandatory="may">
 			<type type-name="Enumerated"/>
@@ -2892,7 +2908,7 @@
 		668	Redirect-Address-SIP-URI	[RFC8506]
 		669	QoS-Final-Unit-Indication	[RFC8506]
 		670	OC-Maximum-Rate	[RFC8582]
-		671-16777215	Unassigned	
+		671-16777215	Unassigned
 		-->
 
 		<!-- **************************************************************************** -->
@@ -3005,6 +3021,9 @@
 			<type type-name="OctetString"/>
 		</avp>
 		<avp name="Security-Feature-Response" code="420" vendor-bit="must" may-encrypt="no" vendor-id="TGPP">
+			<type type-name="OctetString"/>
+		</avp>
+		<avp name="TGPP-Service-Selection" code="493" mandatory="must" protected="mustnot" vendor-bit="mustnot" vendor-id="TGPP">
 			<type type-name="OctetString"/>
 		</avp>
 
@@ -4019,20 +4038,43 @@
 		</avp>
 		<avp name="RAT-Type" code="1032" mandatory="mustnot" may-encrypt="yes" protected="may" vendor-bit="must" vendor-id="TGPP">
 			<type type-name="Enumerated" />
-			<enum name="WLAN"		code="0"/>
-			<enum name="VIRTUAL"		code="1"/>
-			<enum name="UTRAN"		code="1000"/>
-			<enum name="GERAN"		code="1001"/>
-			<enum name="GAN"		code="1002"/>
-			<enum name="HSPA_EVOLUTION"	code="1003"/>
-			<enum name="EUTRAN"		code="1004"/>
-			<enum name="EUTRAN-NB-IoT"	code="1005"/>
-			<enum name="NG-RAN"	code="1006"/>
-			<enum name="LTE-M"	code="1007"/>
-			<enum name="CDMA2000_1X"	code="2000"/>
-			<enum name="HRPD"		code="2001"/>
-			<enum name="UMB"		code="2002"/>
-			<enum name="EHRPD"		code="2003"/>
+			<enum name="WLAN"						code="0"/>
+			<enum name="VIRTUAL"					code="1"/>
+			<enum name="TRUSTED-N3GA"				code="2"/>
+			<enum name="WIRELINE"					code="3"/>
+			<enum name="WIRELINE-CABLE"				code="4"/>
+			<enum name="WIRELINE-BBF"				code="5"/>
+			<enum name="UTRAN"						code="1000"/>
+			<enum name="GERAN"						code="1001"/>
+			<enum name="GAN"						code="1002"/>
+			<enum name="HSPA_EVOLUTION"				code="1003"/>
+			<enum name="EUTRAN"						code="1004"/>
+			<enum name="EUTRAN-NB-IoT"				code="1005"/>
+			<enum name="NR"							code="1006"/>
+			<enum name="LTE-M"						code="1007"/>
+			<enum name="NR-U"						code="1008"/>
+			<enum name="EUTRAN(LEO)"				code="1011"/>
+			<enum name="EUTRAN(MEO)"				code="1012"/>
+			<enum name="EUTRAN(GEO)"				code="1013"/>
+			<enum name="EUTRAN(OTHERSAT)"			code="1014"/>
+			<enum name="EUTRAN-NB-IoT(LEO)"			code="1021"/>
+			<enum name="EUTRAN-NB-IoT(MEO)"			code="1022"/>
+			<enum name="EUTRAN-NB-IoT(GEO)"			code="1023"/>
+			<enum name="EUTRAN-NB-IoT(OTHERSAT)"	code="1024"/>
+			<enum name="LTE-M(LEO)"					code="1031"/>
+			<enum name="LTE-M(MEO)"					code="1032"/>
+			<enum name="LTE-M(GEO)"					code="1033"/>
+			<enum name="LTE-M(OTHERSAT)"			code="1034"/>
+			<enum name="NR(LEO)"					code="1035"/>
+			<enum name="NR(MEO)"					code="1036"/>
+			<enum name="NR(GEO)"					code="1037"/>
+			<enum name="NR(OTHERSAT)"				code="1038"/>
+			<enum name="NR-REDCAP"					code="1039"/>
+			<enum name="NR-EREDCAP"					code="1040"/>
+			<enum name="CDMA2000_1X"				code="2000"/>
+			<enum name="HRPD"						code="2001"/>
+			<enum name="UMB"						code="2002"/>
+			<enum name="EHRPD"						code="2003"/>
 		</avp>
 		<avp name="Event-Report-Indication" code="1033" mandatory="mustnot" may-encrypt="yes" protected="may" vendor-bit="must" vendor-id="TGPP">
 			<grouped>
@@ -6394,6 +6436,9 @@
 		<avp name="PC5-Link-AMBR" code="1718" mandatory="mustnot" vendor-bit="must" vendor-id="TGPP">
 			<type type-name="Integer32"/>
 		</avp>
+		<avp name="Third-Context-Identifier" code="1719" mandatory="mustnot" vendor-bit="must" vendor-id="TGPP">
+			<type type-name="Unsigned32"/>
+		</avp>
 
 		<avp name="SMS-Information" code="2000" vendor-bit="must" vendor-id="TGPP">
 			<grouped>
@@ -7973,8 +8018,10 @@
 		<avp name="AESE-Communication-Pattern" code="3113" mandatory="must" vendor-bit="must" may-encrypt="no" vendor-id="TGPP">
 			<grouped>
 				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
 				<gavp name="SCEF-ID"/>
 				<gavp name="SCEF-Reference-ID-for-Deletion"/>
+				<gavp name="SCEF-Reference-ID-for-Deletion-Ext"/>
 				<gavp name="Communication-Pattern-Set"/>
 			</grouped>
 		</avp>
@@ -7986,6 +8033,7 @@
 				<gavp name="Scheduled-Communication-Time"/>
 				<gavp name="Stationary-Indication"/>
 				<gavp name="Reference-ID-Validity-Time"/>
+				<gavp name="Battery-Indicator"/>
 			</grouped>
 		</avp>
 		<avp name="Periodic-Communication-Indicator" code="3115" mandatory="must" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
@@ -8014,6 +8062,7 @@
 		<avp name="AESE-Communication-Pattern-Config-Status" code="3120" mandatory="must" vendor-bit="must" may-encrypt="no" vendor-id="TGPP">
 			<grouped>
 				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
 				<gavp name="SCEF-ID"/>
 				<gavp name="Periodic-Time"/>
 				<gavp name="AESE-Error-Report"/>
@@ -8027,9 +8076,11 @@
 		<avp name="Monitoring-Event-Configuration" code="3122" mandatory="must" vendor-bit="must" may-encrypt="no" vendor-id="TGPP">
 			<grouped>
 				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
 				<gavp name="SCEF-ID"/>
 				<gavp name="Monitoring-Type"/>
 				<gavp name="SCEF-Reference-ID-for-Deletion"/>
+				<gavp name="SCEF-Reference-ID-for-Deletion-Ext"/>
 				<gavp name="Maximum-Number-of-Reports"/>
 				<gavp name="Monitoring-Duration"/>
 				<gavp name="Charged-Party"/>
@@ -8044,8 +8095,10 @@
 		<avp name="Monitoring-Event-Report" code="3123" mandatory="must" vendor-bit="must" may-encrypt="no" vendor-id="TGPP">
 			<grouped>
 				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
 				<gavp name="SCEF-ID"/>
 				<gavp name="SCEF-Reference-ID-for-Deletion"/>
+				<gavp name="SCEF-Reference-ID-for-Deletion-Ext"/>
 				<gavp name="Visited-PLMN-Id"/>
 				<gavp name="Roaming-Information"/>
 				<gavp name="IMEI-Change"/>
@@ -8157,6 +8210,7 @@
 			<grouped>
 				<gavp name="Service-Report"/>
 				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
 				<gavp name="SCEF-ID"/>
 			</grouped>
 		</avp>
@@ -8270,24 +8324,34 @@
 		<avp name="CIA-Flags" code="3164" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
 			<type type-name="Unsigned32"/>
 		</avp>
-		<avp name="Group-Monitoring-Event-Report" code="3165" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
+		<avp name="Group-Report" code="3165" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
 			<grouped>
-			<gavp name="SCEF-Reference-ID"/>
-			<gavp name="SCEF-ID"/>
-			<gavp name="Group-Monitoring-Event-Report-Item"/>
+				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
+				<gavp name="SCEF-ID"/>
+				<gavp name="Group-Report-Item"/>
 			</grouped>
 		</avp>
-		<avp name="Group-Monitoring-Event-Report-Item" code="3166" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
+		<avp name="Group-Report-Item" code="3166" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
 			<grouped>
-			<gavp name="User-Identifier"/>
+				<gavp name="User-Identifier"/>
 				<gavp name="Visited-PLMN-Id"/>
 				<gavp name="Roaming-Information"/>
+				<gavp name="IMEI-Change"/>
 				<gavp name="Reachability-Information"/>
 				<gavp name="Maximum-UE-Availability-Time"/>
 				<gavp name="EPS-Location-Information"/>
 				<gavp name="Monitoring-Type"/>
 				<gavp name="Service-Report"/>
 				<gavp name="S6t-HSS-Cause"/>
+				<gavp name="Idle-Status-Indication"/>
+				<gavp name="Reporting-Time-Stamp"/>
+				<gavp name="Updated-Network-Configuration"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
+				<gavp name="SCEF-Reference-ID-for-Deletion-Ext"/>
+				<gavp name="Event-Handling"/>
+				<gavp name="Loss-Of-Connectivity-Reason"/>
+				<gavp name="PDN-Connectivity-Status-Report"/>
 			</grouped>
 		</avp>
 		<avp name="RIR-Flags" code="3167" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
@@ -8300,13 +8364,14 @@
 		</avp>
 		<avp name="APN-Validity-Time" code="3169" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
 			<grouped>
-			<gavp name="Granted-Validity-Time"/>
+				<gavp name="Granted-Validity-Time"/>
 				<gavp name="Service-Selection"/>
 			</grouped>
 		</avp>
 		<avp name="Suggested-Network-Configuration" code="3170" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
 			<grouped>
 				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
 				<gavp name="SCEF-ID"/>
 				<gavp name="Subscribed-Periodic-RAU-TAU-Timer"/>
 				<gavp name="Active-Time"/>
@@ -8317,6 +8382,7 @@
 		<avp name="Monitoring-Event-Report-Status" code="3171" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
 			<grouped>
 				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
 				<gavp name="SCEF-ID"/>
 				<gavp name="Result-Code"/>
 				<gavp name="Experimental-Result-Code"/>
@@ -8383,6 +8449,27 @@
 			<enum name="DUAL_TRANSMISSION_UL_WITH_SUBSEQUENT_DL" code="2"/>
 			<enum name="DUAL_TRANSMISSION_DL_WITH_SUBSEQUENT_UL" code="3"/>
 			<enum name="MULTI_TRANSMISSION" code="4"/>
+		</avp>
+		<avp name="Updated-Network-Configuration" code="3184" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
+			<grouped>
+				<gavp name="SCEF-ID"/>
+				<gavp name="SCEF-Reference-ID"/>
+				<gavp name="SCEF-Reference-ID-Ext"/>
+				<gavp name="SCEF-Reference-ID-for-Deletion"/>
+				<gavp name="SCEF-Reference-ID-for-Deletion-Ext"/>
+				<gavp name="Subscribed-Periodic-RAU-TAU-Timer"/>
+				<gavp name="Active-Time"/>
+				<gavp name="DL-Buffering-Suggested-Packet-Count"/>
+			</grouped>
+		</avp>
+		<avp name="Battery-Indicator" code="3185" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
+			<type type-name="Unsigned32"/>
+		</avp>
+		<avp name="SCEF-Reference-ID-Ext" code="3186" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
+			<type type-name="Unsigned64"/>
+		</avp>
+		<avp name="SCEF-Reference-ID-for-Deletion-Ext" code="3187" mandatory="mustnot" may-encrypt="no" vendor-bit="must" vendor-id="TGPP">
+			<type type-name="Unsigned64"/>
 		</avp>
 		<!--
 		Note: The AVP codes from 3163 to 3199 are reserved for TS 29.336
@@ -8564,8 +8651,8 @@
 		<avp name="Role-Of-ProSe-Function" code="3438" mandatory="must" may-encrypt="no" protected="may" vendor-bit="must" vendor-id="TGPP">
 			<type type-name="Enumerated"/>
 			<enum name="HPLMN" code="0"/>
-			<enum name="VPLMN" code="0"/>
-			<enum name="Local PLMN" code="0"/>
+			<enum name="VPLMN" code="1"/>
+			<enum name="Local PLMN" code="2"/>
 		</avp>
 		<avp name="Usage-Information-Report-Sequence-Number" code="3439" mandatory="must" may-encrypt="no" protected="may" vendor-bit="must" vendor-id="TGPP">
 			<type type-name="Integer32"/>
@@ -8966,7 +9053,7 @@
 	<application id="16777302"	name="3GPP Sy"				uri="http://www.3gpp.org/ftp/Specs/html-info/29219.htm"/>
 	<application id="16777303"	name="3GPP Sd"				uri="http://www.3gpp.org/ftp/Specs/html-info/29212.htm"/>
 	<!-- application 16777304	is defined in Ericsson.xml -->
-	<application id="16777305"	name="HP DTD"				uri="none"/>
+	<!-- application 16777305   is defined in HP.xml -->
 	<application id="16777306"	name="ITU-T M9"				uri="http://www.itu.int/ITU-T/recommendations/rec.aspx?rec=11570"/>
 	<application id="16777307"	name="ITU-T M13"			uri="http://www.itu.int/ITU-T/recommendations/rec.aspx?rec=11712"/>
 	<application id="16777308"	name="3GPP S7a"				uri="http://www.3gpp.org/ftp/Specs/html-info/29272.htm"/>
@@ -8996,27 +9083,37 @@
 	<application id="16777332"	name="Rivada Xf"			uri="none"/>
 	<application id="16777333"	name="Rivada Xf"			uri="none"/>
 	<application id="16777334"	name="Rivada Xp"			uri="none"/>
-	<application id="16777335"	name="3GPP MB2-C"			uri="http://www.3gpp.org/ftp/Specs/html-info/29468.htm"/>
+	<!-- application 16777335 (3GPP MB2-C)  is defined in TGPP.xml -->
 	<!-- application 16777336 (3GPP PC4a)	is defined in TGPP.xml -->
-	<application id="16777337"	name="3GPP PC2"				uri="http://www.3gpp.org/ftp/Specs/html-info/29343.htm"/>
-	<application id="16777338"	name="Juniper Domain Policy"		uri="none"/>
+	<application id="16777337"	name="3GPP PC2"					uri="http://www.3gpp.org/ftp/Specs/html-info/29343.htm"/>
+	<application id="16777338"	name="Juniper Domain Policy"	uri="none"/>
 	<application id="16777339"	name="Host Observer"			uri="none"/>
-	<application id="16777340"	name="3GPP PC6/PC7"			uri="http://www.3gpp.org/ftp/Specs/html-info/29345.htm"/>
+	<application id="16777340"	name="3GPP PC6/PC7"				uri="http://www.3gpp.org/ftp/Specs/html-info/29345.htm"/>
 	<!-- application 16777341	is defined in Nokia.xml -->
 	<application id="16777342"	name="3GPP Np"				uri="http://www.3gpp.org/ftp/Specs/html-info/29217.htm"/>
+	<application id="16777343"	name="Sandvine Location Relay Service"					uri="none"/>
+	<application id="16777344"	name="Sandvine Fairshare Traffic Management Service"	uri="none"/>
+	<application id="16777345"	name="3GPP S6t"				uri="http://www.3gpp.org/ftp/Specs/html-info/29336.htm"/>
 	<!-- application 16777346	is defined in TGPP.xml -->
+	<application id="16777347"	name="3GPP Ns"				uri="http://www.3gpp.org/ftp/Specs/html-info/29153.htm"/>
+	<application id="16777348"	name="3GPP Nt"				uri="http://www.3gpp.org/ftp/Specs/html-info/29154.htm"/>
+	<application id="16777349"	name="3GPP St"				uri="http://www.3gpp.org/ftp/Specs/html-info/29212.htm"/>
+	<application id="16777350"	name="3GPP PC2"				uri="http://www.3gpp.org/ftp/Specs/html-info/29343.htm"/>
+	<application id="16777351"	name="3GPP Diameter Data Management"				uri="http://www.3gpp.org/ftp/Specs/html-info/29283.htm"/>
+	<application id="16777352"	name="ITU-T M1"				uri="none"/>
+	<application id="16777353"	name="ITU-T M2"				uri="none"/>
+	<application id="16777354"	name="Verizon-NLS-WDS"		uri="none"/>
+	<application id="16777355"	name="3GPP V4"				uri="http://www.3gpp.org/ftp/Specs/html-info/29388.htm"/>
+	<application id="16777356"	name="3GPP V6"				uri="http://www.3gpp.org/ftp/Specs/html-info/29389.htm"/>
+	<application id="16777357"	name="OMN Adapt Application"				uri="none"/>
+	<application id="16777358"	name="3GPP Nta"				uri="http://www.3gpp.org/ftp/Specs/html-info/29154.htm"/>
+	<!-- application 16777359	is defined in Ericsson.xml -->
+	<application id="16777360"	name="GSMA-DESS"			uri="none"/>
+	<!-- application 16777361	is defined in Ericsson.xml -->
+	<application id="16777362"	name="OMN Protect Application"					uri="none"/>
+	<application id="16777363"	name="3GPP Sc"				uri="http://www.3gpp.org/ftp/Specs/html-info/29330.htm"/>
+	<application id="16777364"	name="OMN Message Replication"		uri="none"/>
 	<application id="16777999"	name="S6b Application (One-AAA)"	uri="none"/>
-  <!--
-16777341 Nokia Sdr Application [Timo_Perala]
-16777342 3GPP Np [3GPP TS 29.217][Kimmo_Kymalainen]
-16777343 Sandvine Location Relay Service [Inian_Vasanth]
-16777344 Sandvine Fairshare Traffic Management Service [Inian_Vasanth]
--->
-  	<application id="16777345"	name="3GPP S6t"	uri="http://www.3gpp.org/ftp/Specs/archive/29_series/29.336/29336-e20.zip"/>
-<!--
-16777347 3GPP Ns [3GPP TS 29.153][Kimmo_Kymalainen]
-16777348 3GPP Nt [3GPP TS 29.154][Kimmo_Kymalainen]
-  -->
 	<application id="4294967295"	name="Relay"				uri="http://tools.ietf.org/html/rfc6733"/>
 	<!-- *********************** End Application IDs ************************** -->
 
@@ -9066,5 +9163,6 @@
 	&Siemens;
 	&Microsoft;
 	&Metaswitch;
+	&Travelping;
 	&Custom;
 </dictionary>

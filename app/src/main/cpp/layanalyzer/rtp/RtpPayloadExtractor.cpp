@@ -111,15 +111,8 @@ class ExtractionContext {
       return;
     }
 
-    uint64_t payload_length = rtp_info->info_payload_len;
-    if (rtp_info->info_padding_set != FALSE) {
-      const uint64_t padding_length = rtp_info->info_padding_count;
-      if (padding_length > payload_length) {
-        ++truncated_packets_;
-        return;
-      }
-      payload_length -= padding_length;
-    }
+    // Wireshark 5.0 的 info_payload_len 已不含 RTP padding。
+    const uint64_t payload_length = rtp_info->info_payload_len;
     if (payload_length == 0) {
       ++zero_payload_packets_;
       return;
@@ -261,6 +254,8 @@ RtpExtractionResult extract_rtp_payloads(
 
   ExtractionContext context(session, request, first_frame_abs_sec);
   std::string error;
+  // 隔离进程全局 rtp tap 扫描：tap_scan_mutex 始终在 dissect_mutex 外层。
+  std::unique_lock<std::mutex> tap_lock(session->tap_scan_mutex);
   if (!context.registerTap(error)) {
     result.error = error;
     return result;
@@ -304,6 +299,7 @@ RtpExtractionResult extract_rtp_payloads(
   }
 
   context.removeTap();
+  tap_lock.unlock();
   if (session_closed) {
     context.cleanupFiles();
     result.error = "Capture was closed.";

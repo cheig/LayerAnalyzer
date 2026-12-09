@@ -40,8 +40,8 @@ void find_protocols(proto_node *root, const char *name,
 // for URI/fmtp values. Copy the string buffer, including any embedded NULs,
 // while its DissectedFrame and dissect_mutex are still alive.
 std::string raw_string(field_info *field) {
-  if (!field || fvalue_type_ftenum(&field->value) != FT_STRING) return {};
-  const wmem_strbuf_t *value = fvalue_get_strbuf(&field->value);
+  if (!field || !field->value || fvalue_type_ftenum(field->value) != FT_STRING) return {};
+  const wmem_strbuf_t *value = fvalue_get_strbuf(field->value);
   return value && value->str ? std::string(value->str, value->len) : std::string();
 }
 

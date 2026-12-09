@@ -377,8 +377,8 @@ internal fun CellularLiveMessageDialog(message: CellularLiveMessage, onClose: ()
 
 @Composable
 private fun CellularLiveBytes(raw: ByteArray, pdu: ByteArray?, modifier: Modifier) {
-    var usePdu by remember(raw) { mutableStateOf(pdu != null) }
-    val bytes = if (usePdu) pdu!! else raw
+    var usePdu by remember(raw, pdu) { mutableStateOf(pdu != null) }
+    val bytes = if (usePdu && pdu != null) pdu else raw
     var offset by remember(bytes) { mutableIntStateOf(0) }
     val end = minOf(bytes.size, offset + 1024)
     val hex = remember(bytes, offset) {

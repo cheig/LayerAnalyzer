@@ -541,7 +541,7 @@ class CaptureSessionCoordinator(
     suspend fun endAgentFilterChain() {
         val remaining = agentChainDepth.updateAndGet { current -> (current - 1).coerceAtLeast(0) }
         if (remaining > 0) return
-        withContext(NonCancellable) {
+        withContext(NonCancellable + nativeDispatcher) {
             filterMutex.withLock {
                 _filterOwner.value = CaptureFilterOwner.Agent
                 try {
@@ -566,6 +566,19 @@ class CaptureSessionCoordinator(
         withContext(nativeDispatcher) {
             filterMutex.withLock {
                 if (expected == null || !isCurrent(expected)) throw StaleCaptureAnalysisException()
+                if (pendingAgentLease != null) {
+                    _filterOwner.value = CaptureFilterOwner.Agent
+                    try {
+                        // 在 NonCancellable 中归还用户视图，防止读取期间取消导致过滤器状态不一致。
+                        withContext(NonCancellable) {
+                            releasePendingAgentLease()
+                        }
+                    } finally {
+                        _filterOwner.value = CaptureFilterOwner.None
+                    }
+                    currentCoroutineContext().ensureActive()
+                    if (!isCurrent(expected)) throw StaleCaptureAnalysisException()
+                }
                 val value = block()
                 if (!isCurrent(expected)) throw StaleCaptureAnalysisException()
                 value
@@ -595,17 +608,22 @@ class CaptureSessionCoordinator(
                 var transferred = false
                 try {
                     caller.ensureActive()
-                    if (expectedSession == null || !isCurrent(expectedSession)) {
+                    val before = synchronized(stateGuard) {
+                        if (expectedSession == null || !isCurrentLocked(expectedSession)) {
+                            null
+                        } else {
+                            val current = _state.value
+                            _state.value = current.copy(
+                                analysisConfigVersion = current.analysisConfigVersion + 1,
+                                analysisReconfiguring = true,
+                                analysisCacheIdentity = UUID.randomUUID().toString()
+                            )
+                            current
+                        }
+                    }
+                    if (before == null) {
                         lease?.close()
                         return@withLock TlsAnalysisResult(false, dataSource.currentAnalysisRevision(), errorCode = "STALE_GENERATION")
-                    }
-                    val before = state.value
-                    synchronized(stateGuard) {
-                        _state.value = before.copy(
-                            analysisConfigVersion = before.analysisConfigVersion + 1,
-                            analysisReconfiguring = true,
-                            analysisCacheIdentity = UUID.randomUUID().toString()
-                        )
                     }
                     // No old Agent callback can restore a filter after the new configuration.
                     dropPendingAgentLeaseWithoutRestore()

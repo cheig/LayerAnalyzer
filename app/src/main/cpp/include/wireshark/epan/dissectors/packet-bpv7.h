@@ -24,17 +24,38 @@ extern "C" {
 #endif
 
 /* This dissector defines two layers of protocol:
- * - The BPv7 bundle format and its block types.
+ * - The BPv7 bundle format, its endpoint naming and its block types.
  * - The BPv7 Administrative Record which is a bundle payload as indicated by
  *   a primary block flag.
  *
+ * BPv7 endpoint identifier (EID) dissectors for the scheme-specific
+ * part (SSP) are registered with the dissector table "bpv7.eid".
+ * This table uses a `uint` key for the scheme number and uses bp_eid_t* as
+ * dissector user data to be populated by the SSP data.
+ * Specifically the bp_eid_t::uri should be populated by the text form
+ * of the EID (as an AT_STRINGZ value).
+ *
  * BPv7 block-type-specific data (BTSD) dissectors are registered with the
  * dissector table "bpv7.block_type" and Administrative Record dissectors
- * with the table "bpv7.admin_record_type". Both use guint64* table keys.
+ * with the table "bpv7.admin_record_type". Both use uint64_t* table keys.
  * Both use bp_dissector_data_t* as dissector user data.
  *
  * There is a BTSD heuristic dissector table "bpv7.btsd" which uses
  * bp_dissector_data_t* as dissector user data.
+ *
+ * Payload block (block type 1) dissection is additionally handled based on
+ * bundle flags and destination EID as:
+ * - If the bundle flags mark it as administrative, it is dissected as such.
+ * - If the destination is a well-known SSP, the dissector table
+ *   "bpv7.payload.dtn_wkssp" is used with the scheme-specific part.
+ * - If the destination is "dtn" scheme, the dissector table
+ *   "bpv7.payload.dtn_serv" is used with the service demux (text string).
+ *   There is also Decode As behavior for dtn service demux.
+ * - If the destination is "ipn" scheme, the dissector table
+ *   "bpv7.payload.ipn_serv" is used with the service number (uint value).
+ *   There is also Decode As behavior for ipn service number.
+ * - Finally, fall through to BTSD heuristic dissection.
+ * All payload dissection uses bp_dissector_data_t* as dissector user data.
  */
 
 /** Bundle CRC types.
@@ -117,7 +138,7 @@ typedef enum {
 /// DTN time with derived UTC time
 typedef struct {
     /// DTN time
-    guint64 dtntime;
+    uint64_t dtntime;
     /// Converted to UTC
     nstime_t utctime;
 } bp_dtn_time_t;
@@ -127,23 +148,13 @@ typedef struct {
     /// Absolute time
     bp_dtn_time_t abstime;
     /// Sequence number
-    guint64 seqno;
+    uint64_t seqno;
 } bp_creation_ts_t;
-
-/** Construct a new timestamp.
- */
-WS_DLL_PUBLIC
-bp_creation_ts_t * bp_creation_ts_alloc(wmem_allocator_t *alloc);
-
-/** Function to match the GDestroyNotify signature.
- */
-WS_DLL_PUBLIC
-void bp_creation_ts_free(wmem_allocator_t *alloc, bp_creation_ts_t *obj);
 
 /** Function to match the GCompareDataFunc signature.
  */
 WS_DLL_PUBLIC
-gint bp_creation_ts_compare(gconstpointer a, gconstpointer b, gpointer user_data);
+int bp_creation_ts_compare(const void *a, const void *b, void *user_data);
 
 /** Endpoint ID scheme encodings.
  */
@@ -154,17 +165,19 @@ typedef enum {
 
 /// Metadata from a Endpoint ID
 typedef struct {
+    /// Allocator for #uri text and optional members
+    wmem_allocator_t *alloc;
     /// Scheme ID number
-    gint64 scheme;
-    /// Derived URI text
-    const char *uri;
+    uint64_t scheme;
+    /// Derived URI text as address
+    address uri;
 
-    /// Optional DTN well-known SSP
+    /// Optional DTN-scheme well-known SSP
     const char *dtn_wkssp;
-    /// Optional URI authority part
-//    const char *node_name;
-    /// Optional DTN service name
+    /// Optional DTN-scheme service name
     const char *dtn_serv;
+    /// Optional IPN-scheme service name
+    uint64_t *ipn_serv;
 } bp_eid_t;
 
 /** Construct a new timestamp.
@@ -175,12 +188,12 @@ bp_eid_t * bp_eid_new(wmem_allocator_t *alloc);
 /** Function to match the GDestroyNotify signature.
  */
 WS_DLL_PUBLIC
-void bp_eid_free(wmem_allocator_t *alloc, bp_eid_t *obj);
+void bp_eid_free(bp_eid_t *obj);
 
 /** Function to match the GCompareFunc signature.
  */
 WS_DLL_PUBLIC
-gboolean bp_eid_equal(gconstpointer a, gconstpointer b);
+bool bp_eid_equal(const void *a, const void *b);
 
 /// Security marking metadata
 typedef struct {
@@ -197,7 +210,7 @@ typedef struct {
 
     /// Bundle flags (assumed zero).
     /// Values are BundleProcessingFlag.
-    guint64 flags;
+    uint64_t flags;
     /// Destination EID
     bp_eid_t *dst_eid;
     /// Source NID
@@ -207,11 +220,11 @@ typedef struct {
     /// Creation Timestamp
     bp_creation_ts_t ts;
     /// Optional fragment start offset
-    guint64 *frag_offset;
+    uint64_t *frag_offset;
     /// Optional bundle total length
-    guint64 *total_len;
+    uint64_t *total_len;
     /// CRC type code (assumed zero)
-    BundleCrcType crc_type;
+    uint64_t crc_type;
     /// Raw bytes of CRC field
     tvbuff_t *crc_field;
 
@@ -231,24 +244,26 @@ void bp_block_primary_free(wmem_allocator_t *alloc, bp_block_primary_t *obj);
 typedef struct {
     /// The index of the block within the bundle.
     /// This is for internal bookkeeping, *not* the block number.
-    guint64 blk_ix;
+    uint64_t blk_ix;
     /// Display item for the whole block
     proto_item *item_block;
 
     /// Type of this block
-    guint64 *type_code;
+    uint64_t *type_code;
     /// Unique identifier for this block
-    guint64 *block_number;
+    uint64_t *block_number;
     /// All flags on this block
-    guint64 flags;
+    uint64_t flags;
     /// CRC type code (assumed zero)
-    BundleCrcType crc_type;
+    uint64_t crc_type;
     /// Raw bytes of CRC field
     tvbuff_t *crc_field;
 
-    /// Type-specific data, unencoded
+    /// Length of BTSD clamped to INT_MAX
+    int btsd_len;
+    /// BTSD content bytes, which is only valid during dissection
     tvbuff_t *data;
-    /// Type-specific data tree
+    /// Type-specific data tree, which is only valid during dissection
     proto_tree *tree_data;
 
     security_mark_t sec;
@@ -259,7 +274,7 @@ typedef struct {
  * The canonical index is always greater than zero.
  */
 WS_DLL_PUBLIC
-bp_block_canonical_t * bp_block_canonical_new(wmem_allocator_t *alloc, guint64 blk_ix);
+bp_block_canonical_t * bp_block_canonical_new(wmem_allocator_t *alloc, uint64_t blk_ix);
 
 WS_DLL_PUBLIC
 void bp_block_canonical_delete(wmem_allocator_t *alloc, bp_block_canonical_t *obj);
@@ -267,51 +282,66 @@ void bp_block_canonical_delete(wmem_allocator_t *alloc, bp_block_canonical_t *ob
 /// Identification of an individual bundle
 typedef struct {
     /// Normalized EID URI for the Source Node ID
-    const char *src;
-    /// Pointer to an external Creation Timestamp
-    bp_creation_ts_t *ts;
+    address src;
+    /// Creation Timestamp
+    bp_creation_ts_t ts;
     /// Pointer to external optional fragment start offset
-    guint64 *frag_offset;
+    const uint64_t *frag_offset;
     /// Pointer to external optional bundle total length
-    guint64 *total_len;
+    const uint64_t *total_len;
 } bp_bundle_ident_t;
 
 /** Construct a new object on the file allocator.
+ * @param alloc The allocator to use.
+ * @param src The non-null pointer to source EID.
+ * @param ts The non-null pointer to Timestamp.
+ * @param off Optional fragment offset value.
+ * @param len Optional fragment length value.
  */
 WS_DLL_PUBLIC
-bp_bundle_ident_t * bp_bundle_ident_new(wmem_allocator_t *alloc, bp_eid_t *src, bp_creation_ts_t *ts, guint64 *off, guint64 *len);
+bp_bundle_ident_t * bp_bundle_ident_new(wmem_allocator_t *alloc, const bp_eid_t *src, const bp_creation_ts_t *ts, const uint64_t *off, const uint64_t *len);
 
 WS_DLL_PUBLIC
 void bp_bundle_ident_free(wmem_allocator_t *alloc, bp_bundle_ident_t *obj);
 
-/** Function to match the GCompareFunc signature.
+/** Function to match the GEqualFunc signature.
  */
 WS_DLL_PUBLIC
-gboolean bp_bundle_ident_equal(gconstpointer a, gconstpointer b);
+gboolean bp_bundle_ident_equal(const void *a, const void *b);
 
 /** Function to match the GHashFunc signature.
  */
 WS_DLL_PUBLIC
-guint bp_bundle_ident_hash(gconstpointer key);
+unsigned bp_bundle_ident_hash(const void *key);
 
 /// Metadata extracted per-bundle
 typedef struct {
     /// Index of the frame
-    guint32 frame_num;
+    uint32_t frame_num;
+    /// Layer within the frame
+    uint8_t layer_num;
     /// Timestamp on the frame (end time if reassembled)
     nstime_t frame_time;
+
+    /// Total PDU length clamped to INT_MAX
+    int pdu_len;
     /// Bundle identity derived from #primary data
     bp_bundle_ident_t *ident;
     /// Required primary block
     bp_block_primary_t *primary;
     /// Additional blocks in order (type bp_block_canonical_t)
     wmem_list_t *blocks;
-    /// Map from block number (guint64) to pointer to block of that number
+    /// Map from block number (uint64_t) to pointer to block of that number
     /// (bp_block_canonical_t owned by #blocks)
     wmem_map_t *block_nums;
-    /// Map from block type code (guint64) to sequence (wmem_list_t) of
+    /// Map from block type code (uint64_t) to sequence (wmem_list_t) of
     /// pointers to block of that type (bp_block_canonical_t owned by #blocks)
     wmem_map_t *block_types;
+
+    /// Payload BTSD start offset in bundle TVB
+    int *pyld_start;
+    /// Payload BTSD length clamped to INT_MAX
+    int *pyld_len;
 } bp_bundle_t;
 
 /** Construct a new object on the file allocator.
@@ -337,11 +367,11 @@ void bp_bundle_free(wmem_allocator_t *alloc, bp_bundle_t *obj);
  * @return The new tree item.
  */
 WS_DLL_PUBLIC
-proto_item * proto_tree_add_cbor_eid(proto_tree *tree, int hfindex, int hfindex_uri, packet_info *pinfo, tvbuff_t *tvb, gint *offset, bp_eid_t *eid);
+proto_item * proto_tree_add_cbor_eid(proto_tree *tree, int hfindex, int hfindex_uri, packet_info *pinfo, tvbuff_t *tvb, int *offset, bp_eid_t *eid);
 
 /// Metadata for an entire file
 typedef struct {
-    /// Map from a bundle ID (bp_bundle_ident_t) to bundle (bp_bundle_t)
+    /// Map from a bundle ID (bp_bundle_ident_t) to wmem_list_t of bundle (bp_bundle_t)
     wmem_map_t *bundles;
     /// Map from subject bundle ID (bp_bundle_ident_t) to
     /// map from references (bp_bundle_ident_t) of status bundles to NULL

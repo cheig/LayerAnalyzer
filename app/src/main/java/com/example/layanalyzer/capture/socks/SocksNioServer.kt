@@ -11,6 +11,7 @@ import java.net.InetSocketAddress
 import java.nio.channels.SelectionKey
 import java.nio.channels.Selector
 import java.nio.channels.ServerSocketChannel
+import java.nio.channels.SocketChannel
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -174,13 +175,14 @@ internal class SocksNioServer(
         val listener = registration.channel as ServerSocketChannel
         // Draining rejected clients clears ACCEPT readiness; no pause timer or unbounded backlog
         // loop. At most one provisional FD exists, and at most 16 accepts run in one callback.
-        repeat(MAX_ACCEPTS_PER_CALLBACK) {
+        for (ignored in 0 until MAX_ACCEPTS_PER_CALLBACK) {
             if (run.stopRequested.get()) return
-            val client = listener.accept() ?: return
-            run.accepted.incrementAndGet()
+            var client: SocketChannel? = null
             var reservation: SocksSessionAdmission.Reservation? = null
             var handedOff = false
             try {
+                client = listener.accept() ?: return
+                run.accepted.incrementAndGet()
                 client.configureBlocking(false)
                 reservation = run.group.sessionAdmission.reserveLoadAware(run.generation, handshakeTimeoutNanos)
                 if (reservation == null) {
@@ -192,9 +194,12 @@ internal class SocksNioServer(
                     handedOff = result == SocksEventLoop.Submission.ACCEPTED
                     if (!handedOff) run.rejectedTransfers.incrementAndGet()
                 }
+            } catch (_: IOException) {
+                runCatching { client?.close() }
+                break
             } finally {
                 reservation?.close() // no-op after ACCEPTED
-                if (!handedOff) client.close()
+                if (!handedOff) runCatching { client?.close() }
             }
         }
     }

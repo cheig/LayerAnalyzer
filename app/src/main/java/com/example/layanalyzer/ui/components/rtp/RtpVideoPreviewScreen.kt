@@ -56,10 +56,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.layanalyzer.R
 import com.example.layanalyzer.media.RtpPlayerState
 import com.example.layanalyzer.viewmodel.RtpVideoPreviewUiState
 import kotlin.math.roundToLong
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * RTP5-KT-03：应用内预览页，[RtpPlayerScreen] 的视频兄弟。
@@ -90,22 +92,28 @@ import kotlin.math.roundToLong
 fun RtpVideoPreviewScreen(
     state: RtpVideoPreviewUiState,
     playbackState: RtpPlayerState,
-    positionMs: Long,
+    positionMs: Long = 0L,
     durationMs: Long,
     onBack: () -> Unit,
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onJumpToPacket: (Long) -> Unit,
     onAttachSurface: (Surface) -> Unit,
-    onDetachSurface: () -> Unit
+    onDetachSurface: () -> Unit,
+    positionMsFlow: StateFlow<Long>? = null
 ) {
     BackHandler(onBack = onBack)
 
+    val effectivePositionMs = if (positionMsFlow != null) {
+        positionMsFlow.collectAsStateWithLifecycle().value
+    } else {
+        positionMs
+    }
     val safeDurationMs = durationMs.coerceAtLeast(0L)
     val safePositionMs = if (safeDurationMs > 0L) {
-        positionMs.coerceIn(0L, safeDurationMs)
+        effectivePositionMs.coerceIn(0L, safeDurationMs)
     } else {
-        positionMs.coerceAtLeast(0L)
+        effectivePositionMs.coerceAtLeast(0L)
     }
     val spans = remember(state.accessUnits, safeDurationMs) {
         rtpPreviewCorruptSpans(state.accessUnits, safeDurationMs * MICROS_PER_MILLI)

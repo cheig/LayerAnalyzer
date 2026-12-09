@@ -72,7 +72,7 @@ class GateTest(unittest.TestCase):
                 target = directory / 'evidence' / fixture
                 target.mkdir(parents=True)
                 data = dict(schemaVersion=1, fixtureId=fixture, complete=True, abi=abi, api=26,
-                    captureMethod='Android VpnService TUN / original packet relay', embeddedVersion='4.0.10',
+                    captureMethod='Android VpnService TUN / original packet relay', embeddedVersion='5.0.0',
                     fdRecovered=True, fdFinal=10, fdBaseline=10, routeReleaseMillis=100, stopMillis=200,
                     prepareCalls=1, droppedPacketCount=0, tunPcapBytes=len(pcap), packetCount=6,
                     client=dict(success=True, gatewayReady=True, upstreamVerified=True, configReplaced=True,

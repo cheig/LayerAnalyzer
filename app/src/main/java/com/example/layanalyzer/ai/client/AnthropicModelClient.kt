@@ -109,10 +109,8 @@ class AnthropicModelClient(
 
         val content = root.optJSONArray("content")
             ?: return AgentModelResponse.Failure(AiModelErrors.malformed("missing_content"), usage)
-        val toolCalls = parseToolCalls(content)
-        if (toolCalls.isNotEmpty()) return AgentModelResponse.ToolCalls(toolCalls, usage)
-
-        if (root.optString("stop_reason").equals("refusal", ignoreCase = true)) {
+        val stopReason = root.optString("stop_reason")
+        if (stopReason.equals("refusal", ignoreCase = true)) {
             return AgentModelResponse.Refusal(
                 reason = "provider_refusal",
                 error = AgentError(
@@ -124,12 +122,23 @@ class AnthropicModelClient(
                 usage = usage
             )
         }
-        if (root.optString("stop_reason").equals("max_tokens", ignoreCase = true)) {
-            return AgentModelResponse.Failure(outputTruncatedError(), usage)
+        val toolCalls = parseToolCalls(content)
+        // 先检查输出是否因 max_tokens 截断，防止截断后仅余 {} 空参数的 tool_use 被直接执行
+        if (stopReason.equals("max_tokens", ignoreCase = true)) {
+            val target = if (toolCalls.isNotEmpty() || hasToolUseBlock(content)) {
+                AgentTruncationTarget.ToolCalls
+            } else {
+                AgentTruncationTarget.FinalReport
+            }
+            return AgentModelResponse.Failure(
+                outputTruncatedError(target = target, finishReason = stopReason),
+                usage
+            )
         }
+        if (toolCalls.isNotEmpty()) return AgentModelResponse.ToolCalls(toolCalls, usage)
 
         val text = textContent(content)
-        val decoded = decodeFinalReportContent(text, root.optString("stop_reason"))
+        val decoded = decodeFinalReportContent(text, stopReason)
         decoded.error?.let { return AgentModelResponse.Failure(it, usage) }
         return AgentModelResponse.Final(report = requireNotNull(decoded.report), usage = usage)
     }
@@ -381,6 +390,13 @@ class AnthropicModelClient(
                 add(AgentToolCall(id, name, arguments))
             }
         }
+    }
+
+    private fun hasToolUseBlock(content: JSONArray): Boolean {
+        for (index in 0 until content.length()) {
+            if (content.optJSONObject(index)?.optString("type") == "tool_use") return true
+        }
+        return false
     }
 
     private fun textContent(content: JSONArray): String = buildString {

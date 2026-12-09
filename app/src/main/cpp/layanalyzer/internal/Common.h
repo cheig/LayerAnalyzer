@@ -15,8 +15,8 @@
 // Wireshark/GLib/JNI include block that used to open native-lib.cpp.  The
 // include order matches the former single-translation-unit build so the
 // module split itself stays behaviour-neutral.  Cross-module declarations
-// live in the per-module headers (EngineRuntime.h, SessionRegistry.h,
-// CaptureSession.h, FieldReader.h, SummaryProjector.h, ...).
+// live in the per-module headers (EngineState.h, WiresharkSession.h,
+// ProtocolProjection.h, TreeFieldReader.h, ...).
 #include <android/log.h>
 #include <glib.h>
 #include <jni.h>

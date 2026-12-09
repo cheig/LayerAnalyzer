@@ -37,7 +37,8 @@ internal fun TimelineEvidenceDialog(browser: LocalTimelineEvidence, file: FileSe
     var pending by remember { mutableStateOf<UnifiedNetworkTimeline?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val resolver = LocalContext.current.contentResolver
+    val context = LocalContext.current
+    val resolver = context.contentResolver
     val picker = rememberLauncherForActivityResult(LocalZip) { uri ->
         val request = pending
         val source = snapshot
@@ -87,7 +88,12 @@ internal fun TimelineEvidenceDialog(browser: LocalTimelineEvidence, file: FileSe
                         } }
                         item { Text(stringResource(R.string.timeline_counts, view.events.size, view.temporalCorrelations.size)) }
                         item { TextButton(enabled = view.events.isNotEmpty() && !saving && pending == null, onClick = {
-                            if (browser.current(source)) { pending = view; picker.launch("timeline-evidence.zip") }
+                            if (browser.current(source)) {
+                                pending = view
+                                if (!picker.safeLaunch("timeline-evidence.zip", context)) {
+                                    pending = null
+                                }
+                            }
                             else notice = R.string.timeline_error
                         }) { Text(stringResource(R.string.timeline_save)) } }
                         items(view.limitations) { Text(it, style = MaterialTheme.typography.bodySmall) }

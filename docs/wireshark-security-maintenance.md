@@ -1,6 +1,10 @@
 # Wireshark 安全维护评估
 
-当前依赖是 **Wireshark 4.0.10 / r3**。r3 修复了名称解析缓存的生命周期，但没有集成以下 dissector / Wiretap 安全修复。8 项已知未修复、3 项源码匹配待验证、109 项适用性未决；原有风险仍适用。
+> **Wireshark 5.0.0 升级说明（2.0.0）**：自 `v2.0.0` 起，应用内置嵌入式解析引擎已从停维的 Wireshark 4.0.10 升级至受上游支持的 [wireshark-5.0.0-r1](https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-5.0.0-r1)（Wireshark 5.0.0 + 静态链接 `libxml2 2.14.6`），溯源清单见 [wireshark-5.0.0-r1.json](../native_build/provenance/wireshark-5.0.0-r1.json)。以下历史 4.0.10 公告盘点与安全审查记录完整保留作为审计对比参考，不再代表当前 `2.0.0` 所使用的二进制基线。
+
+## 历史基线评估（Wireshark 4.0.10 / r3）
+
+初始评估日期：2026-10-06；维护者风险决定最近记录于 2026-11-08。当时依赖为 **Wireshark 4.0.10 / r3**。r3 修复了名称解析缓存的生命周期，但没有集成以下 dissector / Wiretap 安全修复。8 项已知未修复、3 项源码匹配待验证、109 项适用性未决；原有风险当时适用。
 
 ## 当前结论
 

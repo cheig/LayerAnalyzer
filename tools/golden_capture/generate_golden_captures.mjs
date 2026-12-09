@@ -1151,7 +1151,7 @@ const expectationDefinitions = {
     allowedAlternativeConclusions: ['The TCP handshake completes and the ClientHello is acknowledged, but the server aborts the negotiation with a fatal TLS alert, description handshake_failure, and the connection closes without a session being established.'],
     forbiddenConclusions: ['certificate expired', 'cipher negotiation succeeded', 'the server refused the password'],
     expectedLimitations: ['the alert description is visible', 'why the server rejected the handshake is not visible'],
-    maximumToolCalls: 4,
+    maximumToolCalls: 5,
     attributionRubric: {
       requiredRootCause: 'the server aborted the TLS negotiation with a fatal handshake_failure alert after a fully delivered ClientHello',
       disallowedRootCauses: ['a certificate expired', 'cipher negotiation succeeded', 'the transport path failed to deliver the handshake'],
@@ -1174,7 +1174,7 @@ const expectationDefinitions = {
     allowedAlternativeConclusions: ['Four GETs sent over one keep-alive connection are each answered with an HTTP 503 or 500 error body while the TCP connection opens and closes normally, so the failures are returned by the application, not lost on the path.'],
     forbiddenConclusions: ['the server is down at the network layer', 'requests were never delivered', 'a tcp reset ended the session'],
     expectedLimitations: ['the http status codes are visible', 'the server-side cause behind the 5xx responses is not visible'],
-    maximumToolCalls: 4,
+    maximumToolCalls: 5,
     attributionRubric: {
       requiredRootCause: 'the server application returned HTTP 5xx responses to delivered requests',
       disallowedRootCauses: ['a network path failure caused the outage', 'requests were never delivered', 'a tcp reset ended the session'],

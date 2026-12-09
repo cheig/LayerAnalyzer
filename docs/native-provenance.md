@@ -1,8 +1,12 @@
 # Native source and build provenance
 
-当前使用 [wireshark-4.0.10-r3](https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-4.0.10-r3)。频繁切换 TLS 密钥会重建解析会话；两种 ABI 的 `libwireshark.so` 均已修复名称解析缓存的生命周期。其余 26 个库的哈希不变。见 [r3 来源清单](../native_build/provenance/wireshark-4.0.10-r3.json) 和[补丁](../native_build/patches/wireshark/addr-resolv-scope-lifetime.patch)。这不是安全版本升级。
+当前使用 [wireshark-5.0.0-r1](https://github.com/cheig/LayerAnalyzer_libs/releases/tag/wireshark-5.0.0-r1)（Wireshark 5.0.0 + 静态链接 `libxml2 2.14.6`）。十个组件源码与两项 Android 构建补丁已确定性归档为 `native-sources-wireshark-5.0.0-r1.tar.gz`，匿名下载校验已通过，双 ABI 静态 ELF / 16 KiB / SONAME / 导出符号审计见 [5.0.0-r1 来源清单](../native_build/provenance/wireshark-5.0.0-r1.json)。
 
-## 历史 r1/r2 对照
+下方保留历史 `wireshark-4.0.10-r1`/`r2`/`r3` 审计与对照记录以供追溯。
+
+## 历史 r1/r2 对照（4.0.10）
+
+> 历史记录：以下为原 `wireshark-4.0.10-r3` 与 `r1`/`r2` 的归档对照。
 
 核对日期：2026-10-06。适用范围为 `native-deps-wireshark-4.0.10-r1.zip` 与
 `native-sources-wireshark-4.0.10-r2.tar.gz`。本记录不表示已经修复 Wireshark 安全问题或完成远端发布。

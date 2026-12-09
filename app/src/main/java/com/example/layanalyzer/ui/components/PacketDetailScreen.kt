@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -111,7 +112,9 @@ import com.example.layanalyzer.viewmodel.PacketDetailState
 import com.example.layanalyzer.viewmodel.PacketBytesViewerState
 import com.example.layanalyzer.viewmodel.PacketDataSourceState
 import com.example.layanalyzer.viewmodel.PacketNavigationState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -614,16 +617,33 @@ private fun FollowStreamScreen(
     onBack: () -> Unit,
     onPacketClick: (Long) -> Unit
 ) {
+    BackHandler(onBack = onBack)
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     var renderMode by remember { mutableStateOf(StreamRenderMode.Utf8) }
     var direction by remember { mutableStateOf(StreamDirection.Both) }
     var query by remember { mutableStateOf("") }
     var pendingExport by remember { mutableStateOf<String?>(null) }
+    val exportFileName = "${result.protocol}-stream-${result.streamId}.txt"
+    val exportSavedMessage = stringResource(R.string.export_saved_location, exportFileName)
+    val exportFailedMessage = stringResource(R.string.error_export_packet_details)
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
         val text = pendingExport
         pendingExport = null
-        if (uri != null && text != null) context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+        if (uri != null && text != null) {
+            scope.launch {
+                val success = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use {
+                            it.write(text.toByteArray())
+                        } != null
+                    }.getOrDefault(false)
+                }
+                snackbarHostState.showSnackbar(if (success) exportSavedMessage else exportFailedMessage)
+            }
+        }
     }
     val records = remember(result.records, direction, query, renderMode) {
         result.records.filter { record ->
@@ -640,10 +660,16 @@ private fun FollowStreamScreen(
                 navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 actions = {
                     IconButton({ clipboard.setText(AnnotatedString(content)) }) { Icon(Icons.Default.ContentCopy, stringResource(R.string.copy)) }
-                    IconButton({ pendingExport = content; exportLauncher.launch("${result.protocol}-stream-${result.streamId}.txt") }) { Icon(Icons.Default.Download, stringResource(R.string.export)) }
+                    IconButton({
+                        pendingExport = content
+                        if (!exportLauncher.safeLaunch(exportFileName, context)) {
+                            pendingExport = null
+                        }
+                    }) { Icon(Icons.Default.Download, stringResource(R.string.export)) }
                 }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             Text(
@@ -672,6 +698,16 @@ private fun FollowStreamScreen(
             )
             if (!result.error.isNullOrBlank()) {
                 Text(result.error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp))
+            } else if (records.isEmpty()) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        stringResource(if (result.records.isEmpty()) R.string.no_followable_stream else R.string.no_matching_rows),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             } else {
                 LazyColumn(Modifier.weight(1f)) {
                     items(records, key = { "${it.frameNumber}-${it.direction}" }) { record ->

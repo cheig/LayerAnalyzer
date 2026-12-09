@@ -5,7 +5,9 @@
 package com.example.layanalyzer.ui.components
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.security.KeyChain
@@ -24,9 +26,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.layanalyzer.R
 import com.example.layanalyzer.capture.tls.TlsCaExportPlan
@@ -52,13 +57,18 @@ import com.example.layanalyzer.capture.tls.TlsCertificateErrorCode
 import com.example.layanalyzer.capture.tls.TlsCertificateException
 import com.example.layanalyzer.capture.tls.TlsFixtureTestStatus
 import com.example.layanalyzer.capture.tls.TlsTargetAppStatus
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.io.ByteArrayOutputStream
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The MIME type SAF is asked to suggest for the exported `.cer` file. */
 private const val TLS_CA_MIME_TYPE = "application/x-x509-ca-cert"
+private const val TLS_CA_BACKUP_MIME_TYPE = "application/x-pkcs12"
 
 /**
  * The CA install wizard (design §7.3, TLS-305).
@@ -93,7 +103,29 @@ internal fun TlsCertificateSetupDialog(
     var errorCode by remember { mutableStateOf<TlsCertificateErrorCode?>(null) }
     var installObservation by remember { mutableStateOf(TlsCaInstallObservation.NOT_ATTEMPTED) }
     var exportMessage by remember { mutableStateOf<Int?>(null) }
+    var backupMessage by remember { mutableStateOf<Int?>(null) }
+    var pendingBackupBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingImportBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var showingExportPasswordDialog by remember { mutableStateOf(false) }
+    var showingImportPasswordDialog by remember { mutableStateOf(false) }
     var confirmingReset by remember { mutableStateOf(false) }
+
+    fun clearPendingBackup() {
+        pendingBackupBytes?.fill(0)
+        pendingBackupBytes = null
+    }
+
+    fun clearPendingImport() {
+        pendingImportBytes?.fill(0)
+        pendingImportBytes = null
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            clearPendingBackup()
+            clearPendingImport()
+        }
+    }
 
     // The CA read touches the filesystem and the Keystore, so it is off the main
     // thread. A read never generates or resets anything.
@@ -144,11 +176,52 @@ internal fun TlsCertificateSetupDialog(
         }
     }
 
+    val backupCreateLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(TLS_CA_BACKUP_MIME_TYPE)
+    ) { uri ->
+        val data = pendingBackupBytes
+        if (uri == null || data == null) {
+            clearPendingBackup()
+            return@rememberLauncherForActivityResult
+        }
+        run {
+            val written = withContext(Dispatchers.IO) {
+                try {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(data)
+                            output.flush()
+                        } != null
+                    }.getOrDefault(false)
+                } finally {
+                    data.fill(0)
+                    pendingBackupBytes = null
+                }
+            }
+            backupMessage = if (written) R.string.tls_ca_setup_backup_done else R.string.tls_ca_setup_backup_failed
+        }
+    }
+
+    val backupOpenLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        run {
+            backupMessage = null
+            val bytes = withContext(Dispatchers.IO) {
+                readBoundedBackupBytes(context, uri, TlsCaExportPlan.MAX_BACKUP_FILE_BYTES)
+            }
+            clearPendingImport()
+            pendingImportBytes = bytes
+            showingImportPasswordDialog = true
+        }
+    }
+
     fun launchExport() = run {
         exportMessage = null
         val data = operations.export()
         exported = data
-        exportLauncher.launch(TlsCaExportPlan.suggestedFileName(data.caId))
+        exportLauncher.safeLaunch(TlsCaExportPlan.suggestedFileName(data.caId), context)
     }
 
     fun launchInstall() = run {
@@ -160,7 +233,9 @@ internal fun TlsCertificateSetupDialog(
                     putExtra(KeyChain.EXTRA_NAME, data.subjectName)
                 }
                 if (intent.resolveActivity(context.packageManager) != null) {
-                    installLauncher.launch(intent)
+                    if (!installLauncher.safeLaunch(intent, context)) {
+                        installObservation = TlsCaInstallPlan.observationForGuidance()
+                    }
                 } else {
                     // No installer resolved: report the honest "no result", never
                     // "installed". The user can still install from settings.
@@ -211,6 +286,34 @@ internal fun TlsCertificateSetupDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 exportMessage?.let { Text(stringResource(it), style = MaterialTheme.typography.labelSmall) }
+
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text(stringResource(R.string.tls_ca_setup_backup_title), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    stringResource(R.string.tls_ca_setup_backup_description),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(
+                    onClick = {
+                        backupMessage = null
+                        errorCode = null
+                        showingExportPasswordDialog = true
+                    },
+                    enabled = !busy && state == TlsCaState.READY,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.tls_ca_setup_backup)) }
+                OutlinedButton(
+                    onClick = {
+                        backupMessage = null
+                        errorCode = null
+                        // 使用 */* 避免部分 Android 文件管理器过滤 .p12/.pfx 导致无法选择。
+                        backupOpenLauncher.safeLaunch(arrayOf("*/*"), context)
+                    },
+                    enabled = !busy && !captureRunning,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.tls_ca_setup_import)) }
+                backupMessage?.let { Text(stringResource(it), style = MaterialTheme.typography.labelSmall) }
 
                 OutlinedButton(
                     onClick = { launchInstall() },
@@ -273,10 +376,7 @@ internal fun TlsCertificateSetupDialog(
                 }
                 errorCode?.let { code ->
                     Text(
-                        stringResource(
-                            if (code == TlsCertificateErrorCode.CAPTURE_ACTIVE) R.string.tls_ca_setup_reset_blocked
-                            else R.string.tls_ca_setup_error, code.name
-                        ),
+                        tlsCaErrorText(code),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -301,6 +401,7 @@ internal fun TlsCertificateSetupDialog(
                         status = operations.reset()
                         exported = null
                         exportMessage = null
+                        backupMessage = null
                         installObservation = TlsCaInstallObservation.NOT_ATTEMPTED
                     }
                 }) { Text(stringResource(R.string.tls_ca_setup_reset)) }
@@ -310,6 +411,277 @@ internal fun TlsCertificateSetupDialog(
             }
         )
     }
+
+    if (showingExportPasswordDialog) {
+        TlsCaExportPasswordDialog(
+            busy = busy,
+            onConfirm = { passwordChars ->
+                showingExportPasswordDialog = false
+                run {
+                    try {
+                        val bytes = operations.exportBackup(passwordChars)
+                        clearPendingBackup()
+                        pendingBackupBytes = bytes
+                        if (!backupCreateLauncher.safeLaunch(
+                                TlsCaExportPlan.suggestedBackupFileName(status?.caId),
+                                context
+                            )
+                        ) {
+                            clearPendingBackup()
+                            backupMessage = R.string.tls_ca_setup_backup_failed
+                        }
+                    } finally {
+                        passwordChars.fill('\u0000')
+                    }
+                }
+            },
+            onDismiss = { showingExportPasswordDialog = false }
+        )
+    }
+
+    if (showingImportPasswordDialog) {
+        TlsCaImportPasswordDialog(
+            busy = busy,
+            hasExistingCa = state != null && state != TlsCaState.MISSING,
+            onConfirm = { passwordChars, onWrongPassword ->
+                val bytes = pendingImportBytes
+                if (bytes == null) {
+                    passwordChars.fill('\u0000')
+                    showingImportPasswordDialog = false
+                } else {
+                    run {
+                        try {
+                            val imported = operations.importBackup(bytes, passwordChars)
+                            clearPendingImport()
+                            showingImportPasswordDialog = false
+                            status = imported
+                            exported = null
+                            exportMessage = null
+                            backupMessage = R.string.tls_ca_setup_import_done
+                            installObservation = TlsCaInstallObservation.NOT_ATTEMPTED
+                        } catch (error: TlsCertificateException) {
+                            if (error.code == TlsCertificateErrorCode.WRONG_PASSWORD) {
+                                onWrongPassword()
+                            } else {
+                                clearPendingImport()
+                                showingImportPasswordDialog = false
+                                throw error
+                            }
+                        } finally {
+                            passwordChars.fill('\u0000')
+                        }
+                    }
+                }
+            },
+            onDismiss = {
+                clearPendingImport()
+                showingImportPasswordDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun TlsCaExportPasswordDialog(
+    busy: Boolean,
+    onConfirm: (CharArray) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var mismatch by remember { mutableStateOf(false) }
+    var invalid by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = {
+            if (!busy) {
+                password = ""
+                confirmPassword = ""
+                onDismiss()
+            }
+        },
+        title = { Text(stringResource(R.string.tls_ca_setup_backup_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.tls_ca_setup_backup_warning), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        mismatch = false
+                        invalid = false
+                    },
+                    label = { Text(stringResource(R.string.tls_ca_setup_backup_password_label)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = {
+                        confirmPassword = it
+                        mismatch = false
+                    },
+                    label = { Text(stringResource(R.string.tls_ca_setup_backup_password_confirm_label)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (invalid) {
+                    Text(
+                        stringResource(
+                            R.string.tls_ca_setup_backup_password_invalid,
+                            TlsCaExportPlan.MIN_BACKUP_PASSWORD_LENGTH
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (mismatch) {
+                    Text(
+                        stringResource(R.string.tls_ca_setup_backup_password_mismatch),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !busy,
+                onClick = {
+                    if (password != confirmPassword) {
+                        mismatch = true
+                        return@Button
+                    }
+                    val chars = password.toCharArray()
+                    if (!TlsCaExportPlan.isExportPasswordValid(chars)) {
+                        chars.fill('\u0000')
+                        invalid = true
+                        return@Button
+                    }
+                    password = ""
+                    confirmPassword = ""
+                    onConfirm(chars)
+                }
+            ) { Text(stringResource(R.string.tls_ca_setup_backup_confirm)) }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    password = ""
+                    confirmPassword = ""
+                    onDismiss()
+                }
+            ) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun TlsCaImportPasswordDialog(
+    busy: Boolean,
+    hasExistingCa: Boolean,
+    onConfirm: (CharArray, onWrongPassword: () -> Unit) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var wrongPassword by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = {
+            if (!busy) {
+                password = ""
+                onDismiss()
+            }
+        },
+        title = { Text(stringResource(R.string.tls_ca_setup_import_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.tls_ca_setup_import_dialog_hint), style = MaterialTheme.typography.bodySmall)
+                if (hasExistingCa) {
+                    Text(
+                        stringResource(R.string.tls_ca_setup_import_replace_notice),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        wrongPassword = false
+                    },
+                    label = { Text(stringResource(R.string.tls_ca_setup_import_password_label)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (wrongPassword) {
+                    Text(
+                        stringResource(R.string.tls_ca_setup_error_wrong_password),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !busy,
+                onClick = {
+                    val chars = password.toCharArray()
+                    password = ""
+                    wrongPassword = false
+                    onConfirm(chars) { wrongPassword = true }
+                }
+            ) { Text(stringResource(R.string.tls_ca_setup_import_confirm)) }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    password = ""
+                    onDismiss()
+                }
+            ) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+private fun readBoundedBackupBytes(context: Context, uri: Uri, maxBytes: Int): ByteArray {
+    val stream = context.contentResolver.openInputStream(uri)
+        ?: throw TlsCertificateException(TlsCertificateErrorCode.IO_ERROR)
+    return stream.use { input ->
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(4096)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count == -1) break
+            if (count == 0) throw TlsCertificateException(TlsCertificateErrorCode.IO_ERROR)
+            total += count
+            if (total > maxBytes) {
+                throw TlsCertificateException(TlsCertificateErrorCode.INVALID_ARGUMENT)
+            }
+            output.write(buffer, 0, count)
+        }
+        val bytes = output.toByteArray()
+        if (bytes.isEmpty()) throw TlsCertificateException(TlsCertificateErrorCode.INVALID_FORMAT)
+        bytes
+    }
+}
+
+@Composable
+private fun tlsCaErrorText(code: TlsCertificateErrorCode): String = when (code) {
+    TlsCertificateErrorCode.CAPTURE_ACTIVE -> stringResource(R.string.tls_ca_setup_reset_blocked)
+    TlsCertificateErrorCode.WRONG_PASSWORD -> stringResource(R.string.tls_ca_setup_error_wrong_password)
+    TlsCertificateErrorCode.UNSUPPORTED -> stringResource(R.string.tls_ca_setup_error_unsupported)
+    TlsCertificateErrorCode.EXPIRED -> stringResource(R.string.tls_ca_setup_error_expired)
+    TlsCertificateErrorCode.NOT_YET_VALID -> stringResource(R.string.tls_ca_setup_error_not_yet_valid)
+    TlsCertificateErrorCode.INVALID_FORMAT -> stringResource(R.string.tls_ca_setup_error_invalid_format)
+    else -> stringResource(R.string.tls_ca_setup_error, code.name)
 }
 
 @Composable
@@ -408,5 +780,8 @@ private fun installObservationText(observation: TlsCaInstallObservation): String
 private fun formatFingerprint(hex: String): String =
     hex.lowercase(Locale.ROOT).chunked(2).joinToString(":").uppercase(Locale.ROOT)
 
+private val CERTIFICATE_DATE_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US).withZone(ZoneId.systemDefault())
+
 private fun formatDate(millis: Long): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(millis))
+    CERTIFICATE_DATE_FORMATTER.format(Instant.ofEpochMilli(millis))

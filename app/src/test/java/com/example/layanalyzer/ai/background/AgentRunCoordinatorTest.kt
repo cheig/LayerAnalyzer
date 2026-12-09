@@ -220,6 +220,94 @@ class AgentRunCoordinatorTest {
         }
     }
 
+    @Test
+    fun cancelDeletesPersistedCheckpointAndPublishesIdentityOnActivation() = runBlocking {
+        harness().use { harness ->
+            val storeDir = temporaryFolder.newFolder("job-store")
+            val jobStore = com.example.layanalyzer.data.AnalysisJobStore(storeDir)
+            val seenIdentities = mutableListOf<AgentRunIdentity?>()
+            lateinit var coordinator: AgentRunCoordinator
+            val base = MockModelScriptLibrary.require(MockModelScriptLibrary.CAPTURE_OVERVIEW_SUCCESS)
+            val slowAgent = ProtocolAnalysisAgent(
+                repository = harness.repository,
+                registry = AgentToolRegistry.phase0(Dispatchers.Unconfined),
+                modelClient = MockAiModelClient(
+                    base.copy(
+                        id = "${base.id}-slow-cancel",
+                        responses = base.responses.map { it.copy(delayMillis = 1_500L) }
+                    )
+                ),
+                policy = AgentPolicy()
+            )
+            coordinator = AgentRunCoordinator(
+                agent = slowAgent,
+                scope = CoroutineScope(Dispatchers.IO),
+                jobStore = jobStore,
+                onRunActiveChanged = { active ->
+                    if (active) seenIdentities += coordinator.activeIdentity
+                }
+            )
+
+            val req = request("cancel checkpoint cleanup")
+            assertTrue(coordinator.start(req))
+            withTimeout(2_000) { while (!coordinator.isRunning) delay(10) }
+
+            assertEquals(listOf<AgentRunIdentity?>(req.identity), seenIdentities)
+            coordinator.cancel()
+
+            assertFalse(coordinator.isRunning)
+            assertTrue("取消运行后不得在磁盘残留 checkpoint", jobStore.list().isEmpty())
+        }
+    }
+
+    @Test
+    fun uncaughtExceptionInAgentStillDeactivatesForegroundCallback() = runBlocking {
+        harness().use { harness ->
+            val activations = mutableListOf<Boolean>()
+            val explodingClient = object : com.example.layanalyzer.ai.client.AiModelClient {
+                override val id: String = "exploding"
+                override val capabilities = com.example.layanalyzer.ai.client.AiModelCapabilities.PHASE0
+                override suspend fun respond(request: com.example.layanalyzer.model.AgentModelRequest): AgentModelResponse {
+                    throw IllegalStateException("模拟未捕获内部故障")
+                }
+                override fun cancel(requestId: String) = Unit
+            }
+            val agent = ProtocolAnalysisAgent(
+                repository = harness.repository,
+                registry = AgentToolRegistry.phase0(Dispatchers.Unconfined),
+                modelClient = explodingClient,
+                policy = AgentPolicy()
+            )
+            val coordinator = AgentRunCoordinator(
+                agent = agent,
+                scope = CoroutineScope(Dispatchers.IO),
+                onRunActiveChanged = { activations += it }
+            )
+
+            assertTrue(coordinator.start(request("boom")))
+            coordinator.awaitIdle()
+
+            assertEquals(listOf(true, false), activations)
+            assertFalse(coordinator.isRunning)
+        }
+    }
+
+    @Test
+    fun newConversationAfterFollowUpDoesNotResurrectPriorMessages() = runBlocking {
+        harness().use { harness ->
+            val coordinator = coordinator(harness)
+            coordinator.start(request("first question"))
+            coordinator.awaitIdle()
+            val firstIds = coordinator.snapshot.value.messages.map { it.id }.toSet()
+
+            coordinator.start(request("brand new question").copy(appendQuestion = false, visibleMessages = emptyList()))
+            coordinator.awaitIdle()
+
+            val secondIds = coordinator.snapshot.value.messages.map { it.id }.toSet()
+            assertTrue(secondIds.none { it in firstIds })
+        }
+    }
+
     private fun playbookStoreWithExtraScenario(
         extraPlaybookId: String = "tcp-retransmission-deep-dive",
         extraVersion: Int = 3

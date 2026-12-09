@@ -76,9 +76,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /** RTP 流发现页面的状态（RTP1-KT-02）。[Idle] 是初始状态。 */
 sealed interface RtpScanUiState {
@@ -545,21 +548,24 @@ class RtpViewModel(
     private var videoPreviewAvailabilityJob: Job? = null
     private var avMuxJob: Job? = null
     private var avMuxAvailabilityJob: Job? = null
+    private var payloadOverridesJob: Job? = null
 
     /** 自增的请求号：结果返回时与它比较，过期结果直接丢弃。 */
+    @Volatile
     private var requestId = 0L
 
-    /** 自增的媒体请求号；每个渲染批次使用独立缓存目录。 */
-    private var mediaRequestId = 0L
+    /** 自增的媒体请求号；每个渲染批次使用独立缓存目录（跨会话单调递增不复位）。 */
+    private val mediaRequestId = AtomicLong(0L)
 
     /** 自增的播放器解码请求号；旧结果不得覆盖新时序/新流。 */
+    @Volatile
     private var playerDecodeRequestId = 0L
 
     private var playerDecodeSessionHandle: Long? = null
     private var playerDecodeMediaRequestId: Long? = null
 
     /** 已经渲染且通过缓存根校验的 WAV，按会话、流和时序参数复用。 */
-    private val decodedWavFiles = mutableMapOf<DecodedWavKey, File>()
+    private val decodedWavFiles = ConcurrentHashMap<DecodedWavKey, File>()
 
     /** 最近一次 [scan] 使用的 `limitToDisplayFilter`，重扫时必须沿用同一个值。 */
     private var lastLimitToDisplayFilter = false
@@ -762,10 +768,11 @@ class RtpViewModel(
         if (!current.isOpen) return
 
         playerDecodeRequestId += 1
-        playerDecodeJob?.cancel()
+        val previousJob = playerDecodeJob
+        previousJob?.cancel()
         playerDecodeJob = null
         sessionCoordinator.cancelLongRunningOperations()
-        deletePlayerDecodeRequest()
+        deletePlayerDecodeRequest(previousJob)
         _playerState.value = current.copy(
             status = RtpPlayerDecodeStatus.CANCELLED,
             progress = null,
@@ -779,13 +786,14 @@ class RtpViewModel(
     fun closePlayer() {
         val current = _playerState.value
         playerDecodeRequestId += 1
-        playerDecodeJob?.cancel()
+        val previousJob = playerDecodeJob
+        previousJob?.cancel()
         playerDecodeJob = null
         sessionCoordinator.cancelLongRunningOperations()
         // Keep completed output until the next player request or session close:
         // an in-flight export/share may still be reading the WAV.
         if (current.status != RtpPlayerDecodeStatus.READY || current.selectedItem == null) {
-            deletePlayerDecodeRequest()
+            deletePlayerDecodeRequest(previousJob)
         }
         audioPlayerController?.pause()
         _playerState.value = RtpPlayerUiState()
@@ -798,18 +806,29 @@ class RtpViewModel(
      * `limitToDisplayFilter` 自动重扫。
      */
     fun setPayloadOverrides(overrides: List<RtpPayloadOverride>) {
+        payloadOverridesJob?.cancel()
+        val expectedSession = sessionCoordinator.state.value.token
         val previous = _overrides.value
         _overrides.value = overrides
-        runScope.launch {
+        fun isSameSession(): Boolean =
+            if (expectedSession.sessionHandle != 0L) {
+                sessionCoordinator.isCurrent(expectedSession)
+            } else {
+                sessionCoordinator.state.value.token == expectedSession
+            }
+        payloadOverridesJob = runScope.launch {
             val result = try {
                 withContext(ioDispatcher) { repository.setRtpPayloadOverrides(overrides) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
-                _overrides.value = previous
-                _state.value = RtpScanUiState.Error(error.message ?: OVERRIDE_FAILED_MESSAGE)
+                if (isSameSession()) {
+                    _overrides.value = previous
+                    _state.value = RtpScanUiState.Error(error.message ?: OVERRIDE_FAILED_MESSAGE)
+                }
                 return@launch
             }
+            if (!isSameSession()) return@launch
             if (result.error.isNotEmpty()) {
                 // fail-closed：原生层拒绝了这次写入，本地覆盖表必须回到原样。
                 _overrides.value = previous
@@ -1553,6 +1572,8 @@ class RtpViewModel(
     ) {
         avMuxJob?.cancel()
         avMuxJob = null
+        videoExportCancelRequested = false
+        audioExportCancelRequested = false
 
         val scanResult = (_state.value as? RtpScanUiState.Done)?.result
         if (scanResult == null || !scanResult.isSuccess) {
@@ -2224,10 +2245,11 @@ class RtpViewModel(
         }
 
         playerDecodeRequestId += 1
-        playerDecodeJob?.cancel()
+        val previousJob = playerDecodeJob
+        previousJob?.cancel()
         audioPlayerController?.pause()
         sessionCoordinator.cancelLongRunningOperations()
-        deletePlayerDecodeRequest()
+        deletePlayerDecodeRequest(previousJob)
 
         val requestId = playerDecodeRequestId
         val mediaRequestId = nextMediaRequestId()
@@ -2271,9 +2293,16 @@ class RtpViewModel(
                             val keep = requestId == playerDecodeRequestId &&
                                 sessionCoordinator.isCurrent(expectedSession)
                             if (keep) {
-                                val latest = _playerState.value
-                                if (latest.selectedStreamId == selectedStreamId) {
-                                    _playerState.value = latest.copy(progress = progress)
+                                _playerState.update { latest ->
+                                    if (requestId == playerDecodeRequestId &&
+                                        sessionCoordinator.isCurrent(expectedSession) &&
+                                        latest.status == RtpPlayerDecodeStatus.DECODING &&
+                                        latest.selectedStreamId == selectedStreamId
+                                    ) {
+                                        latest.copy(progress = progress)
+                                    } else {
+                                        latest
+                                    }
                                 }
                             }
                             keep
@@ -2406,13 +2435,16 @@ class RtpViewModel(
         audioPlayerController?.load(path, autoPlay = playerAutoPlay)
     }
 
-    private fun deletePlayerDecodeRequest() {
+    private fun deletePlayerDecodeRequest(previousJob: Job? = playerDecodeJob) {
         val sessionHandle = playerDecodeSessionHandle
         val requestId = playerDecodeMediaRequestId
         playerDecodeSessionHandle = null
         playerDecodeMediaRequestId = null
         if (sessionHandle != null && requestId != null) {
-            mediaCache?.deleteRequest(sessionHandle, requestId)
+            runScope.launch(ioDispatcher) {
+                previousJob?.join()
+                runCatching { mediaCache?.deleteRequest(sessionHandle, requestId) }
+            }
         }
     }
 
@@ -2438,10 +2470,13 @@ class RtpViewModel(
         avMuxJob = null
         avMuxAvailabilityJob?.cancel()
         avMuxAvailabilityJob = null
+        payloadOverridesJob?.cancel()
+        payloadOverridesJob = null
         playerDecodeRequestId += 1
-        playerDecodeJob?.cancel()
+        val previousDecodeJob = playerDecodeJob
+        previousDecodeJob?.cancel()
         playerDecodeJob = null
-        deletePlayerDecodeRequest()
+        deletePlayerDecodeRequest(previousDecodeJob)
         sessionCoordinator.cancelLongRunningOperations()
         _state.value = RtpScanUiState.Idle
         _exportState.value = RtpExportUiState.Idle
@@ -2464,7 +2499,6 @@ class RtpViewModel(
         _playerState.value = RtpPlayerUiState()
         _overrides.value = emptyList()
         decodedWavFiles.clear()
-        mediaRequestId = 0L
         highlightStream(null)
     }
 
@@ -2477,6 +2511,7 @@ class RtpViewModel(
         videoPreviewAvailabilityJob?.cancel()
         avMuxJob?.cancel()
         avMuxAvailabilityJob?.cancel()
+        payloadOverridesJob?.cancel()
         videoMuxer.cancel()
         // RTP5-KT-04：三次等待各自有自己的取消开关 —— 原生的导出归
         // `cancelLongRunningOperations`（上面几个 Job 的取消路径里已经有它），封装器与
@@ -2484,6 +2519,7 @@ class RtpViewModel(
         avMuxer.cancel()
         aacExporter.cancel()
         playerDecodeJob?.cancel()
+        sessionCoordinator.cancelLongRunningOperations()
         audioPlayerController?.release()
         videoPreviewController?.release()
         super.onCleared()
@@ -2846,7 +2882,7 @@ class RtpViewModel(
                 rtpContainerFileName(stream, kind.format) ?: "${stream.id}.bin"
         }
 
-    private fun nextMediaRequestId(): Long = ++mediaRequestId
+    private fun nextMediaRequestId(): Long = mediaRequestId.incrementAndGet()
 
     private data class SessionKey(
         val sessionHandle: Long,

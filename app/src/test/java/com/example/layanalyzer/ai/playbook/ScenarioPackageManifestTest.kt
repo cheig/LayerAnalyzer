@@ -47,9 +47,11 @@ class ScenarioPackageManifestTest {
     @Test
     fun versionComparisonOrdersDottedNumericSegments() {
         assertTrue(ScenarioPackageManifest.compareVersions("4.0.10", "4.0.9") > 0)
+        assertTrue(ScenarioPackageManifest.compareVersions("5.0.0", "4.9.9") > 0)
         assertTrue(ScenarioPackageManifest.compareVersions("4.0", "4.0.0") == 0)
         assertTrue(ScenarioPackageManifest.compareVersions("3.9.9", "4.0.0") < 0)
         assertEquals("4.0.10", ScenarioPackageManifest.extractVersionPrefix("Wireshark 4.0.10 (v4.0.10-0-gabc)"))
+        assertEquals("5.0.0", ScenarioPackageManifest.extractVersionPrefix("Wireshark 5.0.0 (v5.0.0-0-gabc)"))
     }
 
     @Test

@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.layanalyzer.R
 import com.example.layanalyzer.data.FrameMapFile
 import com.example.layanalyzer.data.PeaksFile
@@ -86,6 +87,7 @@ import com.example.layanalyzer.model.RtpTimingMode
 import com.example.layanalyzer.model.RtpUnsupportedReason
 import com.example.layanalyzer.model.RtpUnsupportedStream
 import com.example.layanalyzer.model.rtpWavFileName
+import com.example.layanalyzer.ui.components.safeLaunch
 import com.example.layanalyzer.viewmodel.RtpDualTrackPlayback
 import com.example.layanalyzer.viewmodel.RtpExportUiState
 import com.example.layanalyzer.viewmodel.RtpExternalOpenUiState
@@ -97,6 +99,7 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -227,7 +230,7 @@ private fun rtpScaledSamplesPerBucket(
 fun RtpPlayerScreen(
     state: RtpPlayerUiState,
     playbackState: RtpPlayerState,
-    positionMs: Long,
+    positionMs: Long = 0L,
     exportState: RtpExportUiState,
     onBack: () -> Unit,
     onPlayPause: () -> Unit,
@@ -247,8 +250,14 @@ fun RtpPlayerScreen(
      */
     externalOpenState: RtpExternalOpenUiState = RtpExternalOpenUiState.Idle,
     onOpenExternal: (RtpStream) -> Unit = {},
-    onClearExternalOpenState: () -> Unit = {}
+    onClearExternalOpenState: () -> Unit = {},
+    positionMsFlow: StateFlow<Long>? = null
 ) {
+    val effectivePositionMs = if (positionMsFlow != null) {
+        positionMsFlow.collectAsStateWithLifecycle().value
+    } else {
+        positionMs
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -415,7 +424,7 @@ fun RtpPlayerScreen(
                         enabled = canUseMedia && !exportRunning,
                         onClick = {
                             val stream = selectedStream ?: return@IconButton
-                            exportLauncher.launch(rtpWavExportFileName(stream))
+                            exportLauncher.safeLaunch(rtpWavExportFileName(stream), context)
                         }
                     ) {
                         Icon(
@@ -514,7 +523,7 @@ fun RtpPlayerScreen(
                             durationMs = durationMs,
                             gaps = selectedItem.gaps,
                             events = selectedItem.events,
-                            playheadMs = positionMs.coerceIn(0L, durationMs),
+                            playheadMs = effectivePositionMs.coerceIn(0L, durationMs),
                             onSeek = onSeek,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -522,12 +531,12 @@ fun RtpPlayerScreen(
                         )
                         PlaybackControls(
                             playbackState = playbackState,
-                            positionMs = positionMs,
+                            positionMs = effectivePositionMs,
                             durationMs = durationMs,
                             onPlayPause = onPlayPause
                         )
                         val currentFrame = waveform?.let {
-                            FrameMapFile.frameAt(positionMs, it.frameMap)
+                            FrameMapFile.frameAt(effectivePositionMs, it.frameMap)
                         }
                         Row(
                             modifier = Modifier
@@ -856,7 +865,7 @@ fun RtpDualTrackPlayerScreen(
     errorMessage: String?,
     unsupported: List<RtpUnsupportedStream>,
     playbackState: RtpPlayerState,
-    positionMs: Long,
+    positionMs: Long = 0L,
     muteState: RtpTrackMuteState,
     onBack: () -> Unit,
     onPlayPause: () -> Unit,
@@ -864,8 +873,14 @@ fun RtpDualTrackPlayerScreen(
     onTrackMuted: (left: Boolean, right: Boolean) -> Unit,
     onPacketClick: (Long) -> Unit,
     onRetry: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    positionMsFlow: StateFlow<Long>? = null
 ) {
+    val effectivePositionMs = if (positionMsFlow != null) {
+        positionMsFlow.collectAsStateWithLifecycle().value
+    } else {
+        positionMs
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -963,7 +978,7 @@ fun RtpDualTrackPlayerScreen(
                     playback = currentPlayback,
                     trackData = trackData,
                     playbackState = playbackState,
-                    positionMs = positionMs,
+                    positionMs = effectivePositionMs,
                     muteState = muteState,
                     selectedSide = selectedSide,
                     onSideChange = { selectedSide = it },
@@ -975,7 +990,9 @@ fun RtpDualTrackPlayerScreen(
                     onToggleDtmf = { dtmfExpanded = !dtmfExpanded },
                     onExport = { export ->
                         pendingExport = export
-                        exportLauncher.launch(export.displayName)
+                        if (!exportLauncher.safeLaunch(export.displayName, context)) {
+                            pendingExport = null
+                        }
                     }
                 )
             }
@@ -1041,38 +1058,46 @@ private fun DualTrackContent(
     val mainSampleRate = trackData?.left?.sampleRate?.takeIf { it > 0 }
         ?: leftSource?.item?.sampleRate?.takeIf { it > 0 }
         ?: 0
-    val leftAligned = leftSource?.let { source ->
-        val data = trackData?.left
-        rtpAlignTrackToSharedAxis(
-            peaks = data?.peaks ?: ShortArray(0),
-            samplesPerBucket = data?.samplesPerBucket ?: 1,
-            sampleRate = data?.sampleRate ?: source.item.sampleRate,
-            offsetMs = source.offsetMs,
-            mainSampleRate = mainSampleRate
-        )
-    }
-    val rightAligned = rightSource?.let { source ->
-        val data = trackData?.right
-        rtpAlignTrackToSharedAxis(
-            peaks = data?.peaks ?: ShortArray(0),
-            samplesPerBucket = data?.samplesPerBucket ?: 1,
-            sampleRate = data?.sampleRate ?: source.item.sampleRate,
-            offsetMs = source.offsetMs,
-            mainSampleRate = mainSampleRate
-        )
-    }
-    val gaps = buildList {
-        leftSource?.let { addAll(rtpShiftGaps(it.item.gaps, it.offsetMs)) }
-        rightSource?.let { addAll(rtpShiftGaps(it.item.gaps, it.offsetMs)) }
-    }
-    val events = buildList {
-        leftSource?.let {
-            addAll(rtpShiftEvents(it.item.events, it.offsetMs))
-            addAll(rtpDtmfEvents(it.item.dtmf, it.offsetMs))
+    val leftAligned = remember(playback, trackData) {
+        leftSource?.let { source ->
+            val data = trackData?.left
+            rtpAlignTrackToSharedAxis(
+                peaks = data?.peaks ?: ShortArray(0),
+                samplesPerBucket = data?.samplesPerBucket ?: 1,
+                sampleRate = data?.sampleRate ?: source.item.sampleRate,
+                offsetMs = source.offsetMs,
+                mainSampleRate = mainSampleRate
+            )
         }
-        rightSource?.let {
-            addAll(rtpShiftEvents(it.item.events, it.offsetMs))
-            addAll(rtpDtmfEvents(it.item.dtmf, it.offsetMs))
+    }
+    val rightAligned = remember(playback, trackData) {
+        rightSource?.let { source ->
+            val data = trackData?.right
+            rtpAlignTrackToSharedAxis(
+                peaks = data?.peaks ?: ShortArray(0),
+                samplesPerBucket = data?.samplesPerBucket ?: 1,
+                sampleRate = data?.sampleRate ?: source.item.sampleRate,
+                offsetMs = source.offsetMs,
+                mainSampleRate = mainSampleRate
+            )
+        }
+    }
+    val gaps = remember(playback) {
+        buildList {
+            leftSource?.let { addAll(rtpShiftGaps(it.item.gaps, it.offsetMs)) }
+            rightSource?.let { addAll(rtpShiftGaps(it.item.gaps, it.offsetMs)) }
+        }
+    }
+    val events = remember(playback) {
+        buildList {
+            leftSource?.let {
+                addAll(rtpShiftEvents(it.item.events, it.offsetMs))
+                addAll(rtpDtmfEvents(it.item.dtmf, it.offsetMs))
+            }
+            rightSource?.let {
+                addAll(rtpShiftEvents(it.item.events, it.offsetMs))
+                addAll(rtpDtmfEvents(it.item.dtmf, it.offsetMs))
+            }
         }
     }
     val dtmfEntries = remember(playback) {
@@ -1121,16 +1146,8 @@ private fun DualTrackContent(
     }
 
     Spacer(modifier = Modifier.height(4.dp))
-    RtpWaveform(
-        peaks = leftAligned?.peaks ?: ShortArray(0),
-        sampleRate = mainSampleRate,
-        samplesPerBucket = leftAligned?.samplesPerBucket ?: 1,
-        durationMs = durationMs,
-        gaps = gaps,
-        events = events,
-        playheadMs = positionMs.coerceIn(0L, durationMs),
-        onSeek = onSeek,
-        extraTracks = if (dual && rightAligned != null) {
+    val extraTracks = remember(dual, rightAligned, rightLabel) {
+        if (dual && rightAligned != null) {
             listOf(
                 RtpWaveformTrack(
                     peaks = rightAligned.peaks,
@@ -1140,7 +1157,18 @@ private fun DualTrackContent(
             )
         } else {
             emptyList()
-        },
+        }
+    }
+    RtpWaveform(
+        peaks = leftAligned?.peaks ?: ShortArray(0),
+        sampleRate = mainSampleRate,
+        samplesPerBucket = leftAligned?.samplesPerBucket ?: 1,
+        durationMs = durationMs,
+        gaps = gaps,
+        events = events,
+        playheadMs = positionMs.coerceIn(0L, durationMs),
+        onSeek = onSeek,
+        extraTracks = extraTracks,
         modifier = Modifier
             .fillMaxWidth()
             .height(if (dual) 208.dp else 144.dp)

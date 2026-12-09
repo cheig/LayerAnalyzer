@@ -18,19 +18,19 @@ std::string get_node_text(field_info *finfo) {
     return "";
   }
   gchar label[ITEM_LABEL_LENGTH] = {0};
-  proto_item_fill_label(finfo, label);
+  proto_item_fill_label(finfo, label, nullptr);
   return label[0] != '\0' ? std::string(label) : "";
 }
 
 std::string get_filter_value(field_info *finfo) {
-  if (!finfo || !finfo->hfinfo) {
+  if (!finfo || !finfo->hfinfo || !finfo->value) {
     return "";
   }
   // Tree serialization runs after epan_dissect_run() has left its packet
   // scope. Allocate independently, copy the representation, then free it as
   // done by Wireshark's own wslua_field implementation.
   char *repr = fvalue_to_string_repr(
-      nullptr, &finfo->value, FTREPR_DFILTER,
+      nullptr, finfo->value, FTREPR_DFILTER,
       FIELD_DISPLAY(finfo->hfinfo->display));
   if (!repr) return "";
   std::string value(repr);

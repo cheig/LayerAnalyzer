@@ -125,7 +125,7 @@
     <string name="cell_coverage_record_statuses">Record statuses: %1$s</string>
     <string name="cell_coverage_content_statuses">Content statuses: %1$s</string>
     <string name="cell_coverage_reference">Reference sample only (252): %1$s</string>
-    <string name="cell_coverage_reference_environment">Synthetic references: x86_64 Android 14 emulator · Windows TShark 4.4.5</string>
+    <string name="cell_coverage_reference_environment">Coverage entries below reflect offline synthetic reference samples; actual support depends on your device and baseband firmware.</string>
     <string name="cell_coverage_verification">App validation: %1$s · Desktop validation: %2$s</string>
     <string name="cell_coverage_synthetic_pass">synthetic pass</string>
     <string name="cell_capture_history_tab">Capture history</string>

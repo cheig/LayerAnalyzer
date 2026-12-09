@@ -228,6 +228,7 @@ class VoipCallsViewModel(
     private var requestId = 0L
 
     /** 自增的解码请求号；会话失效或再次选呼叫后，旧结果不得覆盖新结果。 */
+    @Volatile
     private var decodeRequestId = 0L
 
     /** 自增的媒体请求号；每个解码批次使用独立缓存目录。 */
@@ -240,7 +241,9 @@ class VoipCallsViewModel(
     private var lastScan: RtpScanResult? = null
 
     /** 缓存的通信分析及其会话三元组；只有成功发布 [VoipCallsUiState.Ready] 时才提交。 */
+    @Volatile
     private var cachedAnalysis: CommunicationAnalysis? = null
+    @Volatile
     private var cachedAnalysisKey: SessionKey? = null
 
     /** 最近一次 [load] 使用的 `limitToDisplayFilter`，用于过滤失效判定。 */
@@ -367,15 +370,14 @@ class VoipCallsViewModel(
      * 结果整份（含 `unsupported` 与 `mix`）发布到 [playback]，UI 据此展示每条流的失败原因。
      */
     fun selectCall(callId: String) {
+        // RTP3-UI-03：必须在任何早退之前停放音频并取消旧解码，避免选中无流呼叫时旧呼叫继续解码或覆盖状态。
+        stopPlaybackForNewRequest()
+        cancelPlaybackRequest()
+
         val call = (_state.value as? VoipCallsUiState.Ready)
             ?.calls
             ?.firstOrNull { it.callId == callId }
             ?: return
-
-        // RTP3-UI-03：无论这次选呼叫最后成不成功，先把正在放的音频停住。上一批解码产物马上会被
-        // deleteDecodeRequest 删掉，而 Android 会保留已打开 fd 的文件内容——不停的话，旧呼叫的
-        // 音频会在新呼叫解码期间继续从被删除的文件里响。
-        stopPlaybackForNewRequest()
 
         val scan = lastScan
         if (scan == null || !scan.isSuccess) {
@@ -407,12 +409,8 @@ class VoipCallsViewModel(
         // 混音的两路必须同时出现在 streams 里（原生解析器会校验），这里正好就是这两条。
         val streamIds = if (right != null) listOf(left.id, right.id) else listOf(left.id)
 
-        decodeRequestId += 1
         val attempt = decodeRequestId
-        decodeJob?.cancel()
-        decodeJob = null
         sessionCoordinator.cancelLongRunningOperations()
-        deleteDecodeRequest()
 
         val mediaRequest = nextMediaRequestId()
         val outDir = runCatching { cache.dirFor(session.sessionHandle, mediaRequest) }.getOrElse { error ->
@@ -665,18 +663,22 @@ class VoipCallsViewModel(
     /** 取消在途解码并抹掉本次请求号，让迟到结果无法提交；已发布的 [playback] 由调用方决定。 */
     private fun cancelPlaybackRequest() {
         decodeRequestId += 1
-        decodeJob?.cancel()
+        val previousJob = decodeJob
+        previousJob?.cancel()
         decodeJob = null
-        deleteDecodeRequest()
+        deleteDecodeRequest(previousJob)
     }
 
-    private fun deleteDecodeRequest() {
+    private fun deleteDecodeRequest(previousJob: Job? = decodeJob) {
         val sessionHandle = decodeSessionHandle
         val request = decodeMediaRequestId
         decodeSessionHandle = null
         decodeMediaRequestId = null
         if (sessionHandle != null && request != null) {
-            mediaCache?.deleteRequest(sessionHandle, request)
+            runScope.launch(ioDispatcher) {
+                previousJob?.join()
+                runCatching { mediaCache?.deleteRequest(sessionHandle, request) }
+            }
         }
     }
 

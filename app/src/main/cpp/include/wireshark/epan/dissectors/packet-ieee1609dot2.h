@@ -1,11 +1,8 @@
 /* Do not modify this file. Changes will be overwritten.                      */
 /* Generated automatically by the ASN.1 to Wireshark dissector compiler       */
 /* packet-ieee1609dot2.h                                                      */
-/* asn2wrs.py -p ieee1609dot2 -c ./ieee1609dot2.cnf -s ./packet-ieee1609dot2-template -D . -O ../.. IEEE1609dot2BaseTypes.asn IEEE1609dot2DataTypes.asn IEEE1609dot12.asn */
+/* asn2wrs.py -q -L -p ieee1609dot2 -c ./ieee1609dot2.cnf -s ./packet-ieee1609dot2-template -D . -O ../.. IEEE1609dot2BaseTypes.asn Ieee1609Dot2CrlBaseTypes.asn Ieee1609Dot2Crl.asn Ieee1609Dot2.asn IEEE1609dot12.asn */
 
-/* Input file: packet-ieee1609dot2-template.h */
-
-#line 1 "./asn1/ieee1609dot2/packet-ieee1609dot2-template.h"
 /* packet-IEEE1609dot2.h
  * Routines for IEEE 1609.2
  * Copyright 2018, Anders Broman <anders.broman@ericsson.com>
@@ -22,9 +19,7 @@
 
 #include "ws_symbol_export.h"
 
-
-/*--- Included file: packet-ieee1609dot2-val.h ---*/
-#line 1 "./asn1/ieee1609dot2/packet-ieee1609dot2-val.h"
+#define p2pcd8ByteLearningRequestId    1
 
 typedef enum _Psid_enum {
   psid_system  =   0,
@@ -67,6 +62,7 @@ typedef enum _Psid_enum {
   psid_den_basic_services =  37,
   psid_misbehavior_reporting_for_common_applications =  38,
   psid_vulnerable_road_users_safety_applications =  39,
+  psid_avm_service =  71,
   psid_testings = 127,
   psid_differential_gps_corrections_uncompressed = 128,
   psid_differential_gps_corrections_compressed = 129,
@@ -82,9 +78,17 @@ typedef enum _Psid_enum {
   psid_infrastructure_to_vehicle_information_service = 139,
   psid_traffic_light_control_requests_service = 140,
   psid_geonetworking_management_communications = 141,
-  psid_traffic_light_control_status_service = 637,
-  psid_collective_perception_service = 639,
+  psid_cooperative_automation_message = 142,
+  psid_v2x_based_fee_collection = 143,
+  psid_sensor_sharing_service = 144,
+  psid_maneuver_coordination_service = 145,
   psid_certificate_revocation_list_application = 256,
+  psid_traffic_light_control_status_service = 637,
+  psid_vru_awareness_basic_service = 638,
+  psid_collective_perception_service = 639,
+  psid_imz_basic_service = 640,
+  psid_mr_service = 1618,
+  psid_poi_service = 1619,
   psid_vehicle_initiated_distress_notivication = 16514,
   psid_fast_service_advertisement_protocol = 2113664,
   psid_its_station_internal_management_communications_protocol = 2113665,
@@ -94,11 +98,12 @@ typedef enum _Psid_enum {
   psid_sra_private_applications_0x204085 = 2113669,
   psid_sra_private_applications_0x204086 = 2113670,
   psid_sra_private_applications_0x204087 = 2113671,
+  psid_traffic_signal_priority_status = 2113685,
+  psid_traffic_signal_request = 2113686,
+  psid_map_distribution = 2113687,
+  psid_road_weather_applications = 2113689,
   psid_ipv6_routing = 270549118
 } Psid_enum;
-
-/*--- End of included file: packet-ieee1609dot2-val.h ---*/
-#line 18 "./asn1/ieee1609dot2/packet-ieee1609dot2-template.h"
 
 /*
  * When dissecting IEEE1609.2 structure containing only unsecured data, no PSID
@@ -109,15 +114,11 @@ typedef enum _Psid_enum {
  * structure.
  */
 WS_DLL_PUBLIC
-void ieee1609dot2_set_next_default_psid(packet_info *pinfo, guint32 psid);
+void ieee1609dot2_set_next_default_psid(packet_info *pinfo, uint32_t psid);
 
+#include <epan/asn1.h>
 
-/*--- Included file: packet-ieee1609dot2-exp.h ---*/
-#line 1 "./asn1/ieee1609dot2/packet-ieee1609dot2-exp.h"
-WS_DLL_PUBLIC const val64_string ieee1609dot2_Psid_vals[];
-
-/*--- End of included file: packet-ieee1609dot2-exp.h ---*/
-#line 31 "./asn1/ieee1609dot2/packet-ieee1609dot2-template.h"
+extern const val64_string ieee1609dot2_Psid_vals[];
 
 #endif /* _IEEE1609DOT2_H_ */
 

@@ -42,7 +42,7 @@ class TlsTunEndToEndProbeTest {
     @Before fun ready() {
         assertTrue("Requires a matching probe ON application", BuildConfig.TLS_PROBE_ENABLED)
         NativeTestSupport.awaitApplicationEngine()
-        assertTrue(NativeEngine.getVersion().contains("4.0.10"))
+        assertTrue(NativeEngine.getVersion().contains("5.0.0"))
         assertTrue(JSONObject(NativeEngine.loadTlsBridgeProbe(false, 1)).getBoolean("success"))
     }
 

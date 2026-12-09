@@ -8,33 +8,35 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-
-#ifndef __RTD_TABLE_H__
-#define __RTD_TABLE_H__
-
+#pragma once
 #include "tap.h"
 #include "timestats.h"
-#include "value_string.h"
+#include <wsutil/value_string.h>
 #include <epan/wmem_scopes.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 
+/**
+ * @brief Holds response time delay (RTD) statistics for a single request/response category.
+ */
 typedef struct _rtd_timestat {
-	guint num_timestat;              /**< number of elements on rtd array */
-	timestat_t* rtd;
-	guint32 open_req_num;
-	guint32 disc_rsp_num;
-	guint32 req_dup_num;
-	guint32 rsp_dup_num;
+    unsigned    num_timestat;  /**< Number of elements in the rtd array. */
+    timestat_t* rtd;           /**< Array of timestat_t entries accumulating RTD measurements for each subcategory. */
+    uint32_t    open_req_num;  /**< Number of requests for which no matching response has yet been seen. */
+    uint32_t    disc_rsp_num;  /**< Number of responses received without a matching request (discarded responses). */
+    uint32_t    req_dup_num;   /**< Number of duplicate requests detected. */
+    uint32_t    rsp_dup_num;   /**< Number of duplicate responses detected. */
 } rtd_timestat;
 
-/** Statistics table */
+/**
+ * @brief Aggregates RTD statistics across all tracked request/response categories for a single protocol tap.
+ */
 typedef struct _rtd_stat_table {
-	char *filter;
-	guint num_rtds;              /**< number of elements on time_stats array */
-	rtd_timestat* time_stats;
+    char*         filter;      /**< Optional display filter string applied when collecting these statistics; NULL if unfiltered. */
+    unsigned      num_rtds;    /**< Number of elements in the time_stats array. */
+    rtd_timestat* time_stats;  /**< Array of rtd_timestat entries, one per tracked request/response category. */
 } rtd_stat_table;
 
 /** tap data
@@ -47,6 +49,10 @@ typedef struct _rtd_data_t {
 /** Structure for information about a registered service response table */
 struct register_rtd;
 typedef struct register_rtd register_rtd_t;
+
+/** Initialize the response time delay system.
+ */
+extern void rtd_table_init(void);
 
 typedef void (*rtd_gui_init_cb)(rtd_stat_table* rtd, void* gui_data);
 typedef void (*rtd_filter_check_cb)(const char *opt_arg, const char **filter, char** err);
@@ -61,7 +67,7 @@ typedef void (*rtd_filter_check_cb)(const char *opt_arg, const char **filter, ch
  * @param rtd_packet_func the tap processing function
  * @param filter_check_cb callback for verification of filter or other dissector checks
  */
-WS_DLL_PUBLIC void register_rtd_table(const int proto_id, const char* tap_listener, guint num_tables, guint num_timestats, const value_string* vs_type,
+WS_DLL_PUBLIC void register_rtd_table(const int proto_id, const char* tap_listener, unsigned num_tables, unsigned num_timestats, const value_string* vs_type,
                                       tap_packet_cb rtd_packet_func, rtd_filter_check_cb filter_check_cb);
 
 /** Get protocol ID from RTD
@@ -90,7 +96,7 @@ WS_DLL_PUBLIC tap_packet_cb get_rtd_packet_func(register_rtd_t* rtd);
  * @param rtd Registered RTD
  * @return The number of registered tables.
  */
-WS_DLL_PUBLIC guint get_rtd_num_tables(register_rtd_t* rtd);
+WS_DLL_PUBLIC unsigned get_rtd_num_tables(register_rtd_t* rtd);
 
 /** Get value_string used for RTD
  *
@@ -118,13 +124,13 @@ WS_DLL_PUBLIC void free_rtd_table(rtd_stat_table* table);
  */
 WS_DLL_PUBLIC void reset_rtd_table(rtd_stat_table* table);
 
-/** Interator to walk RTD tables and execute func
+/** Iterator to walk RTD tables and execute func
  * Used for initialization
  *
- * @param func action to be performed on all converation tables
+ * @param func action to be performed on all conversation tables
  * @param user_data any data needed to help perform function
  */
-WS_DLL_PUBLIC void rtd_table_iterate_tables(wmem_foreach_func func, gpointer user_data);
+WS_DLL_PUBLIC void rtd_table_iterate_tables(wmem_foreach_func func, void *user_data);
 
 /** Return filter used for register_tap_listener
  *
@@ -150,13 +156,11 @@ WS_DLL_PUBLIC void rtd_table_dissector_init(register_rtd_t* rtd, rtd_stat_table*
  * @param rtd Registered RTD
  * @return RTD tap string
  */
-WS_DLL_PUBLIC gchar* rtd_table_get_tap_string(register_rtd_t* rtd);
+WS_DLL_PUBLIC char* rtd_table_get_tap_string(register_rtd_t* rtd);
 
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
-
-#endif /* __RTD_TABLE_H__ */
 
 /*
  * Editor modelines

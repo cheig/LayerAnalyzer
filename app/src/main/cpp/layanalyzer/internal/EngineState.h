@@ -30,6 +30,8 @@ extern std::condition_variable g_lease_cv;
 extern std::mutex g_runtime_exclusive_mutex;
 extern size_t g_active_session_leases;
 extern bool g_engine_shutting_down;
+// 由 g_lease_mutex 保护：RuntimeExclusiveGuard 置位期间阻止新租约进入，避免复用关闭标志。
+extern bool g_runtime_reconfiguring;
 extern std::map<jlong, std::shared_ptr<WiresharkSession>> g_sessions;
 extern std::atomic<uint64_t> g_cancel_generation;
 // Process-wide RTP heuristic toggle (RTP1-NAT-05). It mirrors the state of the

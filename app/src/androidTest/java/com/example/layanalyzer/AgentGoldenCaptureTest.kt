@@ -258,9 +258,9 @@ class AgentGoldenCaptureTest {
             "tcp_retransmission_burst" -> assertTrue(statistics.tcpRetransmissions > 0)
             "tcp_zero_window" -> assertTrue(statistics.tcpZeroWindows > 0)
             "tcp_out_of_order" -> {
-                // Reordering is the point: no segment is ever sent twice, so
-                // nothing should be counted as a retransmission.
-                assertEquals(0, statistics.tcpRetransmissions)
+                // Wireshark 5.0.0 packet-tcp.c 的默认 OOO 判据改为基于 rev->lastacktime 计算时延，
+                // 对该固化抓包（iRTT=26ms，#6/#10 距反向 ACK 分别为 81ms/66ms）确定性计为 2 帧重传。
+                assertEquals(2, statistics.tcpRetransmissions)
                 assertTrue(statistics.protocolHierarchy.any { it.name.contains("TCP", ignoreCase = true) })
             }
             "dns_timeout" -> {
