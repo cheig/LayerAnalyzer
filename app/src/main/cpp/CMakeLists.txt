@@ -497,18 +497,18 @@ set(HEV_TUNNEL_DIR "${CMAKE_SOURCE_DIR}/third_party/hev-socks5-tunnel")
 if(NOT EXISTS "${HEV_TUNNEL_DIR}/src/hev-main.h" OR
    NOT EXISTS "${HEV_TUNNEL_DIR}/third-part/lwip/src/include/lwip/init.h")
     message(FATAL_ERROR
-        "hev-socks5-tunnel is missing. Run: git submodule update --init --recursive")
+        "hev-socks5-tunnel sources are missing. Obtain a complete LayerAnalyzer source archive.")
 endif()
 
 set(HEV_TASK_DIR "${HEV_TUNNEL_DIR}/third-part/hev-task-system")
 set(HEV_LWIP_DIR "${HEV_TUNNEL_DIR}/third-part/lwip")
 set(HEV_YAML_DIR "${HEV_TUNNEL_DIR}/third-part/yaml")
 
-# The submodule's public headers are symbolic links on Unix. Git checks them
-# out as one-line text files on Windows, so recreate equivalent wrapper
-# headers in the build directory and put that directory first on the include
-# path. This also avoids accidentally resolving a same-named private header
-# such as mem/base/hev-memory-allocator.h.
+# Public headers may be Unix symlinks, Windows one-line relative-path
+# pointers (git submodule checkout), or vendored regular files (public
+# source tree). Recreate wrapper headers in the build directory and put
+# that directory first on the include path to avoid resolving a
+# same-named private header such as mem/base/hev-memory-allocator.h.
 set(HEV_TASK_PUBLIC_SOURCE_DIR "${HEV_TASK_DIR}/include")
 set(HEV_TASK_PUBLIC_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/hev-task-public")
 file(MAKE_DIRECTORY "${HEV_TASK_PUBLIC_INCLUDE_DIR}")
@@ -517,15 +517,31 @@ foreach(HEV_TASK_PUBLIC_HEADER IN LISTS HEV_TASK_PUBLIC_HEADERS)
     get_filename_component(HEV_TASK_PUBLIC_NAME "${HEV_TASK_PUBLIC_HEADER}" NAME)
     if(IS_SYMLINK "${HEV_TASK_PUBLIC_HEADER}")
         file(READ_SYMLINK "${HEV_TASK_PUBLIC_HEADER}" HEV_TASK_PUBLIC_TARGET)
+        string(STRIP "${HEV_TASK_PUBLIC_TARGET}" HEV_TASK_PUBLIC_TARGET)
+        get_filename_component(
+            HEV_TASK_PUBLIC_TARGET_ABS
+            "${HEV_TASK_PUBLIC_SOURCE_DIR}/${HEV_TASK_PUBLIC_TARGET}"
+            ABSOLUTE
+        )
     else()
-        file(READ "${HEV_TASK_PUBLIC_HEADER}" HEV_TASK_PUBLIC_TARGET)
+        file(READ "${HEV_TASK_PUBLIC_HEADER}" HEV_TASK_PUBLIC_CONTENT)
+        string(STRIP "${HEV_TASK_PUBLIC_CONTENT}" HEV_TASK_PUBLIC_CONTENT)
+        if(NOT HEV_TASK_PUBLIC_CONTENT MATCHES "[\r\n]" AND
+           HEV_TASK_PUBLIC_CONTENT MATCHES "^\\.\\./.+\\.h$" AND
+           EXISTS "${HEV_TASK_PUBLIC_SOURCE_DIR}/${HEV_TASK_PUBLIC_CONTENT}")
+            get_filename_component(
+                HEV_TASK_PUBLIC_TARGET_ABS
+                "${HEV_TASK_PUBLIC_SOURCE_DIR}/${HEV_TASK_PUBLIC_CONTENT}"
+                ABSOLUTE
+            )
+        else()
+            get_filename_component(
+                HEV_TASK_PUBLIC_TARGET_ABS
+                "${HEV_TASK_PUBLIC_HEADER}"
+                REALPATH
+            )
+        endif()
     endif()
-    string(STRIP "${HEV_TASK_PUBLIC_TARGET}" HEV_TASK_PUBLIC_TARGET)
-    get_filename_component(
-        HEV_TASK_PUBLIC_TARGET_ABS
-        "${HEV_TASK_PUBLIC_SOURCE_DIR}/${HEV_TASK_PUBLIC_TARGET}"
-        ABSOLUTE
-    )
     file(TO_CMAKE_PATH "${HEV_TASK_PUBLIC_TARGET_ABS}" HEV_TASK_PUBLIC_TARGET_ABS)
     file(WRITE
         "${HEV_TASK_PUBLIC_INCLUDE_DIR}/${HEV_TASK_PUBLIC_NAME}"

@@ -61,7 +61,7 @@ def compare_device(manifest: dict, manifest_hash: str, desktop: dict, device: di
                 "Required device must be ARM64 debug API26+")
         require(report.get("tlsEnabled") is True and report.get("probeEnabled") is False,
                 "Required device must use TLS ON / production JNI / probe OFF")
-        require(re.search(r"(?<![\d.])4\.0\.10(?![\d.])", report["embeddedVersion"]) is not None,
+        require(re.search(r"(?<![\d.])5\.0\.0(?![\d.])", report["embeddedVersion"]) is not None,
                 "Embedded Wireshark version mismatch")
         expected_cases = BASE_CASES | (EXTENDED_CASES if id not in OLD_IDS else set())
         require(set(report["cases"]) == expected_cases and all(value is True for value in report["cases"].values()),
