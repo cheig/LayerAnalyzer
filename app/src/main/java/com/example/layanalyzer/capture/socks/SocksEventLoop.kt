@@ -436,9 +436,19 @@ internal class SocksEventLoop(
 
     internal fun awaitUntil(deadlineNanos: Long): Boolean {
         if (inEventLoop()) return state == State.TERMINATED // never self-join
-        if (terminated.count == 0L) return true
-        val remaining = deadlineNanos - System.nanoTime()
-        return remaining > 0 && terminated.await(remaining, TimeUnit.NANOSECONDS)
+        if (terminated.count > 0L) {
+            val remaining = deadlineNanos - System.nanoTime()
+            if (remaining <= 0L || !terminated.await(remaining, TimeUnit.NANOSECONDS)) return false
+        }
+        val worker = thread ?: return true
+        while (worker.isAlive) {
+            val remaining = deadlineNanos - System.nanoTime()
+            if (remaining <= 0L) return !worker.isAlive
+            val millis = remaining / 1_000_000L
+            val nanos = (remaining % 1_000_000L).toInt()
+            worker.join(millis, nanos)
+        }
+        return true
     }
 
     override fun close() { shutdown() }

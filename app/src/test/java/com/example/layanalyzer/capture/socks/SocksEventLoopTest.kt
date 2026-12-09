@@ -835,6 +835,37 @@ class SocksEventLoopTest {
             }
         } finally { pipes.forEach { it.source().close(); it.sink().close() } }
     }
+
+    @Test
+    fun shutdownWaitsUntilEventLoopThreadExits() {
+        val afterLoop = CountDownLatch(1)
+        val allowExit = CountDownLatch(1)
+        val worker = AtomicReference<Thread>()
+        val loop = SocksEventLoop("exit-join", threadFactory = { task, name ->
+            Thread({
+                try { task.run() } finally {
+                    afterLoop.countDown()
+                    allowExit.await(3, TimeUnit.SECONDS)
+                }
+            }, name).also { worker.set(it) }
+        })
+        loop.start()
+        try {
+            loop.requestStop()
+            assertTrue(afterLoop.await(2, TimeUnit.SECONDS))
+            assertEquals(SocksEventLoop.State.TERMINATED, loop.stats().state)
+            assertTrue(worker.get().isAlive)
+            assertFalse(loop.shutdown(40))
+            assertTrue(worker.get().isAlive)
+            allowExit.countDown()
+            assertTrue(loop.shutdown(2_000))
+            assertFalse(worker.get().isAlive)
+        } finally {
+            allowExit.countDown()
+            assertTrue(loop.shutdown(2_000))
+        }
+    }
+
     private fun smallConfig() = SocksEventLoopConfig(
         commandCapacity = 2, completionCapacity = 2, timerCapacity = 2,
         commandsPerTurn = 1, completionsPerTurn = 1, timersPerTurn = 1
