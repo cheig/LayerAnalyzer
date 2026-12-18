@@ -37,7 +37,7 @@ class CaptureActionsUiTest {
         var exporting by mutableStateOf(false)
         compose.setContent { LayerAnalyzerTheme {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-                CaptureActionsMenu(true, false, exporting, { opens++ }, { panel = it }, { closes++ })
+                CaptureActionsMenu(true, false, exporting, { opens++ }, { panel = it }, onCloseCapture = { closes++ })
             }
         } }
         openMenu()
@@ -59,7 +59,7 @@ class CaptureActionsUiTest {
         var action: CapturePanelAction? = null
         compose.setContent { LayerAnalyzerTheme {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-                CaptureActionsMenu(false, false, false, {}, { panel = it }, {})
+                CaptureActionsMenu(false, false, false, {}, { panel = it }, onCloseCapture = {})
             }
             panel?.let {
                 CaptureActionsSheet(it, false, false, false, false,

@@ -112,6 +112,7 @@ open class LiveCaptureVpnService : VpnService() {
                 captureIpv6 = intent?.getBooleanExtra(EXTRA_CAPTURE_IPV6, false) ?: false,
                 maxDurationMinutes = intent?.getIntExtra(EXTRA_MAX_DURATION_MINUTES, 15) ?: 15,
                 maxSizeMegabytes = intent?.getIntExtra(EXTRA_MAX_SIZE_MEGABYTES, 256) ?: 256,
+                ringSegments = intent?.getIntExtra(EXTRA_RING_SEGMENTS, 0)?.takeIf { it in 2..64 } ?: 0,
                 segmentSizeMegabytes = intent?.getIntExtra(EXTRA_SEGMENT_SIZE_MEGABYTES, 64) ?: 64,
                 allowedApplications = intent?.getStringArrayListExtra(EXTRA_ALLOWED_APPLICATIONS).orEmpty(),
                 tlsSettingsJson = intent?.getStringExtra(EXTRA_TLS_SETTINGS)
@@ -139,6 +140,7 @@ open class LiveCaptureVpnService : VpnService() {
         captureIpv6: Boolean,
         maxDurationMinutes: Int,
         maxSizeMegabytes: Int,
+        ringSegments: Int,
         segmentSizeMegabytes: Int,
         allowedApplications: List<String>,
         tlsSettingsJson: String?
@@ -172,7 +174,7 @@ open class LiveCaptureVpnService : VpnService() {
             if (stopRequested.get() || lifecycle == CaptureLifecycle.Stopping) {
                 pendingStart = {
                     startCapture(excludeSelf, captureIpv6, maxDurationMinutes, maxSizeMegabytes,
-                        segmentSizeMegabytes, allowedApplications, tlsSettingsJson)
+                        ringSegments, segmentSizeMegabytes, allowedApplications, tlsSettingsJson)
                 }
             }
             return
@@ -195,7 +197,7 @@ open class LiveCaptureVpnService : VpnService() {
                     captureIpv6,
                     maxDurationMinutes,
                     maxSizeMegabytes,
-                    segmentSizeMegabytes,
+                    ringSegments, segmentSizeMegabytes,
                     allowedApplications,
                     tlsSettingsJson
                 )
@@ -211,6 +213,7 @@ open class LiveCaptureVpnService : VpnService() {
         captureIpv6: Boolean,
         maxDurationMinutes: Int,
         maxSizeMegabytes: Int,
+        ringSegments: Int,
         segmentSizeMegabytes: Int,
         allowedApplications: List<String>,
         tlsSettingsJson: String?
@@ -350,7 +353,8 @@ open class LiveCaptureVpnService : VpnService() {
 
             val totalLimitBytes = maxSizeMegabytes.coerceIn(1, 4 * 1024).toLong() * 1024L * 1024L
             val segmentLimitBytes = segmentSizeMegabytes.coerceIn(1, maxSizeMegabytes.coerceAtLeast(1)).toLong() * 1024L * 1024L
-            val establishedSink = CapturePacketSink(captureFile, segmentLimitBytes,
+            val establishedSink = CapturePacketSink(captureFile,
+                minOf(segmentLimitBytes, totalLimitBytes / ringSegments.coerceAtLeast(1)), ringSegments,
                 captureDirectory = captureFile.parentFile.takeIf { manifestConfig != null })
             packetSink = establishedSink
             CaptureStartupChecks.reached("pcap")
@@ -398,8 +402,9 @@ open class LiveCaptureVpnService : VpnService() {
             ensureNotStopping()
             LiveCaptureStore.start(captureFile.absolutePath, manifestConfig)
             captureStarted = true
+            LiveReadSnapshot.active.set(LiveReadSnapshot(establishedSink.writer, coordinator?.snapshotSink()))
             captureSession.startPumps()
-            stopReason = waitForCaptureEnd(captureSession, maxDurationMinutes, totalLimitBytes, upstream.network, networkWatcher)
+            stopReason = waitForCaptureEnd(captureSession, maxDurationMinutes, if (ringSegments > 0) Long.MAX_VALUE else totalLimitBytes, upstream.network, networkWatcher)
         } catch (_: CaptureStoppedException) {
             // User initiated stop during setup. The finally block closes partial resources.
         } catch (error: Throwable) {
@@ -413,6 +418,7 @@ open class LiveCaptureVpnService : VpnService() {
             }
 
             networkWatcher?.close()
+            LiveReadSnapshot.active.set(null)
             session?.close()
             session?.awaitPumps(PUMP_SHUTDOWN_TIMEOUT_MILLIS)
             session?.closeSink()
@@ -468,7 +474,7 @@ open class LiveCaptureVpnService : VpnService() {
             }
             if (captureStarted && outputFile != null) {
                 writeCompletenessReport(
-                    outputFile,
+                    session?.captureSegments()?.firstOrNull() ?: outputFile,
                     session?.captureSegments().orEmpty().ifEmpty { listOf(outputFile) },
                     captureIpv6,
                     allowedApplications,
@@ -1107,6 +1113,12 @@ open class LiveCaptureVpnService : VpnService() {
         private val forwarding = AtomicBoolean(true)
         private val closed = AtomicBoolean(false)
         private val closeFinished = CountDownLatch(1)
+        private val flows = if (tls != null && android.os.Build.VERSION.SDK_INT >= 29) {
+            com.example.layanalyzer.capture.tls.TunFlowRegistry { local, remote ->
+                val uid = getSystemService(ConnectivityManager::class.java).getConnectionOwnerUid(6, local, remote)
+                if (uid < 0) null else uid to packageManager.getPackagesForUid(uid)?.singleOrNull()
+            }.also { tls.connections.flows = it }
+        } else null
         private val pumpsFinished = CountDownLatch(2)
         private val failureLock = Any()
 
@@ -1150,6 +1162,7 @@ open class LiveCaptureVpnService : VpnService() {
                     // treats the delayed ServerHello as a spurious retransmit
                     // and cannot decrypt an otherwise complete TLS connection.
                     // record only copies into the bounded queue (no disk I/O).
+                    if (source === vpnInterface.fileDescriptor) flows?.observe(buffer, length)
                     sink.record(buffer, length)
                     writePacket(destination, buffer, length) { stopRequested.get() || !forwarding.get() }
                 }
@@ -1207,6 +1220,7 @@ open class LiveCaptureVpnService : VpnService() {
         fun tlsState(): TlsCaptureState? = tls?.state()
 
         fun closeSink() {
+            flows?.close()
             sink.close()
         }
 
@@ -1259,9 +1273,12 @@ open class LiveCaptureVpnService : VpnService() {
     private class CapturePacketSink(
         private val firstOutputFile: File,
         private val segmentLimitBytes: Long,
+        ringSegments: Int,
         captureDirectory: File?
     ) : Closeable {
-        private val writer = RotatingPcapWriter(firstOutputFile, segmentLimitBytes,
+        val writer = RotatingPcapWriter(firstOutputFile, segmentLimitBytes,
+            ringSegments = ringSegments,
+            onEvicted = LiveCaptureStore::evictSegment,
             onSegmentStarted = { file -> LiveCaptureStore.recordSegment(file.absolutePath) },
             captureDirectory = captureDirectory)
         private val queue = ArrayBlockingQueue<CapturedPacket>(CAPTURE_QUEUE_CAPACITY)
@@ -1477,6 +1494,7 @@ open class LiveCaptureVpnService : VpnService() {
         const val EXTRA_CAPTURE_IPV6 = "captureIpv6"
         const val EXTRA_MAX_DURATION_MINUTES = "maxDurationMinutes"
         const val EXTRA_MAX_SIZE_MEGABYTES = "maxSizeMegabytes"
+        const val EXTRA_RING_SEGMENTS = "ringSegments"
         const val EXTRA_SEGMENT_SIZE_MEGABYTES = "segmentSizeMegabytes"
         const val EXTRA_ALLOWED_APPLICATIONS = "allowedApplications"
 

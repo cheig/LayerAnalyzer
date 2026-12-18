@@ -1,0 +1,793 @@
+{
+  "bundleRevision": 4,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Source Address",
+      "conceptId": "ip.src.encoding",
+      "description": "Source address in this IPv4 header.",
+      "protocolFamily": "ip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Destination Address",
+      "conceptId": "ip.dst.encoding",
+      "description": "Destination address in this IPv4 header. Source route option addresses are excluded.",
+      "protocolFamily": "ip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Total Length",
+      "conceptId": "ip.len.encoding",
+      "description": "Total length in octets including this header and payload.",
+      "protocolFamily": "ip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Time to Live",
+      "conceptId": "ip.ttl.encoding",
+      "description": "Time to Live field in this IPv4 header.",
+      "protocolFamily": "ip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Protocol",
+      "conceptId": "ip.proto.encoding",
+      "description": "Protocol number of the encapsulated payload. Registry assignments are outside this mapping.",
+      "protocolFamily": "ip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Fragment Offset",
+      "conceptId": "ip.frag_offset.encoding",
+      "description": "Fragment offset is encoded in eight-octet units in the low 13 bits. The analyzer displays bytes.",
+      "protocolFamily": "ip",
+      "schemaVersion": 1,
+      "semanticKind": "bitfield",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.469413+00:00",
+  "mappings": [
+    {
+      "conceptId": "ip.src.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ip.c",
+          "fileSha256": "8bebe043080498a6e06efb5049ad973f8f786efbce79056f66dba21ffc7f009d",
+          "parseCallSites": [
+            {
+              "function": "dissect_ip_v4",
+              "line": 2258
+            }
+          ],
+          "registrationLine": 2696,
+          "registrationSymbol": "hf_ip_src"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Source route options, inferred addresses and updated DS or Identification semantics",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.2.11"
+          },
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.3.11"
+          },
+          {
+            "frame": 3,
+            "inputId": "ip",
+            "occurrencePath": "0.2.11"
+          }
+        ],
+        "selectionRationale": "Source address in this IPv4 header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ip.src",
+          "fieldBlurb": null,
+          "fieldName": "Source Address",
+          "fieldType": "FT_IPv4"
+        }
+      },
+      "mappingId": "ip.pilot.ip.src",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ip.c, native registration, decoded occurrences and RFC 791 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ip.src",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ip",
+        "semanticParentPath": [
+          "ip"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+            "bitRange": null,
+            "editionId": "ietf-rfc-791-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc791-3.1-ip.src",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3a7b337132455729bd4f4b7302e53f8588ceca111e5804bd6b611071cdebe7e5",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Internet Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ip.dst.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ip.c",
+          "fileSha256": "8bebe043080498a6e06efb5049ad973f8f786efbce79056f66dba21ffc7f009d",
+          "parseCallSites": [
+            {
+              "function": "dissect_ipopt_route",
+              "line": 1233
+            },
+            {
+              "function": "dissect_ip_v4",
+              "line": 2351
+            }
+          ],
+          "registrationLine": 2688,
+          "registrationSymbol": "hf_ip_dst"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Source route options, inferred addresses and updated DS or Identification semantics",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.2.15"
+          },
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.3.15"
+          },
+          {
+            "frame": 3,
+            "inputId": "ip",
+            "occurrencePath": "0.2.15"
+          }
+        ],
+        "selectionRationale": "Destination address in this IPv4 header. Source route option addresses are excluded.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ip.dst",
+          "fieldBlurb": null,
+          "fieldName": "Destination Address",
+          "fieldType": "FT_IPv4"
+        }
+      },
+      "mappingId": "ip.pilot.ip.dst",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ip.c, native registration, decoded occurrences and RFC 791 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ip.dst",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ip",
+        "semanticParentPath": [
+          "ip"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+            "bitRange": null,
+            "editionId": "ietf-rfc-791-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc791-3.1-ip.dst",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3a7b337132455729bd4f4b7302e53f8588ceca111e5804bd6b611071cdebe7e5",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Internet Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ip.len.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ip.c",
+          "fileSha256": "8bebe043080498a6e06efb5049ad973f8f786efbce79056f66dba21ffc7f009d",
+          "parseCallSites": [
+            {
+              "function": "dissect_ip_v4",
+              "line": 2091
+            },
+            {
+              "function": "dissect_ip_v4",
+              "line": 2102
+            },
+            {
+              "function": "dissect_ip_v4",
+              "line": 2111
+            }
+          ],
+          "registrationLine": 2680,
+          "registrationSymbol": "hf_ip_len"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Source route options, inferred addresses and updated DS or Identification semantics",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.2.3"
+          },
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.3.3"
+          },
+          {
+            "frame": 3,
+            "inputId": "ip",
+            "occurrencePath": "0.2.3"
+          }
+        ],
+        "selectionRationale": "Total length in octets including this header and payload.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ip.len",
+          "fieldBlurb": null,
+          "fieldName": "Total Length",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "ip.pilot.ip.len",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ip.c, native registration, decoded occurrences and RFC 791 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ip.len",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ip",
+        "semanticParentPath": [
+          "ip"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+            "bitRange": null,
+            "editionId": "ietf-rfc-791-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc791-3.1-ip.len",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3a7b337132455729bd4f4b7302e53f8588ceca111e5804bd6b611071cdebe7e5",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Internet Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ip.ttl.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ip.c",
+          "fileSha256": "8bebe043080498a6e06efb5049ad973f8f786efbce79056f66dba21ffc7f009d",
+          "parseCallSites": [
+            {
+              "function": "dissect_ip_v4",
+              "line": 2178
+            }
+          ],
+          "registrationLine": 2810,
+          "registrationSymbol": "hf_ip_ttl"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Source route options, inferred addresses and updated DS or Identification semantics",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.2.7"
+          },
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.3.7"
+          },
+          {
+            "frame": 3,
+            "inputId": "ip",
+            "occurrencePath": "0.2.7"
+          }
+        ],
+        "selectionRationale": "Time to Live field in this IPv4 header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ip.ttl",
+          "fieldBlurb": null,
+          "fieldName": "Time to Live",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "ip.pilot.ip.ttl",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ip.c, native registration, decoded occurrences and RFC 791 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ip.ttl",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ip",
+        "semanticParentPath": [
+          "ip"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+            "bitRange": null,
+            "editionId": "ietf-rfc-791-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc791-3.1-ip.ttl",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3a7b337132455729bd4f4b7302e53f8588ceca111e5804bd6b611071cdebe7e5",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Internet Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ip.proto.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ip.c",
+          "fileSha256": "8bebe043080498a6e06efb5049ad973f8f786efbce79056f66dba21ffc7f009d",
+          "parseCallSites": [
+            {
+              "function": "dissect_ip_v4",
+              "line": 2182
+            }
+          ],
+          "registrationLine": 2814,
+          "registrationSymbol": "hf_ip_proto"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Source route options, inferred addresses and updated DS or Identification semantics",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.2.8"
+          },
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.3.8"
+          },
+          {
+            "frame": 3,
+            "inputId": "ip",
+            "occurrencePath": "0.2.8"
+          }
+        ],
+        "selectionRationale": "Protocol number of the encapsulated payload. Registry assignments are outside this mapping.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ip.proto",
+          "fieldBlurb": null,
+          "fieldName": "Protocol",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "ip.pilot.ip.proto",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ip.c, native registration, decoded occurrences and RFC 791 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ip.proto",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ip",
+        "semanticParentPath": [
+          "ip"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+            "bitRange": null,
+            "editionId": "ietf-rfc-791-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc791-3.1-ip.proto",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3a7b337132455729bd4f4b7302e53f8588ceca111e5804bd6b611071cdebe7e5",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Internet Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ip.frag_offset.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ip.c",
+          "fileSha256": "8bebe043080498a6e06efb5049ad973f8f786efbce79056f66dba21ffc7f009d",
+          "parseCallSites": [
+            {
+              "function": "dissect_ip_v4",
+              "line": 2174
+            }
+          ],
+          "registrationLine": 2806,
+          "registrationSymbol": "hf_ip_frag_offset"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Source route options, inferred addresses and updated DS or Identification semantics",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.2.6"
+          },
+          {
+            "frame": 1,
+            "inputId": "ip",
+            "occurrencePath": "0.3.6"
+          },
+          {
+            "frame": 3,
+            "inputId": "ip",
+            "occurrencePath": "0.2.6"
+          }
+        ],
+        "selectionRationale": "Fragment offset is encoded in eight-octet units in the low 13 bits. The analyzer displays bytes.",
+        "wiresharkRegistration": {
+          "bitmask": "0x1fff",
+          "fieldAbbreviation": "ip.frag_offset",
+          "fieldBlurb": null,
+          "fieldName": "Fragment Offset",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "ip.pilot.ip.frag_offset",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ip.c, native registration, decoded occurrences and RFC 791 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ip.frag_offset",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ip",
+        "semanticParentPath": [
+          "ip"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+            "bitRange": null,
+            "editionId": "ietf-rfc-791-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc791-3.1-ip.frag_offset",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3a7b337132455729bd4f4b7302e53f8588ceca111e5804bd6b611071cdebe7e5",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Internet Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "ip",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

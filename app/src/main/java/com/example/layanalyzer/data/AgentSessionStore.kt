@@ -460,7 +460,7 @@ class AgentSessionStore(
         val fingerprint = json.optString("captureFingerprint").takeIf { it.isNotBlank() }
             ?: throw IllegalArgumentException("A saved session needs a capture fingerprint.")
         val report = AgentJsonCodec
-            .decodeReport(json.getJSONObject("report").toString())
+            .decodeStoredReport(json.getJSONObject("report").toString())
             .getOrNull()
             ?: throw IllegalArgumentException("The saved report could not be read.")
 

@@ -51,6 +51,8 @@ class RawPcapWriter(private val output: OutputStream) : Closeable {
         output.write((value ushr 24) and 0xff)
     }
 
+    internal fun flush() = output.flush()
+
     override fun close() {
         // A full disk can make flush throw. The descriptor must still close,
         // and the original write failure must remain the reported exception.

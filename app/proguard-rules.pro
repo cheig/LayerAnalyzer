@@ -21,10 +21,14 @@
 -keep,allowshrinking interface com.example.layanalyzer.NativeEngine$* { *; }
 -keep interface com.example.layanalyzer.NativeEngine$IndexProgressCallback { *; }
 -keep interface com.example.layanalyzer.NativeEngine$RtpProgressCallback { *; }
+-keep interface com.example.layanalyzer.NativeEngine$MergeProgressCallback { *; }
 -keepclassmembers class * implements com.example.layanalyzer.NativeEngine$IndexProgressCallback {
     public boolean onProgress(int, long, long);
 }
 -keepclassmembers class * implements com.example.layanalyzer.NativeEngine$RtpProgressCallback {
+    public boolean onProgress(int, int);
+}
+-keepclassmembers class * implements com.example.layanalyzer.NativeEngine$MergeProgressCallback {
     public boolean onProgress(int, int);
 }
 -keep class com.example.layanalyzer.core.PacketSummary { *; }

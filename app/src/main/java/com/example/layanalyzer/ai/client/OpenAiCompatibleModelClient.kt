@@ -100,20 +100,20 @@ class OpenAiCompatibleModelClient(
         reasoningEffort.applyToChatCompletions(this)
     }.toString()
 
-    override fun parseResponse(body: String): AgentModelResponse {
+    override fun parseResponse(body: String): DirectModelReply {
         val root = runCatching { JSONObject(body) }.getOrNull()
-            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("malformed_json"))
+            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("malformed_json")).asDirectReply()
         val usage = AgentTokenUsageParser.openAiChat(root)
         root.optJSONObject("error")?.let {
-            return AgentModelResponse.Failure(mapProviderError(it), usage)
+            return AgentModelResponse.Failure(mapProviderError(it), usage).asDirectReply()
         }
 
         val choice = root.optJSONArray("choices")?.optJSONObject(0)
-            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("missing_choice"), usage)
+            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("missing_choice"), usage).asDirectReply()
         val message = choice.optJSONObject("message")
-            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("missing_message"), usage)
+            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("missing_message"), usage).asDirectReply()
 
-        val refusal = message.optString("refusal").takeIf { it.isNotBlank() }
+        val refusal = message.optStringValue("refusal")?.takeIf { it.isNotBlank() }
         val finishReason = choice.optString("finish_reason")
         if (refusal != null || finishReason.equals("content_filter", ignoreCase = true)) {
             return AgentModelResponse.Refusal(
@@ -125,14 +125,15 @@ class OpenAiCompatibleModelClient(
                     details = mapOf("reason" to "provider_refusal")
                 ),
                 usage = usage
-            )
+            ).asDirectReply()
         }
 
         val content = messageContent(message.opt("content"))
         val reasoningContent = message.optStringValue("reasoning_content")
-        val toolCalls = parseToolCalls(message.optJSONArray("tool_calls"))
+        val toolItems = message.optJSONArray("tool_calls")
+        val toolCalls = parseToolCalls(toolItems)
         if (finishReason.equals("length", ignoreCase = true)) {
-            val target = if (message.optJSONArray("tool_calls")?.length()?.let { it > 0 } == true) {
+            val target = if (toolItems != null && toolItems.length() > 0) {
                 AgentTruncationTarget.ToolCalls
             } else {
                 AgentTruncationTarget.FinalReport
@@ -140,7 +141,7 @@ class OpenAiCompatibleModelClient(
             return AgentModelResponse.Failure(
                 outputTruncatedError(target = target, finishReason = finishReason),
                 usage
-            )
+            ).asDirectReply()
         }
         if (toolCalls.isNotEmpty()) {
             return AgentModelResponse.ToolCalls(
@@ -148,17 +149,15 @@ class OpenAiCompatibleModelClient(
                 usage = usage,
                 assistantContent = content,
                 reasoningContent = reasoningContent
-            )
+            ).asDirectReply()
         }
 
-        // A report cut off at the output ceiling is not a malformed model, and
-        // reporting it as "unavailable" sends the user to retry a call that will
-        // fail identically. Name the real cause instead.
-        val decoded = decodeFinalReportContent(content, finishReason)
-        decoded.error?.let { return AgentModelResponse.Failure(it, usage) }
-        return AgentModelResponse.Final(
-            report = requireNotNull(decoded.report),
+        return DirectModelReply.FinalContent(
+            text = content,
+            finishReason = finishReason,
             usage = usage,
+            complete = finishReason.lowercase(Locale.ROOT) in setOf("stop", "eos_token") &&
+                (toolItems == null || toolItems.length() == 0),
             reasoningContent = reasoningContent
         )
     }
@@ -189,8 +188,7 @@ class OpenAiCompatibleModelClient(
             val eventUsage = root.optJSONObject("usage")
             if (eventUsage != null) usage = eventUsage
             val choice = root.optJSONArray("choices")?.optJSONObject(0) ?: return
-            val eventFinishReason = choice.optString("finish_reason")
-            if (eventFinishReason.isNotBlank()) finishReason = eventFinishReason
+            choice.optStringValue("finish_reason")?.takeIf { it.isNotBlank() }?.let { finishReason = it }
             val delta = choice.optJSONObject("delta") ?: return
             delta.optStringValue("reasoning_content")?.let {
                 reasoningSeen = true
@@ -201,7 +199,7 @@ class OpenAiCompatibleModelClient(
                 text.append(textDelta)
                 onChunk(StreamChunk.TextDelta(textDelta))
             }
-            if (delta.optString("refusal").isNotBlank()) finishReason = "content_filter"
+            if (!delta.optStringValue("refusal").isNullOrBlank()) finishReason = "content_filter"
             val calls = delta.optJSONArray("tool_calls") ?: return
             for (position in 0 until calls.length()) {
                 val item = calls.optJSONObject(position) ?: continue
@@ -225,8 +223,8 @@ class OpenAiCompatibleModelClient(
             }
         }
 
-        override fun finish(): AgentModelResponse {
-            terminal?.let { return it }
+        override fun finish(): DirectModelReply {
+            terminal?.let { return it.asDirectReply() }
             if (finishReason.equals("length", ignoreCase = true)) {
                 val target = if (tools.isNotEmpty()) {
                     AgentTruncationTarget.ToolCalls
@@ -236,7 +234,7 @@ class OpenAiCompatibleModelClient(
                 return AgentModelResponse.Failure(
                     outputTruncatedError(target = target, finishReason = finishReason ?: "length"),
                     null
-                )
+                ).asDirectReply()
             }
             val message = JSONObject().put("content", text.toString())
             if (reasoningSeen) {

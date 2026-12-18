@@ -14,6 +14,7 @@ enum class ModelRetryDecisionKind {
     Stop,
     RetrySame,
     RetryWithOutputLimit,
+    RetryWithoutStreaming,
     ForceSummary
 }
 
@@ -34,10 +35,13 @@ object ModelRetryPolicy {
         retriesUsed: Int,
         currentOutputTokens: Int,
         maximumOutputTokens: Int,
-        userMaxRetries: Int
+        userMaxRetries: Int,
+        streamingAttempt: Boolean = false
     ): ModelRetryDecision {
         val isGatewayTimeout = error.code == AgentErrorCode.MODEL_UNAVAILABLE &&
             error.details["reason"] == AiModelErrors.GATEWAY_TIMEOUT_REASON
+        val isInvalidToolCall = error.code == AgentErrorCode.MODEL_RESPONSE_MALFORMED &&
+            error.details["reason"] == AiModelErrors.INVALID_TOOL_CALL_REASON
         val retryLimit = userMaxRetries
         // Finalizing is the bounded recovery path itself, and its own failures
         // are handled by the caller's degradation ladder (format repair, then a
@@ -46,8 +50,15 @@ object ModelRetryPolicy {
         // failure into a tail of summary requests.
         val canRetry = phase != AgentRunPhase.Finalizing &&
             error.retryable &&
-            retriesUsed < retryLimit
+            retriesUsed < retryLimit &&
+            (!isInvalidToolCall || streamingAttempt)
         if (canRetry) {
+            if (isInvalidToolCall) {
+                return ModelRetryDecision(
+                    kind = ModelRetryDecisionKind.RetryWithoutStreaming,
+                    retryLimit = retryLimit
+                )
+            }
             return when (error.code) {
                 AgentErrorCode.MODEL_RESPONSE_TOO_LARGE,
                 AgentErrorCode.MODEL_TIMEOUT,

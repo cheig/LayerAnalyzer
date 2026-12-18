@@ -540,12 +540,12 @@ class RtpVideoExportViewModelTest {
             ioDispatcher = Dispatchers.Unconfined,
             externalScope = CoroutineScope(Dispatchers.Unconfined),
             mediaCache = cache,
-            cacheRoot = cacheRoot,
+            cacheRoot = cache.rootDir,
             videoMuxer = muxer,
             videoDecoderProbe = probe
         )
         if (scan) viewModel.scan()
-        return Harness(viewModel, repository, muxer, probe, cacheRoot)
+        return Harness(viewModel, repository, muxer, probe, cache.rootDir)
     }
 
     /** 一次 `exportVideo` 请求里被记录下来的那部分（断言请求契约用）。 */

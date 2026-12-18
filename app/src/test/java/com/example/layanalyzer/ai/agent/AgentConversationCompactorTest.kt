@@ -119,6 +119,21 @@ class AgentConversationCompactorTest {
         assertEquals(1, messages.count(::isNote))
     }
 
+    @Test
+    fun compactionKeepsTheCurrentQuestionThroughLaterToolTurns() {
+        val question = AgentModelMessage.user("继续分析这个流\n\n[End of analysis question]")
+        val messages = mutableListOf(
+            AgentModelMessage.system("trusted system"),
+            AgentModelMessage.user("first question"),
+            AgentModelMessage.assistant("first answer"),
+            question
+        )
+        repeat(3) { index -> addTurn(messages, index) }
+
+        assertTrue(AgentConversationCompactor.compact(messages, retainedTurns = 1))
+        assertTrue(messages.contains(question))
+    }
+
     private fun isNote(message: AgentModelMessage): Boolean =
         message.content.startsWith(AgentConversationCompactor.DISCOVERY_NOTE_HEADER)
 

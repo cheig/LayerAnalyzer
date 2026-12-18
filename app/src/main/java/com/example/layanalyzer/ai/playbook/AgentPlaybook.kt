@@ -100,7 +100,58 @@ data class AgentPlaybook(
 
     companion object {
         const val GENERAL_CAPTURE_HEALTH_ID = "general-capture-health"
+        const val CAPTURE_AB_DIFF_ID = "capture-ab-diff"
         const val CAPTURE_OVERVIEW_TOOL = "get_capture_overview"
+
+        /** Built-in host playbook for sanitized A/B capture comparison. */
+        fun captureAbDiff(): AgentPlaybook = AgentPlaybook(
+            id = CAPTURE_AB_DIFF_ID,
+            version = 1,
+            title = "Capture A/B comparison",
+            intentHints = listOf(
+                "ab diff", "a/b diff", "capture diff", "compare captures",
+                "a vs b", "对比抓包", "a/b 对比", "双包对比"
+            ),
+            protocols = listOf("any"),
+            initialTools = listOf(CAPTURE_OVERVIEW_TOOL),
+            requiredFields = emptyList(),
+            checks = listOf(
+                AgentPlaybookCheck(
+                    id = "ab_diff_verify",
+                    description = "Compare the host-provided A/B baseline metrics against the currently open capture using aggregate and packet evidence",
+                    recommendedTools = listOf(
+                        "get_statistics",
+                        "get_expert_info",
+                        "validate_display_filter",
+                        "query_packet_summaries",
+                        "get_packet_fields"
+                    )
+                )
+            ),
+            successPath = listOf(
+                "Inspect the host-provided A/B diff baseline and identify the largest regressions or error spikes",
+                "Call get_capture_overview, get_statistics, and get_expert_info on the currently open capture",
+                "Validate filters and inspect representative frames with query_packet_summaries and get_packet_fields to explain why A and B differ"
+            ),
+            failureBranches = listOf(
+                AgentPlaybookFailureBranch(
+                    condition = "A baseline metric is unavailable/incomplete or a capture query is truncated",
+                    recommendedTools = emptyList(),
+                    limitation = "State which baseline metric or capture scope is incomplete and do not infer an unverified cause."
+                )
+            ),
+            requiredLimitations = listOf(
+                "Conclusions require tool evidence from the currently open capture.",
+                "The host-provided A/B baseline summarizes Side A and Side B sequentially without opening two epan sessions simultaneously."
+            ),
+            outputSections = listOf(
+                "summary",
+                "metric_differences",
+                "verified_causes",
+                "limitations",
+                "recommended_next_steps"
+            )
+        )
 
         /** Safe built-in fallback for JVM callers that do not have Android assets. */
         fun generalCaptureHealth(): AgentPlaybook = AgentPlaybook(

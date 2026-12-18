@@ -297,6 +297,7 @@ class AgentLoop(
     private var historyCompactedAtEntry: Boolean = false
     /** Provider calls, including every retry attempt. */
     private var modelRequestCount: Int = 0
+    private var useNonStreamingResponses = false
     /** Logical calls into [requestModelWithRetry]; retries do not consume this budget. */
     private var logicalModelRequestCount: Int = 0
     private var runStartedAtMillis: Long = 0L
@@ -421,7 +422,8 @@ class AgentLoop(
          * therefore a real value — is only visible to the UI layer, which
          * feeds it in a later task (EVL-CONTEXT-03/04).
          */
-        evidenceSetSection: String? = null
+        evidenceSetSection: String? = null,
+        abDiffBootstrapSection: String? = null
     ): AgentRunOutcome {
         moveTo(AgentRunPhase.Preparing)
         budget.start()
@@ -434,7 +436,7 @@ class AgentLoop(
         runSignals = AgentSignalSet(emptyList())
 
         toolRunner.bindInvestigationDelegate { goal, maxTurns ->
-            runDelegatedInvestigation(goal, maxTurns, snapshot, privacyMode)
+            runDelegatedInvestigation(question, goal, maxTurns, snapshot, privacyMode)
         }
 
         val capabilities = modelClient.capabilities
@@ -448,7 +450,8 @@ class AgentLoop(
             playbook = playbook,
             priorContext = priorContext,
             history = history,
-            evidenceSetSection = evidenceSetSection
+            evidenceSetSection = evidenceSetSection,
+            abDiffBootstrapSection = abDiffBootstrapSection
         ).toMutableList()
         transcriptRef = messages
         enforceInitialTool = playbook.matchesIntent(question)
@@ -816,6 +819,7 @@ class AgentLoop(
             // Whole-run logical request budgets deliberately do not consume
             // retry attempts.
             val timeoutMillis = policy.maxModelRequestTimeoutMillis
+            val streamingAttempt = modelClient.capabilities.streaming && !useNonStreamingResponses
             val requestPhase = when {
                 forcedSummary -> AgentRunPhase.Finalizing
                 boundary.contains("revision") -> AgentRunPhase.Revising
@@ -834,6 +838,7 @@ class AgentLoop(
                 put("logicalModelRequestCount", logicalModelRequestCount.toString())
                 put("phase", requestPhase.name)
                 put("requestStage", requestStage.name)
+                put("streaming", streamingAttempt.toString())
                 put(
                     "responseLimitBytes",
                     OkHttpAgentHttpTransport.DEFAULT_MAX_RESPONSE_BYTES.toString()
@@ -866,7 +871,7 @@ class AgentLoop(
             var unexpectedFailure: Throwable? = null
             var firstTokenAtMillis: Long? = null
             val response = try {
-                if (modelClient.capabilities.streaming) {
+                if (streamingAttempt) {
                     val streamingText = StringBuilder()
                     listener?.onStreamingUpdate("")
                     modelClient.respondStreaming(modelRequest) { chunk ->
@@ -1004,12 +1009,16 @@ class AgentLoop(
                         AgentOutputBudget.tokens(requestStage, modelClient.capabilities.maxOutputTokens)
                     }
                 ),
-                userMaxRetries = policy.maxModelRetries
+                userMaxRetries = policy.maxModelRetries,
+                streamingAttempt = streamingAttempt
             )
             if (decision.kind == ModelRetryDecisionKind.Stop ||
                 decision.kind == ModelRetryDecisionKind.ForceSummary
             ) {
                 return response.withRetryMetadata(retryCount)
+            }
+            if (decision.kind == ModelRetryDecisionKind.RetryWithoutStreaming) {
+                useNonStreamingResponses = true
             }
             val previousOutputTokens = outputTokenCeiling
             decision.outputTokens?.let { outputTokenCeiling = it }
@@ -1145,7 +1154,7 @@ class AgentLoop(
                 return ToolTurnExecution(stopReason = AgentStopReason.Cancelled)
             }
             val overviewCall = AgentToolCall(
-                toolCallId = "host-bootstrap-overview-1",
+                toolCallId = AgentToolCall.BOOTSTRAP_OVERVIEW_ID,
                 toolName = AgentPlaybook.CAPTURE_OVERVIEW_TOOL,
                 arguments = emptyMap()
             )
@@ -1167,7 +1176,7 @@ class AgentLoop(
                 BOOTSTRAP_EXPERT_TOOL in availableTools
             ) {
                 val expertCall = AgentToolCall(
-                    toolCallId = "host-bootstrap-expert-2",
+                    toolCallId = AgentToolCall.BOOTSTRAP_EXPERT_ID,
                     toolName = BOOTSTRAP_EXPERT_TOOL,
                     arguments = mapOf(
                         "severities" to listOf("error", "warning"),
@@ -2634,7 +2643,7 @@ class AgentLoop(
         if (!policy.analysisBootstrapEnabled) {
             if (!moveTo(AgentRunPhase.WaitingForModel)) return cancelledOutcome()
             val overviewCall = AgentToolCall(
-                toolCallId = "host-overview",
+                toolCallId = AgentToolCall.HOST_OVERVIEW_ID,
                 toolName = AgentPlaybook.CAPTURE_OVERVIEW_TOOL,
                 arguments = emptyMap()
             )
@@ -2791,6 +2800,7 @@ class AgentLoop(
 
     /** Run a serial sub-agent with an isolated transcript and shared host state. */
     private suspend fun runDelegatedInvestigation(
+        userQuestion: String,
         goal: String,
         maxTurns: Int,
         snapshot: AgentCaptureSnapshot,
@@ -2816,14 +2826,15 @@ class AgentLoop(
         val delegateRequestLimit = startingLogicalModelRequestCount + delegatedRequestAllowance
         val childTools = toolRunner.toolDefinitions().filterNot { it.name in ORCHESTRATION_TOOLS }
         val childMessages = promptAssembler.initialMessages(
-            question = AgentPrompt.delegatedInvestigation(goal),
+            question = userQuestion,
             snapshot = snapshot,
             policy = policy,
             privacyMode = privacyMode,
             tools = childTools,
             playbook = playbook.copy(
                 initialTools = playbook.initialTools.filterNot { it in ORCHESTRATION_TOOLS }
-            )
+            ),
+            hostQuestionGuidance = AgentPrompt.delegatedInvestigation(goal)
         ).toMutableList()
         var childReport: AgentReport? = null
         var childStopReason = AgentStopReason.ModelFailure

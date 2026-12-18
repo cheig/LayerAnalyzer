@@ -67,6 +67,7 @@ internal object LiveCaptureSettingsJson {
         .put("maxDurationMinutes", settings.maxDurationMinutes)
         .put("maxSizeMegabytes", settings.maxSizeMegabytes)
         .put("segmentSizeMegabytes", settings.segmentSizeMegabytes)
+        .put("ringSegments", settings.ringSegments)
         .put("allowedApplications", JSONArray(settings.allowedApplications))
         .put("tls", JSONObject(TlsCaptureSettingsJson.encode(settings.tls)))
         .toString()
@@ -82,6 +83,7 @@ internal object LiveCaptureSettingsJson {
             maxDurationMinutes = positiveInt(root, "maxDurationMinutes", 15),
             maxSizeMegabytes = positiveInt(root, "maxSizeMegabytes", 256),
             segmentSizeMegabytes = positiveInt(root, "segmentSizeMegabytes", 64),
+            ringSegments = root.optInt("ringSegments").takeIf { it in 2..64 } ?: 0,
             allowedApplications = applications,
             // The allowlist from the same document is what the TLS scope is checked
             // against, so a corrupted file cannot smuggle in a broader scope.

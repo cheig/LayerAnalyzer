@@ -51,6 +51,9 @@ if(NOT WIRESHARK_NM_RESULT EQUAL 0 OR
 endif()
 unset(WIRESHARK_DEFINED_SYMBOLS)
 
+include(cmake/NativeReferenceIdentity.cmake)
+configure_native_reference_identity()
+
 # --- Vendored spandsp subset (RTP4-BLD-01) ---
 # G.722 / G.726 and the bitstream + allocator + vector helpers they link
 # against. Third-party C sources, copied verbatim from freeswitch/spandsp at
@@ -108,10 +111,16 @@ set(LAYANALYZER_SOURCES
     layanalyzer/jni/PacketListJni.cpp
     layanalyzer/jni/QueryJni.cpp
     layanalyzer/jni/AnalysisJni.cpp
+    layanalyzer/analysis/FlowGraph.cpp
+    layanalyzer/analysis/TcpStreamGraph.cpp
+    layanalyzer/analysis/ServiceResponseTime.cpp
+    layanalyzer/analysis/CellularRrcMetrics.cpp
+    layanalyzer/analysis/RecipeMetrics.cpp
     layanalyzer/jni/CommunicationJni.cpp
     layanalyzer/jni/ExportJni.cpp
     layanalyzer/jni/StreamHttpJni.cpp
     layanalyzer/jni/ConfigurationJni.cpp
+    layanalyzer/jni/ProtocolSettingsJni.cpp
     layanalyzer/jni/DetailJni.cpp
     layanalyzer/jni/PerfExportJni.cpp
     layanalyzer/jni/RtpJni.cpp
@@ -175,6 +184,7 @@ set(LAYANALYZER_SOURCES
     # follow-stream previews). Uses Wireshark's own charsets API.
     layanalyzer/projection/TextEncoding.cpp
     layanalyzer/export/PcapWriter.cpp
+    layanalyzer/export/PcapMerge.cpp
 )
 add_library(${CMAKE_PROJECT_NAME} SHARED ${LAYANALYZER_SOURCES})
 target_compile_features(${CMAKE_PROJECT_NAME} PRIVATE c_std_11)

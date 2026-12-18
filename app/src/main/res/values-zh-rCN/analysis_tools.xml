@@ -1,0 +1,32 @@
+<resources>
+    <string name="ai_filter">生成过滤器</string>
+    <string name="ai_filter_hint">仅向已配置的模型发送此处的描述，请勿输入敏感信息。</string>
+    <string name="ai_filter_config">请检查模型设置、隐私模式和授权。</string>
+    <string name="ai_filter_error">未得到有效的过滤表达式，请尝试换一种描述。</string>
+    <string name="tool_import">导入</string>
+    <string name="tool_export">导出</string>
+    <string name="tool_save">保存</string>
+    <string name="tool_reset">还原</string>
+    <string name="tool_name">名称</string>
+    <string name="rule_fg">文字 #RRGGBB</string>
+    <string name="rule_bg">背景 #RRGGBB</string>
+    <string name="rule_error">规则或文件无效</string>
+    <string name="rule_io">规则文件包含过滤器取值，仅与可信方分享。</string>
+    <string name="time_ref">设置或取消时间参考</string>
+    <string name="time_prev">上一参考帧</string>
+    <string name="time_next">下一参考帧</string>
+    <string name="time_shift">时间位移</string>
+    <string name="time_linear">两点校正（帧号及目标 Unix 秒）</string>
+    <string name="time_export">将校正时间写入过滤后的 PCAP。原始文件和时间线文件保持不变。</string>
+    <string name="time_invalid">请检查帧号和时间。</string>
+    <string name="apply_column">设为列表列</string>
+    <string name="columns">附加列（最多 6 列）</string>
+    <string name="profiles">分析配置档</string>
+    <string name="profile_new">新建</string>
+    <string name="profile_copy">复制</string>
+    <string name="profile_error">无法应用配置，请检查字段、规则和解析选项。</string>
+    <string name="profile_default">默认</string>
+    <string name="profile_web">Web/HTTPS 联调</string>
+    <string name="profile_voip">VoIP/RTP 媒体</string>
+    <string name="profile_5g">5G/LTE 信令</string>
+</resources>

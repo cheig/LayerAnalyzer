@@ -4,6 +4,7 @@
 
 // Packet detail JNI endpoints: protocol-tree JSON serialization and raw
 // packet bytes.
+#include "layanalyzer/jni/DetailJni.h"
 #include "layanalyzer/internal/Common.h"
 #include "layanalyzer/internal/EngineState.h"
 #include "layanalyzer/internal/TextUtils.h"
@@ -87,6 +88,111 @@ class LazyCharsetHint {
 };
 
 }  // namespace
+
+namespace layanalyzer::detail {
+
+static json enum_hints(const header_field_info& field, int limit) {
+  json hints = json::array();
+  if (strcmp(field.abbrev, "sip.Method") == 0 && FT_IS_STRING(field.type)) {
+    for (const char* method : {"INVITE", "ACK", "BYE", "REGISTER", "CANCEL", "OPTIONS", "UPDATE", "PRACK"}) {
+      if (hints.size() >= limit) break;
+      hints.push_back({{"value", json(method).dump()}, {"label", method}});
+    }
+    return hints;
+  }
+  // strings is a tagged union. Never interpret a formatter or range table as VALS.
+  if (!field.strings || !FT_IS_INTEGER(field.type) || FIELD_DISPLAY(field.display) == BASE_CUSTOM ||
+      (field.display & (BASE_RANGE_STRING | BASE_UNIT_STRING | BASE_VAL64_STRING))) return hints;
+  const auto* entries = static_cast<const value_string*>(field.strings);
+  if (field.display & BASE_EXT_STRING) {
+    const auto* ext = static_cast<const value_string_ext*>(field.strings);
+    entries = VALUE_STRING_EXT_VS_P(ext);
+    limit = std::min(limit, static_cast<int>(VALUE_STRING_EXT_VS_NUM_ENTRIES(ext)));
+  }
+  for (int i = 0; entries && i < limit && entries[i].strptr; ++i) {
+    const auto number = entries[i].value;
+    hints.push_back({{"value", FT_IS_INT(field.type) ? std::to_string(static_cast<int32_t>(number))
+                                                    : std::to_string(number)},
+                     {"label", std::string(entries[i].strptr).substr(0, 192)}});
+  }
+  return hints;
+}
+
+jstring suggest_fields(JNIEnv* env, jstring input, jint limit, jboolean values) {
+  if (!input || env->GetStringLength(input) > 256 || !env->GetStringLength(input) || limit < 1)
+    return env->NewStringUTF("[]");
+  const char* chars = env->GetStringUTFChars(input, nullptr);
+  if (!chars) return nullptr;
+  const std::string prefix(chars);
+  env->ReleaseStringUTFChars(input, chars);
+  limit = std::min(limit, 32);
+  json results = json::array();
+  std::shared_lock<std::shared_mutex> lifetime(g_native_mutex);
+  if (!engine_registry_ready_locked()) return env->NewStringUTF("[]");
+  auto add = [&](const header_field_info* f) {
+    if (!f || !f->abbrev) return;
+    results.push_back({{"abbrev", f->abbrev}, {"name", std::string(f->name ? f->name : "").substr(0, 192)},
+                       {"type", ftype_name(f->type)},
+                       {"blurb", std::string(f->blurb ? f->blurb : "").substr(0, 256)},
+                       {"valueHints", values ? enum_hints(*f, limit) : json::array()}});
+  };
+  if (values) {
+    add(proto_registrar_get_byname(prefix.c_str()));
+  } else {
+    void* protocols = nullptr;
+    for (int id = proto_get_first_protocol(&protocols); id != -1 && results.size() < limit;
+         id = proto_get_next_protocol(&protocols)) {
+      void* fields = nullptr;
+      for (auto* f = proto_get_first_protocol_field(id, &fields); f && results.size() < limit;
+           f = proto_get_next_protocol_field(id, &fields)) {
+        if (f->same_name_prev_id == -1 && f->abbrev &&
+            g_ascii_strncasecmp(f->abbrev, prefix.c_str(), prefix.size()) == 0) add(f);
+      }
+    }
+  }
+  return new_java_string(env, dump_json(results));
+}
+
+jstring get_field_meta(JNIEnv* env, jstring abbreviation) {
+  if (!abbreviation) return nullptr;
+  const jsize length = env->GetStringLength(abbreviation);
+  if (length == 0 || length > 256) return nullptr;
+  const char* utf = env->GetStringUTFChars(abbreviation, nullptr);
+  if (!utf) return nullptr;
+  const std::string name(utf);
+  env->ReleaseStringUTFChars(abbreviation, utf);
+  if (!std::all_of(name.begin(), name.end(), [](char ch) {
+        return g_ascii_isalnum(ch) || ch == '.' || ch == '-' || ch == '_';
+      })) return nullptr;
+
+  json metadata;
+  {
+    // 初始化阶段已调用 proto_initialize_all_prefixes() 物化所有延迟前缀，
+    // 此处仅需共享生命周期锁执行只读查询，避免在后台扫描期间触发全局停顿。
+    std::shared_lock<std::shared_mutex> lifetime_lock(g_native_mutex);
+    if (!engine_registry_ready_locked()) return nullptr;
+    const header_field_info* field = proto_registrar_get_byname(name.c_str());
+    if (!field || !field->abbrev || name != field->abbrev ||
+        field->same_name_prev_id != -1 || field->same_name_next) return nullptr;
+    metadata = {{"abbrev", field->abbrev}, {"type", ftype_name(field->type)}};
+    if (field->bitmask) metadata["bitmask"] = field->bitmask;
+    if (field->name && *field->name) metadata["name"] = field->name;
+    if (field->blurb && *field->blurb) metadata["blurb"] = field->blurb;
+  }
+  return new_java_string(env, dump_json(metadata));
+}
+
+jstring get_native_build_id(JNIEnv* env) {
+#ifdef LAYANALYZER_REFERENCE_BUILD_ID
+  const char* version = epan_get_version();
+  if (version && strcmp(version, LAYANALYZER_REFERENCE_NATIVE_VERSION) == 0) {
+    return new_java_string(env, LAYANALYZER_REFERENCE_BUILD_ID);
+  }
+#endif
+  return nullptr;
+}
+
+}  // namespace layanalyzer::detail
 
 static std::string recursive_tree_walk(
     proto_node *node, json &jMsg,

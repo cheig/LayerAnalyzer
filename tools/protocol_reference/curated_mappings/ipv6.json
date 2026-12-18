@@ -1,0 +1,631 @@
+{
+  "bundleRevision": 4,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Source Address",
+      "conceptId": "ipv6.src.encoding",
+      "description": "Source address of the basic IPv6 header.",
+      "protocolFamily": "ipv6",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Destination Address",
+      "conceptId": "ipv6.dst.encoding",
+      "description": "Destination address in the basic header, possibly an intermediate destination.",
+      "protocolFamily": "ipv6",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Payload Length",
+      "conceptId": "ipv6.plen.encoding",
+      "description": "Payload length after the basic header, including extension headers. Jumbograms require separate rules.",
+      "protocolFamily": "ipv6",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Hop Limit",
+      "conceptId": "ipv6.hlim.encoding",
+      "description": "Hop Limit in the basic IPv6 header.",
+      "protocolFamily": "ipv6",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Next Header",
+      "conceptId": "ipv6.nxt.encoding",
+      "description": "Next Header in the basic header. Section 4 explains the subsequent extension chain.",
+      "protocolFamily": "ipv6",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.477525+00:00",
+  "mappings": [
+    {
+      "conceptId": "ipv6.src.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ipv6.c",
+          "fileSha256": "5e393b8633735ddc160e046da8f16827b55153410ac5fad42136e66aeaf7c9a0",
+          "parseCallSites": [
+            {
+              "function": "<file-scope>",
+              "line": 463
+            }
+          ],
+          "registrationLine": 4220,
+          "registrationSymbol": "hf_ipv6_src"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Extension header fields and derived addresses",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "ipv6",
+            "occurrencePath": "0.2.7"
+          }
+        ],
+        "selectionRationale": "Source address of the basic IPv6 header. Address descriptor passed to add_ipv6_address at line 3909 and dereferenced at line 3512.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ipv6.src",
+          "fieldBlurb": "Source IPv6 Address",
+          "fieldName": "Source Address",
+          "fieldType": "FT_IPv6"
+        }
+      },
+      "mappingId": "ipv6.pilot.ipv6.src",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ipv6.c, native registration, decoded occurrences and RFC 8200 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ipv6.src",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ipv6",
+        "semanticParentPath": [
+          "ipv6"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8200-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8200-3-ipv6.src",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "85d8dd31d59239a28ef23dcf852168536a4053e723210b2fdda33729dbee07fc",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3",
+            "sectionTitle": "IPv6 Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ipv6.dst.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ipv6.c",
+          "fileSha256": "5e393b8633735ddc160e046da8f16827b55153410ac5fad42136e66aeaf7c9a0",
+          "parseCallSites": [
+            {
+              "function": "<file-scope>",
+              "line": 486
+            }
+          ],
+          "registrationLine": 4340,
+          "registrationSymbol": "hf_ipv6_dst"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Extension header fields and derived addresses",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "ipv6",
+            "occurrencePath": "0.2.11"
+          }
+        ],
+        "selectionRationale": "Destination address in the basic header, possibly an intermediate destination. Address descriptor passed to add_ipv6_address at line 3915 and dereferenced at line 3512.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ipv6.dst",
+          "fieldBlurb": "Destination IPv6 Address",
+          "fieldName": "Destination Address",
+          "fieldType": "FT_IPv6"
+        }
+      },
+      "mappingId": "ipv6.pilot.ipv6.dst",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ipv6.c, native registration, decoded occurrences and RFC 8200 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ipv6.dst",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ipv6",
+        "semanticParentPath": [
+          "ipv6"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8200-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8200-3-ipv6.dst",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "85d8dd31d59239a28ef23dcf852168536a4053e723210b2fdda33729dbee07fc",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3",
+            "sectionTitle": "IPv6 Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ipv6.plen.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ipv6.c",
+          "fileSha256": "5e393b8633735ddc160e046da8f16827b55153410ac5fad42136e66aeaf7c9a0",
+          "parseCallSites": [
+            {
+              "function": "dissect_ipv6",
+              "line": 3888
+            },
+            {
+              "function": "dissect_ipv6",
+              "line": 3895
+            }
+          ],
+          "registrationLine": 4205,
+          "registrationSymbol": "hf_ipv6_plen"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Extension header fields and derived addresses",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "ipv6",
+            "occurrencePath": "0.2.4"
+          }
+        ],
+        "selectionRationale": "Payload length after the basic header, including extension headers. Jumbograms require separate rules.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ipv6.plen",
+          "fieldBlurb": null,
+          "fieldName": "Payload Length",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "ipv6.pilot.ipv6.plen",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ipv6.c, native registration, decoded occurrences and RFC 8200 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ipv6.plen",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ipv6",
+        "semanticParentPath": [
+          "ipv6"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8200-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8200-3-ipv6.plen",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "85d8dd31d59239a28ef23dcf852168536a4053e723210b2fdda33729dbee07fc",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3",
+            "sectionTitle": "IPv6 Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ipv6.hlim.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ipv6.c",
+          "fileSha256": "5e393b8633735ddc160e046da8f16827b55153410ac5fad42136e66aeaf7c9a0",
+          "parseCallSites": [
+            {
+              "function": "dissect_ipv6",
+              "line": 3904
+            }
+          ],
+          "registrationLine": 4215,
+          "registrationSymbol": "hf_ipv6_hlim"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Extension header fields and derived addresses",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "ipv6",
+            "occurrencePath": "0.2.6"
+          }
+        ],
+        "selectionRationale": "Hop Limit in the basic IPv6 header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ipv6.hlim",
+          "fieldBlurb": null,
+          "fieldName": "Hop Limit",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "ipv6.pilot.ipv6.hlim",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ipv6.c, native registration, decoded occurrences and RFC 8200 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ipv6.hlim",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ipv6",
+        "semanticParentPath": [
+          "ipv6"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8200-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8200-3-ipv6.hlim",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "85d8dd31d59239a28ef23dcf852168536a4053e723210b2fdda33729dbee07fc",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3",
+            "sectionTitle": "IPv6 Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ipv6.nxt.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ipv6.c",
+          "fileSha256": "5e393b8633735ddc160e046da8f16827b55153410ac5fad42136e66aeaf7c9a0",
+          "parseCallSites": [
+            {
+              "function": "dissect_ipv6",
+              "line": 3902
+            }
+          ],
+          "registrationLine": 4210,
+          "registrationSymbol": "hf_ipv6_nxt"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Extension header fields and derived addresses",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "ipv6",
+            "occurrencePath": "0.2.5"
+          }
+        ],
+        "selectionRationale": "Next Header in the basic header. Section 4 explains the subsequent extension chain.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ipv6.nxt",
+          "fieldBlurb": null,
+          "fieldName": "Next Header",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "ipv6.pilot.ipv6.nxt",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-ipv6.c, native registration, decoded occurrences and RFC 8200 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ipv6.nxt",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ipv6",
+        "semanticParentPath": [
+          "ipv6"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8200-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8200-3-ipv6.nxt",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "85d8dd31d59239a28ef23dcf852168536a4053e723210b2fdda33729dbee07fc",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3",
+            "sectionTitle": "IPv6 Header Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8200-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8200-4-ipv6.nxt",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "336782cd4ed8d7d0de6d15189cdc9536e0f3958cee540ffdd091b3c1bb7476a9",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4",
+            "sectionTitle": "IPv6 Extension Headers",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "ipv6",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

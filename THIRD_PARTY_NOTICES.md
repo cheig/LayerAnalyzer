@@ -40,6 +40,8 @@ The project authorship notice does not replace the component notices below.
 | doctest | MIT | https://github.com/doctest/doctest | Vendored header-only copy at `native_build/verification/rtp/host_tests/doctest.h` |
 | AndroidX (including graphics-path 1.0.1 native library), Jetpack Compose, Material Components, Kotlin and kotlinx.coroutines | Apache-2.0; Kotlin math includes BSL-1.0 code | https://cs.android.com/ and https://github.com/JetBrains/kotlin | Gradle/Android platform dependencies, not vendored source |
 | commonmark-java 0.22.0 | 2-clause BSD | https://github.com/commonmark/commonmark-java | Gradle dependency for report Markdown parsing; licence included in the in-app notices |
+| jsoup 1.24.1 | MIT | https://jsoup.org/ | Gradle dependency for RFC HTML sections. License shipped as `assets/licenses/jsoup.txt`. |
+| org.brotli:dec 0.1.2 | MIT | https://github.com/google/brotli | Gradle dependency for HTTP Brotli decompression. License shipped as `assets/licenses/brotli.txt`. |
 | spandsp (G.722 / G.726 subset) | LGPL-2.1 | https://github.com/freeswitch/spandsp | Vendored subset at `app/src/main/cpp/third_party/spandsp-lite/` (source and `COPYING`) |
 | bcg729 (G.729 / G.729A / G.729B) | GPL-3.0 | https://github.com/BelledonneCommunications/bcg729 | Vendored at `app/src/main/cpp/third_party/bcg729/` (source and `COPYING`); statically linked when G.729 is enabled |
 | libilbc (iLBC) | 3-clause BSD | https://chromium.googlesource.com/external/webrtc | Vendored subset at `app/src/main/cpp/third_party/libilbc/` (source and `COPYING`); statically linked when iLBC is enabled |
@@ -250,7 +252,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## Resolved Android runtime dependencies
 
 The table below records the exact Gradle releaseRuntimeClasspath resolution.
-There are 126 components: 96 with JAR/AAR artifacts and 30 metadata-only
+There are 137 components: 107 with JAR/AAR artifacts and 30 metadata-only
 components (BOMs and multiplatform redirects). Metadata rows are not additional
 libraries in the APK. R8 may remove unused classes; this notice conservatively
 covers the complete resolved runtime classpath. Test and debug-only tooling are
@@ -261,10 +263,11 @@ are in docs/dependency-licenses.json and docs/dependency-licenses.md. Regenerate
 the resolution using tools/runtime_license_inventory.init.gradle when changing
 dependencies; a dependency inventory does not replace license texts or source.
 
-All rows are Apache-2.0 except commonmark (BSD-2-Clause). Kotlin stdlib includes
-Boost-licensed JVM math code (BSL-1.0). OkHttp includes MPL-2.0 Public Suffix List
-data. Google Guava listenablefuture and Error Prone annotations, as well as
-JetBrains annotations and kotlinx.coroutines, are included in this review.
+All rows are Apache-2.0 except commonmark (BSD-2-Clause), jsoup (MIT), and
+org.brotli:dec (MIT). Kotlin stdlib includes Boost-licensed JVM math code
+(BSL-1.0). OkHttp includes MPL-2.0 Public Suffix List data. Google Guava
+listenablefuture and Error Prone annotations, as well as JetBrains annotations
+and kotlinx.coroutines, are included in this review.
 
 | Resolved coordinate | Artifact kind |
 |---|---|
@@ -325,6 +328,7 @@ JetBrains annotations and kotlinx.coroutines, are included in this review.
 | androidx.core:core-ktx:1.13.1 | AAR |
 | androidx.core:core:1.13.1 | AAR |
 | androidx.cursoradapter:cursoradapter:1.0.0 | AAR |
+| androidx.webkit:webkit:1.10.0 | AAR |
 | androidx.customview:customview-poolingcontainer:1.0.0 | AAR |
 | androidx.customview:customview:1.1.0 | AAR |
 | androidx.documentfile:documentfile:1.0.0 | AAR |
@@ -350,6 +354,7 @@ JetBrains annotations and kotlinx.coroutines, are included in this review.
 | androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7 | AAR |
 | androidx.lifecycle:lifecycle-runtime-ktx:2.8.7 | Metadata only |
 | androidx.lifecycle:lifecycle-runtime:2.8.7 | Metadata only |
+| androidx.lifecycle:lifecycle-service:2.8.7 | AAR |
 | androidx.lifecycle:lifecycle-viewmodel-android:2.8.7 | AAR |
 | androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7 | AAR |
 | androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7 | Metadata only |
@@ -367,8 +372,13 @@ JetBrains annotations and kotlinx.coroutines, are included in this review.
 | androidx.profileinstaller:profileinstaller:1.3.1 | AAR |
 | androidx.recyclerview:recyclerview:1.2.1 | AAR |
 | androidx.resourceinspection:resourceinspection-annotation:1.0.1 | JAR |
+| androidx.room:room-common:2.5.0 | JAR |
+| androidx.room:room-ktx:2.5.0 | AAR |
+| androidx.room:room-runtime:2.5.0 | AAR |
 | androidx.savedstate:savedstate-ktx:1.2.1 | AAR |
 | androidx.savedstate:savedstate:1.2.1 | AAR |
+| androidx.sqlite:sqlite-framework:2.3.0 | AAR |
+| androidx.sqlite:sqlite:2.3.0 | AAR |
 | androidx.startup:startup-runtime:1.1.1 | AAR |
 | androidx.tracing:tracing:1.0.0 | AAR |
 | androidx.transition:transition:1.5.0 | AAR |
@@ -377,12 +387,15 @@ JetBrains annotations and kotlinx.coroutines, are included in this review.
 | androidx.versionedparcelable:versionedparcelable:1.1.1 | AAR |
 | androidx.viewpager2:viewpager2:1.0.0 | AAR |
 | androidx.viewpager:viewpager:1.0.0 | AAR |
+| androidx.work:work-runtime-ktx:2.9.1 | AAR |
+| androidx.work:work-runtime:2.9.1 | AAR |
 | com.google.android.material:material:1.12.0 | AAR |
 | com.google.errorprone:error_prone_annotations:2.15.0 | JAR |
 | com.google.guava:listenablefuture:1.0 | JAR |
 | com.squareup.okhttp3:okhttp:4.12.0 | JAR |
 | com.squareup.okio:okio-jvm:3.6.0 | JAR |
 | com.squareup.okio:okio:3.6.0 | Metadata only |
+| org.brotli:dec:0.1.2 | JAR |
 | org.commonmark:commonmark:0.22.0 | JAR |
 | org.jetbrains.kotlin:kotlin-bom:1.8.22 | Metadata only |
 | org.jetbrains.kotlin:kotlin-stdlib-common:1.9.23 | Metadata only |
@@ -394,6 +407,7 @@ JetBrains annotations and kotlinx.coroutines, are included in this review.
 | org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 | JAR |
 | org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3 | Metadata only |
 | org.jetbrains:annotations:23.0.0 | JAR |
+| org.jsoup:jsoup:1.24.1 | JAR |
 
 ## Additional runtime license materials
 
@@ -1093,6 +1107,60 @@ androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7
 Copyright 2022 The Android Open Source Project
 Copyright 2023 The Android Open Source Project
 Copyright 2024 The Android Open Source Project
+
+androidx.lifecycle:lifecycle-service:2.8.7
+Copyright (C) 2017 The Android Open Source Project
+
+androidx.room:room-common:2.5.0
+Copyright (C) 2016 The Android Open Source Project
+Copyright (C) 2017 The Android Open Source Project
+Copyright (C) 2022 The Android Open Source Project
+Copyright 2018 The Android Open Source Project
+Copyright 2019 The Android Open Source Project
+Copyright 2020 The Android Open Source Project
+Copyright 2021 The Android Open Source Project
+Copyright 2022 The Android Open Source Project
+
+androidx.room:room-ktx:2.5.0
+Copyright 2018 The Android Open Source Project
+Copyright 2019 The Android Open Source Project
+Copyright 2021 The Android Open Source Project
+
+androidx.room:room-runtime:2.5.0
+Copyright (C) 2016 The Android Open Source Project
+Copyright (C) 2017 The Android Open Source Project
+Copyright (C) 2018 The Android Open Source Project
+Copyright (C) 2020 The Android Open Source Project
+Copyright 2018 The Android Open Source Project
+Copyright 2019 The Android Open Source Project
+Copyright 2020 The Android Open Source Project
+Copyright 2021 The Android Open Source Project
+Copyright 2022 The Android Open Source Project
+
+androidx.sqlite:sqlite:2.3.0
+Copyright (C) 2016 The Android Open Source Project
+Copyright (C) 2017 The Android Open Source Project
+Copyright 2021 The Android Open Source Project
+
+androidx.sqlite:sqlite-framework:2.3.0
+Copyright (C) 2016 The Android Open Source Project
+Copyright (C) 2017 The Android Open Source Project
+Copyright 2019 The Android Open Source Project
+
+androidx.work:work-runtime:2.9.1
+Copyright (C) 2017 The Android Open Source Project
+Copyright 2017 The Android Open Source Project
+Copyright 2018 The Android Open Source Project
+Copyright 2019 The Android Open Source Project
+Copyright 2020 The Android Open Source Project
+Copyright 2021 The Android Open Source Project
+Copyright 2022 The Android Open Source Project
+Copyright 2023 The Android Open Source Project
+
+org.brotli:dec:0.1.2
+Copyright 2015 Google Inc. All Rights Reserved.
+Copyright 2017 Google Inc. All Rights Reserved.
+MIT; full license in assets/licenses/brotli.txt.
 
 androidx.graphics:graphics-path:1.0.1 native C++ source
 Revision 8a05a22af450d589ef911d772a001a49dcb05b71 (official 1.0.1 release notes)

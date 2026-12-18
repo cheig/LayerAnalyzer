@@ -1,0 +1,652 @@
+{
+  "bundleRevision": 3,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Length",
+      "conceptId": "http2.length.4.1.encoding",
+      "description": "24-bit payload length excluding the nine-octet frame header.",
+      "protocolFamily": "http2",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Type",
+      "conceptId": "http2.type.4.1.encoding",
+      "description": "Type octet in the common frame header.",
+      "protocolFamily": "http2",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Stream Identifier",
+      "conceptId": "http2.streamid.4.1.encoding",
+      "description": "31-bit stream identifier excluding the reserved high bit.",
+      "protocolFamily": "http2",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "End Stream",
+      "conceptId": "http2.flags.end_stream.6.2.encoding",
+      "description": "END_STREAM in the selected HEADERS frame. Require the type of that same frame.",
+      "protocolFamily": "http2",
+      "schemaVersion": 1,
+      "semanticKind": "flag_bit",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "End Stream",
+      "conceptId": "http2.flags.end_stream.6.1.encoding",
+      "description": "END_STREAM in the selected DATA frame. Require the type of that same frame.",
+      "protocolFamily": "http2",
+      "schemaVersion": 1,
+      "semanticKind": "flag_bit",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.460790+00:00",
+  "mappings": [
+    {
+      "conceptId": "http2.length.4.1.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-http2.c",
+          "fileSha256": "d685d36d0b99d212fd7d7e9272a9140f3c37322f83327d86b4de8bc4112813f9",
+          "parseCallSites": [
+            {
+              "function": "dissect_http2_pdu",
+              "line": 4573
+            }
+          ],
+          "registrationLine": 4847,
+          "registrationSymbol": "hf_http2_length"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Frame payload and stream state",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.5.0.0"
+          },
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.6.0.0"
+          },
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.7.0.0"
+          }
+        ],
+        "selectionRationale": "24-bit payload length excluding the nine-octet frame header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "http2.length",
+          "fieldBlurb": "The length (24 bits) of the frame payload (The 9 octets of the frame header are not included)",
+          "fieldName": "Length",
+          "fieldType": "FT_UINT24"
+        }
+      },
+      "mappingId": "http2.pilot.http2.length.4.1",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-http2.c, Android field metadata and occurrences, RFC 9113 section 4.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. END_STREAM uses the type of the same frame to distinguish HEADERS and DATA.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "http2.length",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "http2",
+        "semanticParentPath": [
+          "http2",
+          "http2.stream"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "a00ef91b64e111a282e77ec66980f5242e77c0bb5e33e0927e3b6757080506de",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9113-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9113-4.1-http2.length",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "837e8136c8f5b65d6bb77ed4a5f7ee644ba432c51847211090055f62d25e2c84",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1",
+            "sectionTitle": "Frame Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "http2.type.4.1.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-http2.c",
+          "fileSha256": "d685d36d0b99d212fd7d7e9272a9140f3c37322f83327d86b4de8bc4112813f9",
+          "parseCallSites": [
+            {
+              "function": "dissect_http2_pdu",
+              "line": 4576
+            }
+          ],
+          "registrationLine": 4852,
+          "registrationSymbol": "hf_http2_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Frame payload and stream state",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.5.0.1"
+          },
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.6.0.1"
+          },
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.7.0.1"
+          }
+        ],
+        "selectionRationale": "Type octet in the common frame header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "http2.type",
+          "fieldBlurb": "The frame type determines how the remainder of the frame header and payload are interpreted",
+          "fieldName": "Type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "http2.pilot.http2.type.4.1",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-http2.c, Android field metadata and occurrences, RFC 9113 section 4.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. END_STREAM uses the type of the same frame to distinguish HEADERS and DATA.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "http2.type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "http2",
+        "semanticParentPath": [
+          "http2",
+          "http2.stream"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "a00ef91b64e111a282e77ec66980f5242e77c0bb5e33e0927e3b6757080506de",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9113-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9113-4.1-http2.type",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "837e8136c8f5b65d6bb77ed4a5f7ee644ba432c51847211090055f62d25e2c84",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1",
+            "sectionTitle": "Frame Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "http2.streamid.4.1.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-http2.c",
+          "fileSha256": "d685d36d0b99d212fd7d7e9272a9140f3c37322f83327d86b4de8bc4112813f9",
+          "parseCallSites": [
+            {
+              "function": "dissect_http2_pdu",
+              "line": 4590
+            }
+          ],
+          "registrationLine": 4873,
+          "registrationSymbol": "hf_http2_streamid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Frame payload and stream state",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.5.0.4"
+          },
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.6.0.4"
+          },
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.7.0.4"
+          }
+        ],
+        "selectionRationale": "31-bit stream identifier excluding the reserved high bit.",
+        "wiresharkRegistration": {
+          "bitmask": "0x7fffffff",
+          "fieldAbbreviation": "http2.streamid",
+          "fieldBlurb": "A 31-bit stream identifier",
+          "fieldName": "Stream Identifier",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "http2.pilot.http2.streamid.4.1",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-http2.c, Android field metadata and occurrences, RFC 9113 section 4.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. END_STREAM uses the type of the same frame to distinguish HEADERS and DATA.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "http2.streamid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "http2",
+        "semanticParentPath": [
+          "http2",
+          "http2.stream"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "a00ef91b64e111a282e77ec66980f5242e77c0bb5e33e0927e3b6757080506de",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9113-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9113-4.1-http2.streamid",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "837e8136c8f5b65d6bb77ed4a5f7ee644ba432c51847211090055f62d25e2c84",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1",
+            "sectionTitle": "Frame Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "http2.flags.end_stream.6.2.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-http2.c",
+          "fileSha256": "d685d36d0b99d212fd7d7e9272a9140f3c37322f83327d86b4de8bc4112813f9",
+          "parseCallSites": [
+            {
+              "function": "dissect_http2_header_flags",
+              "line": 3089
+            },
+            {
+              "function": "dissect_http2_header_flags",
+              "line": 3096
+            }
+          ],
+          "registrationLine": 4894,
+          "registrationSymbol": "hf_http2_flags_end_stream"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "ACK in SETTINGS or PING and flags of other frames",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.6.0.2.4"
+          }
+        ],
+        "selectionRationale": "END_STREAM in the selected HEADERS frame. Require the type of that same frame.",
+        "wiresharkRegistration": {
+          "bitmask": "0x1",
+          "fieldAbbreviation": "http2.flags.end_stream",
+          "fieldBlurb": "Indicates that this frame is the last that the endpoint will send for the identified stream",
+          "fieldName": "End Stream",
+          "fieldType": "FT_BOOLEAN"
+        }
+      },
+      "mappingId": "http2.pilot.http2.flags.end_stream.6.2",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-http2.c, Android field metadata and occurrences, RFC 9113 section 6.2 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. END_STREAM uses the type of the same frame to distinguish HEADERS and DATA.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "http2.flags.end_stream",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "http2.type==0x01"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "http2",
+        "semanticParentPath": [
+          "http2",
+          "http2.stream",
+          "http2.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "a00ef91b64e111a282e77ec66980f5242e77c0bb5e33e0927e3b6757080506de",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9113-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9113-6.2-http2.flags.end_stream",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "a096a204eb0abf5656cd44ad35214b36cd877f4e7a27c6d19162603f02010580",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.2",
+            "sectionTitle": "HEADERS",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "http2.flags.end_stream.6.1.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-http2.c",
+          "fileSha256": "d685d36d0b99d212fd7d7e9272a9140f3c37322f83327d86b4de8bc4112813f9",
+          "parseCallSites": [
+            {
+              "function": "dissect_http2_header_flags",
+              "line": 3089
+            },
+            {
+              "function": "dissect_http2_header_flags",
+              "line": 3096
+            }
+          ],
+          "registrationLine": 4894,
+          "registrationSymbol": "hf_http2_flags_end_stream"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "ACK in SETTINGS or PING and flags of other frames",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "http2",
+            "occurrencePath": "0.7.0.2.2"
+          }
+        ],
+        "selectionRationale": "END_STREAM in the selected DATA frame. Require the type of that same frame.",
+        "wiresharkRegistration": {
+          "bitmask": "0x1",
+          "fieldAbbreviation": "http2.flags.end_stream",
+          "fieldBlurb": "Indicates that this frame is the last that the endpoint will send for the identified stream",
+          "fieldName": "End Stream",
+          "fieldType": "FT_BOOLEAN"
+        }
+      },
+      "mappingId": "http2.pilot.http2.flags.end_stream.6.1",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-http2.c, Android field metadata and occurrences, RFC 9113 section 6.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. END_STREAM uses the type of the same frame to distinguish HEADERS and DATA.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "http2.flags.end_stream",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "http2.type==0x00"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "http2",
+        "semanticParentPath": [
+          "http2",
+          "http2.stream",
+          "http2.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "a00ef91b64e111a282e77ec66980f5242e77c0bb5e33e0927e3b6757080506de",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9113-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9113-6.1-http2.flags.end_stream",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "205447eb3e0fa6c2f2900189c60a62ed3afd601e0c011f313abe29c1bdba5a41",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.1",
+            "sectionTitle": "DATA",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "http2",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

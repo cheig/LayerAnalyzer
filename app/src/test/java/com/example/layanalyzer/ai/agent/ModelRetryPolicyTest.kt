@@ -77,6 +77,23 @@ class ModelRetryPolicyTest {
     }
 
     @Test
+    fun invalidToolCallsOnlyRetryBySwitchingAStreamWithBudgetLeft() {
+        fun decide(retriesUsed: Int, streamingAttempt: Boolean) = ModelRetryPolicy.decide(
+            error = AiModelErrors.invalidToolCall(),
+            phase = AgentRunPhase.Investigating,
+            retriesUsed = retriesUsed,
+            currentOutputTokens = 4_096,
+            maximumOutputTokens = 8_192,
+            userMaxRetries = 3,
+            streamingAttempt = streamingAttempt
+        )
+
+        assertEquals(ModelRetryDecisionKind.RetryWithoutStreaming, decide(2, true).kind)
+        assertEquals(ModelRetryDecisionKind.ForceSummary, decide(1, false).kind)
+        assertEquals(ModelRetryDecisionKind.ForceSummary, decide(3, true).kind)
+    }
+
+    @Test
     fun finalizingDoesNotRetryBecauseItIsAlreadyTheRecoveryPath() {
         val decision = ModelRetryPolicy.decide(
             error = AiModelErrors.unavailable("upstream_down"),

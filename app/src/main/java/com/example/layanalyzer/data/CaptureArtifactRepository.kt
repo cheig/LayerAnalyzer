@@ -164,7 +164,11 @@ class CaptureArtifactRepository internal constructor(
     /** Include retained imports even if an older version evicted them from the recent-file index. */
     internal fun history(): List<RecentCapture> = manifestHistory() + CaptureFiles.children(capturesRoot)
         .filter { it.isFile && it.extension.lowercase() in setOf("pcap", "pcapng", "cap") }
-        .map { RecentCapture(it.name, it.length(), it.path, it.lastModified()) }
+        .mapNotNull { file ->
+            // A process killed during import may leave an empty filename reservation.
+            val size = file.length()
+            if (size == 0L) null else RecentCapture(file.name, size, file.path, file.lastModified())
+        }
 
     private fun manifestHistory(): List<RecentCapture> = captureIds().mapNotNull { id ->
         val file = manifestFile(id)

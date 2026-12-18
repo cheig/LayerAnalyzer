@@ -140,6 +140,29 @@ class ModelStreamingTest {
     }
 
     @Test
+    fun openAiResponsesRequiresFinalizedArgumentsWhenTheStreamHasNoCompletedResponse() = runBlocking {
+        val events = listOf(
+            """{"type":"response.output_item.added","output_index":0,"item":{"type":"function_call","call_id":"call-1","name":"get_statistics"}}""",
+            """{"type":"response.function_call_arguments.delta","output_index":0,"delta":"{}"}"""
+        )
+        fun client(events: List<String>) = OpenAiResponsesModelClient(
+            apiBaseUrl = "https://api.example",
+            transport = StreamingTransport(events),
+            providerId = "test",
+            modelId = "responses",
+            apiKeyProvider = { "test-key" }
+        )
+
+        val unfinished = client(events).respondStreaming(request()) {} as AgentModelResponse.Failure
+        assertEquals(AiModelErrors.INVALID_TOOL_CALL_REASON, unfinished.error.details["reason"])
+
+        val done = """{"type":"response.function_call_arguments.done","output_index":0,"arguments":"{\"filter\":\"tcp\"}"}"""
+        val completed = client(events + done).respondStreaming(request()) {} as AgentModelResponse.ToolCalls
+        assertEquals("call-1", completed.calls.single().toolCallId)
+        assertEquals(mapOf("filter" to "tcp"), completed.calls.single().arguments)
+    }
+
+    @Test
     fun okHttpTransportReadsAChunkedSseResponse() = runBlocking {
         val server = MockWebServer()
         server.enqueue(

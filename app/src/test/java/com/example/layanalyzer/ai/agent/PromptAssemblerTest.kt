@@ -39,15 +39,42 @@ class PromptAssemblerTest {
     private fun playbook() = AgentPlaybook.generalCaptureHealth()
 
     @Test
-    fun promptAssemblerVersionIsBumpedToPrompt9() {
-        assertEquals("prompt-9", PromptAssembler.VERSION)
+    fun promptAssemblerVersionIsBumpedToPrompt10() {
+        assertEquals("prompt-10", PromptAssembler.VERSION)
+    }
+
+    @Test
+    fun responseLanguageFollowsTheMarkedQuestionInTheCurrentRound() {
+        val question = "请解释这个 TCP 重传"
+        val history = listOf(
+            AgentModelMessage.user("What happened in this capture?"),
+            AgentModelMessage.assistant("The trace shows several retransmissions.")
+        )
+        val messages = assembler().initialMessages(
+            question = question,
+            snapshot = snapshot(),
+            policy = policy(),
+            privacyMode = AgentPrivacyMode.RedactedMetadata,
+            tools = tools(),
+            playbook = playbook(),
+            history = history
+        )
+
+        val instructions = messages.first().content
+        assertTrue(instructions.contains("language of the latest marked analysis question"))
+        assertTrue(instructions.contains("Honor any explicit request for a response language"))
+        assertTrue(instructions.contains("Keep schema keys, enum values"))
+        assertFalse(instructions.contains(question))
+        assertEquals(history, messages.drop(1).dropLast(1))
+        assertEquals(
+            "$question\n\n[End of analysis question]\n\n" + PromptAssembler.CONTINUATION_NOTICE,
+            messages.last().content
+        )
     }
 
     /**
-     * With no section the message list must equal the pre-change shape,
-     * constructed here independently: cacheable system block, then the user
-     * question.  Deep equality on the data classes compares every content
-     * byte.
+     * With no evidence-set section the message list consists of the cached
+     * system block and the marked user question.
      */
     @Test
     fun absentEvidenceSetSectionLeavesMessageListByteIdentical() {
@@ -65,7 +92,7 @@ class PromptAssemblerTest {
                 ).joinToString("\n\n"),
                 cacheable = true
             ),
-            AgentModelMessage.user("Analyze this capture")
+            AgentModelMessage.user("Analyze this capture\n\n[End of analysis question]")
         )
 
         val actual = assembler().initialMessages(
@@ -239,7 +266,7 @@ class PromptAssemblerTest {
             tools = tools()
         )
 
-        assertTrue(context.contains("Product context version: prompt-9"))
+        assertTrue(context.contains("Product context version: prompt-10"))
         assertFalse(context.contains("991"))
         assertFalse(context.contains("SECRET-FILTER"))
         assertFalse(context.contains("classified"))

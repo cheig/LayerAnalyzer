@@ -10,6 +10,11 @@
 #include "layanalyzer/projection/ProtocolProjection.h"
 #include "layanalyzer/projection/TextEncoding.h"
 #include "layanalyzer/analysis/StatisticsLegacy.h"
+#include "layanalyzer/analysis/FlowGraph.h"
+#include "layanalyzer/analysis/TcpStreamGraph.h"
+#include "layanalyzer/analysis/ServiceResponseTime.h"
+#include "layanalyzer/analysis/CellularRrcMetrics.h"
+#include "layanalyzer/analysis/RecipeMetrics.h"
 #include "layanalyzer/jni/ScanTiming.h"
 
 static bool statistics_peer_before(const StatisticsPeer &left,
@@ -72,9 +77,21 @@ namespace {
 // Keep cancel/retire independent of the lease/configuration barrier.
 constexpr jint kVisible = 1, kStale = -1, kUnsupported = -2,
                kInvalidTicket = -3, kCancelled = -4, kReadFailed = -5;
-enum class Operation { Statistics, Expert };
+enum class Operation { Statistics, Expert, FlowGraph, TcpStreamGraph, Srt, CellularRrc };
 
 #if LA_SCAN_TIMING
+inline const char *operation_name(Operation op) {
+  switch (op) {
+    case Operation::Statistics: return "Statistics";
+    case Operation::Expert: return "Expert";
+    case Operation::FlowGraph: return "FlowGraph";
+    case Operation::TcpStreamGraph: return "TcpStreamGraph";
+    case Operation::Srt: return "Srt";
+    case Operation::CellularRrc: return "CellularRrc";
+  }
+  return "Unknown";
+}
+
 struct ScanReport : layanalyzer::diagnostics::ScanTiming<> {
   explicit ScanReport(Operation op) : op(op) {}
   Operation op;
@@ -89,7 +106,7 @@ struct ScanReport : layanalyzer::diagnostics::ScanTiming<> {
     else if (result == kStale) outcome = "stale";
     __android_log_print(ANDROID_LOG_INFO, "LA-ScanNative",
         "op=%s status=%s locks=%u attempted=%u completed=%u dissect_wait_us=%lld dissect_call_us=%lld",
-        op == Operation::Statistics ? "Statistics" : "Expert", outcome, locks, attempted, completed,
+        operation_name(op), outcome, locks, attempted, completed,
         static_cast<long long>(duration_cast<microseconds>(wait).count()),
         static_cast<long long>(duration_cast<microseconds>(call).count()));
   }
@@ -159,6 +176,197 @@ jint read_status(Operation operation, jlong h, jlong id) {
 }
 
 }  // namespace
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_example_layanalyzer_NativeEngine_registerFlowGraph(JNIEnv *env, jobject, jlong handle, jstring filter) {
+  return register_read(env, Operation::FlowGraph, handle, kVisible, filter);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_cancelFlowGraph(JNIEnv *, jobject, jlong handle, jlong id) {
+  cancel_read(Operation::FlowGraph, handle, id);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_finishFlowGraph(JNIEnv *, jobject, jlong handle, jlong id) {
+  finish_read(Operation::FlowGraph, handle, id);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_buildFlowGraph(
+    JNIEnv *env, jobject, jlong handle, jstring mode, jint max_nodes,
+    jint max_events, jstring selection, jlong id) {
+  auto session = acquire_session(handle);
+  auto ticket = lookup(Operation::FlowGraph, handle, id);
+  if (!session || !session->wth || !session->epan ||
+      (id != 0 && (!ticket || ticket->started.exchange(true)))) {
+    return new_java_string(env, dump_json({{"error", "Invalid flow graph session"}}));
+  }
+  const auto epoch = current_cancel_generation();
+  const auto revision = session->visible_revision.load();
+  auto cancelled = [&] {
+    return ticket ? status(session, *ticket) != 0 :
+        session->closed.load() || long_operation_cancelled(epoch) ||
+        session->visible_revision.load() != revision;
+  };
+  auto text = [&](jstring input) {
+    const char *chars = env->GetStringUTFChars(input, nullptr);
+    std::string result = chars ? chars : "";
+    if (chars) env->ReleaseStringUTFChars(input, chars);
+    return result;
+  };
+  auto graph = build_flow_graph(session, text(mode), max_nodes, max_events, text(selection), cancelled);
+  if (cancelled()) graph = {{"cancelled", true}};
+  return new_java_string(env, dump_json(graph));
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_example_layanalyzer_NativeEngine_registerTcpStreamGraph(JNIEnv *env, jobject, jlong handle, jstring filter) {
+  return register_read(env, Operation::TcpStreamGraph, handle, kVisible, filter);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_cancelTcpStreamGraph(JNIEnv *, jobject, jlong handle, jlong id) {
+  cancel_read(Operation::TcpStreamGraph, handle, id);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_finishTcpStreamGraph(JNIEnv *, jobject, jlong handle, jlong id) {
+  finish_read(Operation::TcpStreamGraph, handle, id);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_buildTcpStreamGraph(
+    JNIEnv *env, jobject, jlong handle, jint stream_index, jint direction,
+    jint max_points, jstring selection, jlong id) {
+  auto session = acquire_session(handle);
+  auto ticket = lookup(Operation::TcpStreamGraph, handle, id);
+  if (!session || !session->wth || !session->epan ||
+      (id != 0 && (!ticket || ticket->started.exchange(true)))) {
+    return new_java_string(env, dump_json({{"error", "Invalid TCP stream graph session"}}));
+  }
+  const auto epoch = current_cancel_generation();
+  const auto revision = session->visible_revision.load();
+  auto cancelled = [&] {
+    return ticket ? status(session, *ticket) != 0 :
+        session->closed.load() || long_operation_cancelled(epoch) ||
+        session->visible_revision.load() != revision;
+  };
+  std::string selection_text;
+  if (selection) {
+    const char *chars = env->GetStringUTFChars(selection, nullptr);
+    if (chars) {
+      selection_text.assign(chars);
+      env->ReleaseStringUTFChars(selection, chars);
+    }
+  }
+  auto graph = build_tcp_stream_graph(session, stream_index, direction, max_points, selection_text, cancelled);
+  if (cancelled()) graph = {{"cancelled", true}};
+  return new_java_string(env, dump_json(graph));
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_example_layanalyzer_NativeEngine_registerSrt(JNIEnv *env, jobject, jlong handle, jstring filter) {
+  return register_read(env, Operation::Srt, handle, kVisible, filter);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_cancelSrt(JNIEnv *, jobject, jlong handle, jlong id) {
+  cancel_read(Operation::Srt, handle, id);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_finishSrt(JNIEnv *, jobject, jlong handle, jlong id) {
+  finish_read(Operation::Srt, handle, id);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_buildServiceResponseTime(
+    JNIEnv *env, jobject, jlong handle, jlong id) {
+  auto session = acquire_session(handle);
+  auto ticket = lookup(Operation::Srt, handle, id);
+  if (!session || !session->wth || !session->epan ||
+      (id != 0 && (!ticket || ticket->started.exchange(true)))) {
+    return new_java_string(env, dump_json({{"error", "Invalid SRT session"}}));
+  }
+  const auto epoch = current_cancel_generation();
+  const auto revision = session->visible_revision.load();
+  auto cancelled = [&] {
+    return ticket ? status(session, *ticket) != 0 :
+        session->closed.load() || long_operation_cancelled(epoch) ||
+        session->visible_revision.load() != revision;
+  };
+  auto report = build_service_response_time(session, cancelled);
+  if (cancelled()) report = {{"cancelled", true}};
+  return new_java_string(env, dump_json(report));
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_example_layanalyzer_NativeEngine_registerCellularRrc(JNIEnv *env, jobject, jlong handle, jstring filter) {
+  return register_read(env, Operation::CellularRrc, handle, kVisible, filter);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_cancelCellularRrc(JNIEnv *, jobject, jlong handle, jlong id) {
+  cancel_read(Operation::CellularRrc, handle, id);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_layanalyzer_NativeEngine_finishCellularRrc(JNIEnv *, jobject, jlong handle, jlong id) {
+  finish_read(Operation::CellularRrc, handle, id);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_buildCellularRrcMetrics(
+    JNIEnv *env, jobject, jlong handle, jint max_samples, jint max_events, jlong id) {
+  auto session = acquire_session(handle);
+  auto ticket = lookup(Operation::CellularRrc, handle, id);
+  if (!session || !session->wth || !session->epan ||
+      (id != 0 && (!ticket || ticket->started.exchange(true)))) {
+    return new_java_string(env, dump_json({{"error", "Invalid cellular RRC session"}}));
+  }
+  const auto epoch = current_cancel_generation();
+  const auto revision = session->visible_revision.load();
+  auto cancelled = [&] {
+    return ticket ? status(session, *ticket) != 0 :
+        session->closed.load() || long_operation_cancelled(epoch) ||
+        session->visible_revision.load() != revision;
+  };
+  auto report = build_cellular_rrc_metrics(session, max_samples, max_events, cancelled);
+  if (cancelled()) report = {{"cancelled", true}};
+  return new_java_string(env, dump_json(report));
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_buildRecipeMetrics(
+    JNIEnv *env, jobject /* this */, jlong handle, jstring jRecipeId) {
+  auto session = acquire_session(handle);
+  if (!session || !session->wth || !session->epan) {
+    return new_java_string(
+        env, dump_json({{"error", "No capture is open."}, {"cancelled", false}}));
+  }
+  std::string recipe_id;
+  if (jRecipeId) {
+    const char *chars = env->GetStringUTFChars(jRecipeId, nullptr);
+    if (chars) {
+      recipe_id.assign(chars);
+      env->ReleaseStringUTFChars(jRecipeId, chars);
+    } else if (env->ExceptionCheck()) {
+      env->ExceptionClear();
+    }
+  }
+  if (recipe_id.empty()) {
+    return new_java_string(
+        env, dump_json({{"error", "Recipe id is required."}, {"cancelled", false}}));
+  }
+  const auto epoch = current_cancel_generation();
+  auto cancelled = [&] {
+    return session->closed.load() || long_operation_cancelled(epoch);
+  };
+  auto report = layanalyzer::analysis::build_recipe_metrics(
+      session.get(), recipe_id, cancelled);
+  return new_java_string(env, dump_json(report));
+}
 
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_example_layanalyzer_NativeEngine_registerStatistics(JNIEnv *env, jobject, jlong h, jint scope, jstring filter) {

@@ -8,6 +8,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -58,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.layanalyzer.R
 import com.example.layanalyzer.model.CaptureStatistics
+import com.example.layanalyzer.model.CommunicationAnalysis
 import com.example.layanalyzer.model.ConversationStat
 import com.example.layanalyzer.model.EndpointStat
 import com.example.layanalyzer.model.IoBucket
@@ -72,12 +76,33 @@ import com.example.layanalyzer.model.PacketLengthBucket
 import com.example.layanalyzer.model.ProtocolStat
 import com.example.layanalyzer.model.ProtocolSummaryItem
 import com.example.layanalyzer.model.RequestResponseTransaction
+import com.example.layanalyzer.model.SrtHistogramBucket
+import com.example.layanalyzer.model.SrtProcedureStat
+import com.example.layanalyzer.model.SrtProtocolTable
+import com.example.layanalyzer.model.SrtUiState
 import com.example.layanalyzer.model.StatisticsUiState
 import com.example.layanalyzer.viewmodel.formatFileSize
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import java.util.Locale
 import kotlin.math.max
 
-private val StatisticsTabs = listOf("Protocol summary", "Conversations", "Endpoints", "I/O", "Lengths", "Protocols")
+private val StatisticsTabs = listOf(
+    "Protocol summary",
+    "Conversations",
+    "Endpoints",
+    "I/O",
+    "Lengths",
+    "Protocols",
+    "Response Time (SRT)",
+    "SCTP"
+)
 private val IoBuckets = listOf(0.1, 1.0, 5.0, 10.0, 60.0)
 
 /**
@@ -115,13 +140,38 @@ fun StatisticsScreen(
     onBucketChange: (Double) -> Unit,
     onPacketClick: (Long) -> Unit,
     onApplyFilter: (String) -> Unit,
+    draftFilter: String = "",
+    onPrepareFilter: ((String) -> Unit)? = null,
     onExportTable: (String) -> Unit,
+    onFlowGraph: ((String) -> Unit)? = null,
+    srtState: SrtUiState = SrtUiState(),
+    sctpState: CommunicationAnalysis = CommunicationAnalysis(),
+    onRefreshSctp: () -> Unit = {},
+    onCancelSctp: () -> Unit = {},
+    onRefreshSrt: () -> Unit = {},
+    onCancelSrt: () -> Unit = {},
+    onTcpStreamGraph: ((String) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedConversation by remember { mutableStateOf<ConversationStat?>(null) }
     var selectedEndpoint by remember { mutableStateOf<EndpointStat?>(null) }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 7 && sctpState.sctpTotal == 0 && !sctpState.isLoading && sctpState.error == null) onRefreshSctp()
+    }
+    LaunchedEffect(selectedTab, srtState.report, srtState.isLoading, srtState.error) {
+        if (selectedTab == 6 && srtState.report == null && !srtState.isLoading && srtState.error == null) {
+            onRefreshSrt()
+        }
+    }
+    val activeLoading = when (selectedTab) {
+        6 -> srtState.isLoading
+        7 -> sctpState.isLoading
+        else -> state.isLoading
+    }
+    val activeRefresh = when (selectedTab) { 6 -> onRefreshSrt; 7 -> onRefreshSctp; else -> onRefresh }
+    val activeCancel = when (selectedTab) { 6 -> onCancelSrt; 7 -> onCancelSctp; else -> onCancel }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -133,8 +183,8 @@ fun StatisticsScreen(
                             Icon(Icons.Default.Download, stringResource(R.string.export_csv))
                         }
                     }
-                    IconButton(if (state.isLoading) onCancel else onRefresh) {
-                        Icon(if (state.isLoading) Icons.Default.Stop else Icons.Default.Refresh, stringResource(if (state.isLoading) R.string.cancel_analysis else R.string.refresh_statistics))
+                    IconButton(if (activeLoading) activeCancel else activeRefresh) {
+                        Icon(if (activeLoading) Icons.Default.Stop else Icons.Default.Refresh, stringResource(if (activeLoading) R.string.cancel_analysis else R.string.refresh_statistics))
                     }
                 }
             )
@@ -150,7 +200,20 @@ fun StatisticsScreen(
             StatisticsTabChips(selectedTab) { selectedTab = it }
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth().weight(1f)) {
-                when {
+                if (selectedTab == 6) {
+                    SrtTabContent(
+                        srtState = srtState,
+                        onPacketClick = onPacketClick,
+                        onApplyFilter = onApplyFilter,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (selectedTab == 7 && sctpState.isLoading) {
+                    LoadingStatistics()
+                } else if (selectedTab == 7 && sctpState.error != null) {
+                    Text(sctpState.error, color = MaterialTheme.colorScheme.error)
+                } else if (selectedTab == 7) {
+                    SctpAssociationList(sctpState, onPacketClick, onApplyFilter, onFlowGraph, Modifier.fillMaxSize())
+                } else when {
                     state.isLoading -> LoadingStatistics()
                     state.error != null -> Text(state.error, Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.error)
                     state.statistics == null -> Text(stringResource(R.string.no_statistics), Modifier.padding(vertical = 12.dp))
@@ -169,10 +232,12 @@ fun StatisticsScreen(
         }
     }
     selectedConversation?.let { conversation ->
-        ConversationDetailDialog(conversation, onApplyFilter) { selectedConversation = null }
+        ConversationDetailDialog(conversation, onApplyFilter, draftFilter, onPrepareFilter, onFlowGraph, onTcpStreamGraph) {
+            selectedConversation = null
+        }
     }
     selectedEndpoint?.let { endpoint ->
-        EndpointDetailDialog(endpoint, onApplyFilter) { selectedEndpoint = null }
+        EndpointDetailDialog(endpoint, onApplyFilter, draftFilter, onPrepareFilter) { selectedEndpoint = null }
     }
 }
 
@@ -184,12 +249,32 @@ fun StatisticsDialog(
     onBucketChange: (Double) -> Unit,
     onPacketClick: (Long) -> Unit,
     onApplyFilter: (String) -> Unit,
+    draftFilter: String = "",
+    onPrepareFilter: ((String) -> Unit)? = null,
     onExportTable: (String) -> Unit,
+    srtState: SrtUiState = SrtUiState(),
+    sctpState: CommunicationAnalysis = CommunicationAnalysis(),
+    onRefreshSctp: () -> Unit = {},
+    onCancelSctp: () -> Unit = {},
+    onRefreshSrt: () -> Unit = {},
+    onCancelSrt: () -> Unit = {},
+    onTcpStreamGraph: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedConversation by remember { mutableStateOf<ConversationStat?>(null) }
     var selectedEndpoint by remember { mutableStateOf<EndpointStat?>(null) }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 7 && sctpState.sctpTotal == 0 && !sctpState.isLoading && sctpState.error == null) onRefreshSctp()
+    }
+    LaunchedEffect(selectedTab, srtState.report, srtState.isLoading, srtState.error) {
+        if (selectedTab == 6 && srtState.report == null && !srtState.isLoading && srtState.error == null) {
+            onRefreshSrt()
+        }
+    }
+    val activeLoading = when (selectedTab) { 6 -> srtState.isLoading; 7 -> sctpState.isLoading; else -> state.isLoading }
+    val activeRefresh = when (selectedTab) { 6 -> onRefreshSrt; 7 -> onRefreshSctp; else -> onRefresh }
+    val activeCancel = when (selectedTab) { 6 -> onCancelSrt; 7 -> onCancelSctp; else -> onCancel }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -203,8 +288,8 @@ fun StatisticsDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = if (state.isLoading) onCancel else onRefresh) {
-                Text(stringResource(if (state.isLoading) R.string.cancel_analysis else R.string.refresh_statistics))
+            TextButton(onClick = if (activeLoading) activeCancel else activeRefresh) {
+                Text(stringResource(if (activeLoading) R.string.cancel_analysis else R.string.refresh_statistics))
             }
         },
         title = { Text(stringResource(R.string.statistics)) },
@@ -216,13 +301,28 @@ fun StatisticsDialog(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
                             text = {
-                                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (index == 7) stringResource(R.string.sctp_tab) else label,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                when {
+                if (selectedTab == 7 && sctpState.isLoading) {
+                    LoadingStatistics()
+                } else if (selectedTab == 7 && sctpState.error != null) {
+                    Text(sctpState.error, color = MaterialTheme.colorScheme.error)
+                } else if (selectedTab == 7) {
+                    SctpAssociationList(sctpState, onPacketClick, onApplyFilter, null,
+                        Modifier.heightIn(max = 440.dp))
+                } else if (selectedTab == 6) {
+                    SrtTabContent(
+                        srtState = srtState,
+                        onPacketClick = onPacketClick,
+                        onApplyFilter = onApplyFilter,
+                        modifier = Modifier.heightIn(max = 440.dp)
+                    )
+                } else when {
                     state.isLoading -> LoadingStatistics()
                     state.error != null -> Text(state.error, color = MaterialTheme.colorScheme.error)
                     state.statistics == null -> Text(stringResource(R.string.no_statistics))
@@ -246,6 +346,9 @@ fun StatisticsDialog(
         ConversationDetailDialog(
             conversation = conversation,
             onApplyFilter = onApplyFilter,
+            draftFilter = draftFilter,
+            onPrepareFilter = onPrepareFilter,
+            onTcpStreamGraph = onTcpStreamGraph,
             onDismiss = { selectedConversation = null }
         )
     }
@@ -253,6 +356,8 @@ fun StatisticsDialog(
         EndpointDetailDialog(
             endpoint = endpoint,
             onApplyFilter = onApplyFilter,
+            draftFilter = draftFilter,
+            onPrepareFilter = onPrepareFilter,
             onDismiss = { selectedEndpoint = null }
         )
     }
@@ -275,7 +380,7 @@ private fun StatisticsTabChips(selectedTab: Int, onSelectTab: (Int) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         StatisticsTabs.forEachIndexed { index, label ->
-            FilterChip(selectedTab == index, { onSelectTab(index) }, label = { Text(label, maxLines = 1) })
+            FilterChip(selectedTab == index, { onSelectTab(index) }, label = { Text(if (index == 7) stringResource(R.string.sctp_tab) else label, maxLines = 1) })
         }
     }
 }
@@ -467,6 +572,10 @@ private fun EndpointsView(
 private fun ConversationDetailDialog(
     conversation: ConversationStat,
     onApplyFilter: (String) -> Unit,
+    draftFilter: String = "",
+    onPrepareFilter: ((String) -> Unit)? = null,
+    onFlowGraph: ((String) -> Unit)? = null,
+    onTcpStreamGraph: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val filter = conversation.displayFilter()
@@ -474,7 +583,7 @@ private fun ConversationDetailDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.conversation_title, conversation.type)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 SummaryLine(stringResource(R.string.statistics_endpoint_a), conversation.endpointALabel())
                 SummaryLine(stringResource(R.string.statistics_endpoint_b), conversation.endpointBLabel())
                 SummaryLine(stringResource(R.string.statistics_frames), conversation.packets.toString())
@@ -483,6 +592,20 @@ private fun ConversationDetailDialog(
                 SummaryLine(stringResource(R.string.statistics_direction), "${conversation.aToBPackets} A→B / ${conversation.bToAPackets} B→A")
                 Spacer(Modifier.height(8.dp))
                 Text(filter, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                if (onFlowGraph != null) {
+                    TextButton(onClick = { onFlowGraph(conversation.flowSelection()) }) {
+                        Text(stringResource(R.string.flow_graph))
+                    }
+                }
+                if (conversation.type == "TCP" && onTcpStreamGraph != null) {
+                    TextButton(onClick = {
+                        onDismiss()
+                        onTcpStreamGraph(conversation.flowSelection())
+                    }) {
+                        Text(stringResource(R.string.tcp_stream_graph))
+                    }
+                }
+                if (onPrepareFilter != null) FilterActionMenu(draftFilter, filter, onApplyFilter, onPrepareFilter)
             }
         },
         confirmButton = { Button(onClick = { onApplyFilter(filter) }) { Text(stringResource(R.string.apply_conversation_filter)) } },
@@ -494,6 +617,8 @@ private fun ConversationDetailDialog(
 private fun EndpointDetailDialog(
     endpoint: EndpointStat,
     onApplyFilter: (String) -> Unit,
+    draftFilter: String = "",
+    onPrepareFilter: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val filter = endpoint.displayFilter()
@@ -508,6 +633,7 @@ private fun EndpointDetailDialog(
                 SummaryLine(stringResource(R.string.statistics_direction), "${endpoint.sentPackets} sent / ${endpoint.receivedPackets} received")
                 Spacer(Modifier.height(8.dp))
                 Text(filter, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                if (onPrepareFilter != null) FilterActionMenu(draftFilter, filter, onApplyFilter, onPrepareFilter)
             }
         },
         confirmButton = { Button(onClick = { onApplyFilter(filter) }) { Text(stringResource(R.string.apply_endpoint_filter)) } },
@@ -769,6 +895,23 @@ private fun ConversationStat.endpointBLabel(): String = if (portB == null) endpo
 
 private fun EndpointStat.label(): String = if (port == null) address else "$address:$port"
 
+internal fun ConversationStat.flowSelection(): String {
+    val layer = when {
+        type == "Ethernet" -> "eth"
+        endpointA.contains(':') -> "ipv6"
+        else -> "ip"
+    }
+    fun direction(src: String, dst: String, from: Int?, to: Int?): String {
+        val pair = "$layer.src == $src && $layer.dst == $dst"
+        if (from == null || to == null || type !in listOf("TCP", "UDP")) return pair
+        val transport = type.lowercase()
+        return "$pair && $transport.srcport == $from && $transport.dstport == $to"
+    }
+    val forward = direction(endpointA, endpointB, portA, portB)
+    val reverse = direction(endpointB, endpointA, portB, portA)
+    return "($forward) || ($reverse)"
+}
+
 private fun ConversationStat.displayFilter(): String {
     val addressField = when (type) {
         "IPv6" -> "ipv6.addr"
@@ -801,3 +944,251 @@ private fun EndpointStat.displayFilter(): String {
 private fun Double.formatPercent(): String = String.format(Locale.US, "%.1f%%", this)
 
 private fun Double.formatSeconds(): String = String.format(Locale.US, "%.3f", this)
+
+@Composable
+private fun SrtTabContent(
+    srtState: SrtUiState,
+    onPacketClick: (Long) -> Unit,
+    onApplyFilter: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    when {
+        srtState.isLoading -> LoadingStatistics()
+        srtState.error != null -> Text(
+            srtState.error,
+            modifier = modifier.padding(vertical = 12.dp),
+            color = MaterialTheme.colorScheme.error
+        )
+        srtState.report == null -> Text(
+            stringResource(R.string.no_statistics),
+            modifier = modifier.padding(vertical = 12.dp)
+        )
+        else -> {
+            val report = srtState.report
+            val tables = report.tables
+            if (tables.isEmpty()) {
+                Text(stringResource(R.string.no_transactions), modifier = modifier.padding(vertical = 12.dp))
+                return
+            }
+            var selectedProtocolIndex by remember(report) {
+                mutableIntStateOf(
+                    tables.indexOfFirst { it.totalTransactions > 0 }.takeIf { it >= 0 } ?: 0
+                )
+            }
+            val currentTable = tables.getOrElse(selectedProtocolIndex) { tables.first() }
+            Column(modifier = modifier) {
+                Text(
+                    text = stringResource(R.string.srt_total_transactions, report.totalTransactions),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    tables.forEachIndexed { idx, table ->
+                        FilterChip(
+                            selected = idx == selectedProtocolIndex,
+                            onClick = { selectedProtocolIndex = idx },
+                            label = { Text("${table.protocol} (${table.totalTransactions})") }
+                        )
+                    }
+                }
+                SrtProtocolDetailList(
+                    table = currentTable,
+                    onPacketClick = onPacketClick,
+                    onApplyFilter = onApplyFilter,
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SrtProtocolDetailList(
+    table: SrtProtocolTable,
+    onPacketClick: (Long) -> Unit,
+    onApplyFilter: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (table.totalTransactions == 0) {
+        Text(
+            text = stringResource(R.string.srt_no_transactions, table.protocol),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier.padding(vertical = 16.dp)
+        )
+        return
+    }
+    LazyColumn(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.srt_summary_line,
+                        table.totalTransactions,
+                        table.minMs.formatMsShort(),
+                        table.avgMs.formatMsShort(),
+                        table.p50Ms.formatMsShort(),
+                        table.p95Ms.formatMsShort(),
+                        table.maxMs.formatMsShort()
+                    ),
+                    modifier = Modifier.padding(10.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        }
+        if (table.histogram.isNotEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.srt_histogram_title),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(Modifier.height(4.dp))
+                SrtHistogramChart(buckets = table.histogram)
+            }
+        }
+        item {
+            Text(
+                text = stringResource(R.string.srt_procedures_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        items(table.procedures) { proc ->
+            SrtProcedureRow(
+                stat = proc,
+                onPacketClick = onPacketClick,
+                onApplyFilter = onApplyFilter
+            )
+            HorizontalDivider()
+        }
+    }
+}
+
+@Composable
+private fun SrtHistogramChart(buckets: List<SrtHistogramBucket>) {
+    val density = LocalDensity.current
+    val textSizePx = with(density) { 10.dp.toPx() }
+    val barColor = MaterialTheme.colorScheme.primary
+    val bgColor = MaterialTheme.colorScheme.surfaceVariant
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+    val countColor = MaterialTheme.colorScheme.onSurface.toArgb()
+    val paint = remember(textSizePx, labelColor) {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = textSizePx
+            color = labelColor
+        }
+    }
+    val maxCount = remember(buckets) { max(1, buckets.maxOf { it.count }) }
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(140.dp)
+    ) {
+        val topPad = 20f
+        val bottomPad = 26f
+        val plotH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
+        val n = buckets.size.coerceAtLeast(1)
+        val slotW = size.width / n
+        val barW = (slotW * 0.56f).coerceAtLeast(12f)
+
+        buckets.forEachIndexed { idx, bucket ->
+            val centerX = slotW * (idx + 0.5f)
+            val left = centerX - barW / 2f
+            drawRect(
+                color = bgColor,
+                topLeft = Offset(left, topPad),
+                size = Size(barW, plotH)
+            )
+            val barH = (bucket.count.toFloat() / maxCount) * plotH
+            if (barH > 0f) {
+                drawRect(
+                    color = barColor,
+                    topLeft = Offset(left, topPad + plotH - barH),
+                    size = Size(barW, barH)
+                )
+            }
+            drawIntoCanvas { canvas ->
+                paint.color = countColor
+                val countText = bucket.count.toString()
+                val cw = paint.measureText(countText)
+                canvas.nativeCanvas.drawText(countText, centerX - cw / 2f, topPad + plotH - barH - 5f, paint)
+
+                paint.color = labelColor
+                val lw = paint.measureText(bucket.label)
+                canvas.nativeCanvas.drawText(bucket.label, centerX - lw / 2f, size.height - 6f, paint)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SrtProcedureRow(
+    stat: SrtProcedureStat,
+    onPacketClick: (Long) -> Unit,
+    onApplyFilter: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = stat.maxFrameNumber > 0L) {
+                onPacketClick(stat.maxFrameNumber)
+            }
+            .padding(vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stat.procedure,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${stat.count}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = "Min ${stat.minMs.formatMsShort()}  Avg ${stat.avgMs.formatMsShort()}  P50 ${stat.p50Ms.formatMsShort()}  P95 ${stat.p95Ms.formatMsShort()}  Max ${stat.maxMs.formatMsShort()} ms",
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            if (stat.maxFrameNumber > 0L) {
+                TextButton(onClick = { onPacketClick(stat.maxFrameNumber) }) {
+                    Text(stringResource(R.string.srt_slowest_frame, stat.maxFrameNumber))
+                }
+            }
+            if (stat.filter.isNotBlank()) {
+                TextButton(onClick = { onApplyFilter(stat.filter) }) {
+                    Text(stringResource(R.string.srt_apply_filter))
+                }
+            }
+        }
+    }
+}
+
+private fun Double.formatMsShort(): String = String.format(Locale.US, "%.1f", this)

@@ -165,6 +165,12 @@ class AgentPlaybookStore(
         // miss degrades to the unchanged text matching below, so passing no id
         // (or a stale one) keeps the free-input path's exact behavior.
         if (explicitPlaybookId != null) {
+            if (explicitPlaybookId == AgentPlaybook.CAPTURE_AB_DIFF_ID) {
+                val abDiff = AgentPlaybook.captureAbDiff()
+                val toolsValid = abDiff.initialTools.all { it in availableTools } &&
+                    abDiff.checks.all { check -> check.recommendedTools.all { it in availableTools } }
+                if (toolsValid) return abDiff
+            }
             playbooks.firstOrNull { it.id == explicitPlaybookId }?.let { return it }
         }
         val normalizedQuestion = question.lowercase()

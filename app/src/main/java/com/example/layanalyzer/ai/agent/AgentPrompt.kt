@@ -21,7 +21,7 @@ import com.example.layanalyzer.model.AgentPrivacyMode
  * a file, widen a limit or get an unverified claim past the validator.
  */
 object AgentPrompt {
-    const val VERSION: String = "phase2-1"
+    const val VERSION: String = "phase2-2"
     const val AGENT_VERSION: String = "ai-16"
     const val OUTPUT_SCHEMA_VERSION: String = "agent-report-2"
 
@@ -149,6 +149,7 @@ object AgentPrompt {
 
     fun delegatedInvestigation(goal: String): String =
         "Investigate this bounded subproblem in an isolated transcript: $goal\n" +
+            "Use the marked question for context and to choose the reply language. " +
             "Use the available capture tools, then return a compact structured report. " +
             "Do not delegate another investigation or declare a new analysis plan."
 

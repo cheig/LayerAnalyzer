@@ -1,0 +1,3175 @@
+{
+  "bundleRevision": 6,
+  "concepts": [
+    {
+      "aliases": [
+        "Src Port"
+      ],
+      "canonicalName": "Source Port",
+      "conceptId": "tcp.header.source_port",
+      "description": "16-bit TCP source port number.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Dst Port"
+      ],
+      "canonicalName": "Destination Port",
+      "conceptId": "tcp.header.destination_port",
+      "description": "16-bit TCP destination port number.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Sequence Number"
+      ],
+      "canonicalName": "Sequence Number (raw wire field)",
+      "conceptId": "tcp.header.sequence_number",
+      "description": "Raw 32-bit Sequence Number carried on the wire in the TCP header.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Acknowledgment Number"
+      ],
+      "canonicalName": "Acknowledgment Number (raw wire field)",
+      "conceptId": "tcp.header.acknowledgment_number",
+      "description": "Raw 32-bit Acknowledgment Number in the TCP header (meaningful when ACK flag is set).",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Data Offset",
+        "DOffset",
+        "Header Length"
+      ],
+      "canonicalName": "Data Offset (Header Length)",
+      "conceptId": "tcp.header.data_offset",
+      "description": "4-bit Data Offset field specifying TCP header length in 32-bit words.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Syn",
+        "SYN"
+      ],
+      "canonicalName": "SYN control bit",
+      "conceptId": "tcp.header.flags.syn",
+      "description": "Synchronize sequence numbers control bit.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "flag_bit",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Acknowledgment",
+        "ACK"
+      ],
+      "canonicalName": "ACK control bit",
+      "conceptId": "tcp.header.flags.ack",
+      "description": "Acknowledgment control bit indicating significance of the Acknowledgment Number field.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "flag_bit",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Fin",
+        "FIN"
+      ],
+      "canonicalName": "FIN control bit",
+      "conceptId": "tcp.header.flags.fin",
+      "description": "No more data from sender control bit.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "flag_bit",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Reset",
+        "RST"
+      ],
+      "canonicalName": "RST control bit",
+      "conceptId": "tcp.header.flags.rst",
+      "description": "Reset the connection control bit.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "flag_bit",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Window",
+        "Receive Window"
+      ],
+      "canonicalName": "Window (raw 16-bit header value)",
+      "conceptId": "tcp.header.window",
+      "description": "Raw 16-bit unsigned Window field carried in the TCP header.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Calculated window size"
+      ],
+      "canonicalName": "Calculated window size (Wireshark derived)",
+      "conceptId": "tcp.derived.calculated_window_size",
+      "description": "Wireshark-calculated receive window size after applying tracked window scale shift.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "derived_metric",
+      "standardSeries": "Wireshark Implementation"
+    },
+    {
+      "aliases": [
+        "Checksum"
+      ],
+      "canonicalName": "TCP Checksum",
+      "conceptId": "tcp.header.checksum",
+      "description": "16-bit ones-complement checksum covering pseudo-header, TCP header, and data.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Urgent Pointer"
+      ],
+      "canonicalName": "Urgent Pointer",
+      "conceptId": "tcp.header.urgent_pointer",
+      "description": "16-bit positive offset from sequence number indicating end of urgent data when URG bit is set.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "MSS Value",
+        "Maximum Segment Size"
+      ],
+      "canonicalName": "Maximum Segment Size Option Value",
+      "conceptId": "tcp.option.mss.value",
+      "description": "2-byte Maximum Segment Size value inside TCP Option Kind=2.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "option_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Shift count",
+        "Window Scale"
+      ],
+      "canonicalName": "Window Scale Shift Count",
+      "conceptId": "tcp.option.window_scale.shift_count",
+      "description": "Logarithmically encoded power-of-2 window scale shift count (RFC 7323).",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "option_field",
+      "standardSeries": "IETF RFC (external)"
+    },
+    {
+      "aliases": [
+        "Timestamp value",
+        "TSval"
+      ],
+      "canonicalName": "TCP Timestamps Option TSval",
+      "conceptId": "tcp.option.timestamps.tsval",
+      "description": "32-bit Timestamp Value (TSval) inside TCP Timestamps option (RFC 7323).",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "option_field",
+      "standardSeries": "IETF RFC (external)"
+    },
+    {
+      "aliases": [
+        "Kind",
+        "Option-Kind"
+      ],
+      "canonicalName": "TCP Option Kind",
+      "conceptId": "tcp.header.option_kind",
+      "description": "1-byte Option-Kind identifier at the start of every TCP option.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "option_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "Relative Sequence Number"
+      ],
+      "canonicalName": "Sequence Number (Wireshark relative or raw view)",
+      "conceptId": "tcp.derived.relative_sequence_number",
+      "description": "Wireshark-dissected sequence number displaying relative offset from ISN by default (generated=false in Wireshark 5.0.0).",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "derived_metric",
+      "standardSeries": "Wireshark Implementation"
+    },
+    {
+      "aliases": [
+        "TCP Segment Len"
+      ],
+      "canonicalName": "TCP Segment Payload Length (Wireshark derived)",
+      "conceptId": "tcp.derived.segment_payload_length",
+      "description": "Wireshark-computed TCP payload byte length (segment length minus TCP header length).",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "derived_metric",
+      "standardSeries": "Wireshark Implementation"
+    },
+    {
+      "aliases": [
+        "This frame is a (suspected) retransmission"
+      ],
+      "canonicalName": "Wireshark TCP Retransmission Expert Info",
+      "conceptId": "tcp.analysis.retransmission_expert",
+      "description": "Wireshark stateful sequence-number analysis expert indicator.",
+      "protocolFamily": "tcp",
+      "schemaVersion": 1,
+      "semanticKind": "implementation_analysis",
+      "standardSeries": "Wireshark Implementation"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.569637+00:00",
+  "mappings": [
+    {
+      "conceptId": "tcp.header.source_port",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "tcp_src_prompt",
+              "line": 1241
+            },
+            {
+              "function": "tcp_src_value",
+              "line": 1249
+            },
+            {
+              "function": "tcp_both_prompt",
+              "line": 1269
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 9389
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 9424
+            }
+          ],
+          "registrationLine": 10719,
+          "registrationSymbol": "hf_tcp_srcport"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 Destination Port (section-3.1-6.4.2)",
+            "reason": "Defines bits 16..31 destination port, not source port."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.0"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.0"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.0"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.0"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.0"
+          }
+        ],
+        "selectionRationale": "RFC 9293 Section 3.1 explicitly defines Source Port (16 bits, bits 0..15 of TCP header) and shows it in Figure 1.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.srcport",
+          "fieldBlurb": null,
+          "fieldName": "Source Port",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.srcport",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bits 0..15",
+        "fieldAbbreviation": "tcp.srcport",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 0..15",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.2.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-srcport",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "e8ff01cf43043195962a47fc4bb78487d80d87be70f4fefb08b28e107120470c",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 0..15",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "figure-1",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-fig1-srcport",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "df6c9b7882b05d3f195b72196c0674f2f16abef1e11003e10b68d1befe87dfdd",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "figure"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.destination_port",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "tcp_dst_prompt",
+              "line": 1255
+            },
+            {
+              "function": "tcp_dst_value",
+              "line": 1263
+            },
+            {
+              "function": "tcp_both_prompt",
+              "line": 1270
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 9390
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 9425
+            }
+          ],
+          "registrationLine": 10723,
+          "registrationSymbol": "hf_tcp_dstport"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 Source Port (section-3.1-6.2.2)",
+            "reason": "Defines bits 0..15 source port, not destination port."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.1"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.1"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.1"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.1"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.1"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.1"
+          }
+        ],
+        "selectionRationale": "RFC 9293 Section 3.1 explicitly defines Destination Port (16 bits, bits 16..31 of TCP header) and shows it in Figure 1.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.dstport",
+          "fieldBlurb": null,
+          "fieldName": "Destination Port",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.dstport",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bits 16..31",
+        "fieldAbbreviation": "tcp.dstport",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 16..31",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.4.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-dstport",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "681fb68d021e4fede758a0639d7c7821336762b3e29dbe615f9f18af8e7dcfb4",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 16..31",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "figure-1",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-fig1-dstport",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "df6c9b7882b05d3f195b72196c0674f2f16abef1e11003e10b68d1befe87dfdd",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "figure"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.sequence_number",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 9790
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 9802
+            }
+          ],
+          "registrationLine": 10783,
+          "registrationSymbol": "hf_tcp_seq_abs"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Wireshark tcp.seq",
+            "reason": "tcp.seq presents relative sequence numbers by default when relative_sequence_numbers is enabled."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.9"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.9"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.9"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.9"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.9"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.9"
+          }
+        ],
+        "selectionRationale": "tcp.seq_raw (hf_tcp_seq_abs) reads the unmodified 32-bit Sequence Number header field defined in RFC 9293 §3.1 and §3.4.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.seq_raw",
+          "fieldBlurb": "This shows the raw value of the sequence number",
+          "fieldName": "Sequence Number (raw)",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.seq_raw",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bits 32..63",
+        "fieldAbbreviation": "tcp.seq_raw",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 32..63",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.6.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-seq",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "18dd3ea86d73df5a2cbd30f14c6972e8d4efc08b2f01bda39e62484a1ac8075e",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 32..63",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.4",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.4-seq",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "58a9abcd71bcca30b6499c4306f816fd75f03cc1c9fdb647681b44aa5f0ba353",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.4",
+            "sectionTitle": "Sequence Numbers",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "procedure"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.acknowledgment_number",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10004
+            }
+          ],
+          "registrationLine": 10795,
+          "registrationSymbol": "hf_tcp_ack_abs"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 Sequence Number (section-3.1-6.6.2)",
+            "reason": "Defines bits 32..63 sequence number, not bits 64..95 acknowledgment number."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.14"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.12"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.12"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.12"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.12"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.12"
+          }
+        ],
+        "selectionRationale": "tcp.ack_raw (hf_tcp_ack_abs) reads the raw 32-bit Acknowledgment Number header field defined in RFC 9293 §3.1 (valid when ACK bit is set).",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.ack_raw",
+          "fieldBlurb": "This shows the raw value of the acknowledgment number",
+          "fieldName": "Acknowledgment number (raw)",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.ack_raw",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bits 64..95",
+        "fieldAbbreviation": "tcp.ack_raw",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 64..95",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.8.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-ack",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "b28a2bbf16260f1267b7ac2a98c08f89949627927e1bacf63e33498d7e199ea2",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 64..95",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.4",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.4-ack",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "58a9abcd71bcca30b6499c4306f816fd75f03cc1c9fdb647681b44aa5f0ba353",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.4",
+            "sectionTitle": "Sequence Numbers",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "procedure"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.data_offset",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 9815
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 10028
+            }
+          ],
+          "registrationLine": 10801,
+          "registrationSymbol": "hf_tcp_hdr_len"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 Reserved (section-3.1-6.12.2)",
+            "reason": "Defines the adjacent 4 reserved bits (bits 100..103), not Data Offset."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.15"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.13"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.13"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.13"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.13"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.13"
+          }
+        ],
+        "selectionRationale": "Wireshark tcp.hdr_len decodes the 4-bit Data Offset field (header length in 32-bit words, scaled to bytes in display) defined in RFC 9293 §3.1.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.hdr_len",
+          "fieldBlurb": "Data offset in 32-bit words",
+          "fieldName": "Header Length",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.hdr_len",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bits 96..99",
+        "fieldAbbreviation": "tcp.hdr_len",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 96..99",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.10.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-doffset",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "db22b3c8ae6fbac728620a9bde9ccbeab60ca6195c29ddba57898d256e7470fc",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 96..99",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "figure-1",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-fig1-doffset",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "df6c9b7882b05d3f195b72196c0674f2f16abef1e11003e10b68d1befe87dfdd",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "figure"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.flags.syn",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10051
+            }
+          ],
+          "registrationLine": 10845,
+          "registrationSymbol": "hf_tcp_flags_syn"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 ACK control bit (section-3.1-6.14.2.8.2)",
+            "reason": "Separate control bit in the flags field."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.16.8"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.8"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.8"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.8"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.8"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.8"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.1 defines the SYN control bit and §3.5 specifies its connection establishment procedure.",
+        "wiresharkRegistration": {
+          "bitmask": "TH_SYN",
+          "fieldAbbreviation": "tcp.flags.syn",
+          "fieldBlurb": null,
+          "fieldName": "Syn",
+          "fieldType": "FT_BOOLEAN"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.flags.syn",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bit 110 (SYN)",
+        "fieldAbbreviation": "tcp.flags.syn",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bit 110 (SYN)",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.14.2.14.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-syn",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "cd5a398c6a1f0e9f9beb11748aa25b51baa0ac9b65651757724c9a2975c00e54",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "bitfield"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bit 110 (SYN)",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.5",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.5-syn",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "b7df9482934723fdf75a186649b61fc4b60f76e2b050aab29bc409b22a0ec5b2",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.5",
+            "sectionTitle": "Establishing a Connection",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "procedure"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.flags.ack",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10048
+            }
+          ],
+          "registrationLine": 10833,
+          "registrationSymbol": "hf_tcp_flags_ack"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 Acknowledgment Number (section-3.1-6.8.2)",
+            "reason": "Defines the 32-bit acknowledgment number field rather than the 1-bit ACK flag."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.16.5"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.5"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.5"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.5"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.5"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.5"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.1 defines the ACK control bit (TH_ACK) and Figure 1 shows its position in the control bits.",
+        "wiresharkRegistration": {
+          "bitmask": "TH_ACK",
+          "fieldAbbreviation": "tcp.flags.ack",
+          "fieldBlurb": null,
+          "fieldName": "Acknowledgment",
+          "fieldType": "FT_BOOLEAN"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.flags.ack",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bit 107 (ACK)",
+        "fieldAbbreviation": "tcp.flags.ack",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bit 107 (ACK)",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.14.2.8.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-ackbit",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "28dc7e001da9976ba1dfadb4c5e3d4b64125d973f628d22b0b8d3d46f39dc1ad",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "bitfield"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bit 107 (ACK)",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "figure-1",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-fig1-ackbit",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "df6c9b7882b05d3f195b72196c0674f2f16abef1e11003e10b68d1befe87dfdd",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "figure"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.flags.fin",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10052
+            }
+          ],
+          "registrationLine": 10849,
+          "registrationSymbol": "hf_tcp_flags_fin"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 RST control bit (section-3.1-6.14.2.12.2)",
+            "reason": "RST aborts the connection rather than signaling graceful end of sender data."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.16.9"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.9"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.9"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.9"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.9"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.9"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.1 defines the FIN control bit (TH_FIN) and §3.6 specifies connection teardown.",
+        "wiresharkRegistration": {
+          "bitmask": "TH_FIN",
+          "fieldAbbreviation": "tcp.flags.fin",
+          "fieldBlurb": null,
+          "fieldName": "Fin",
+          "fieldType": "FT_BOOLEAN"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.flags.fin",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bit 111 (FIN)",
+        "fieldAbbreviation": "tcp.flags.fin",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bit 111 (FIN)",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.14.2.16.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-fin",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "f92ae299fc88d36d52abfab694580ea6add3b01a917b79da17fde7017093c6c5",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "bitfield"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bit 111 (FIN)",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.6",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.6-fin",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "f036bab1ca0855771a00edbcf69815cdd9209a55d7f62c091c8a3b1fe227a68e",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.6",
+            "sectionTitle": "Closing a Connection",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "procedure"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.flags.rst",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10050
+            }
+          ],
+          "registrationLine": 10841,
+          "registrationSymbol": "hf_tcp_flags_reset"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 FIN control bit (section-3.1-6.14.2.16.2)",
+            "reason": "FIN signals normal half-close rather than connection reset."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.16.7"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.7"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.7"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.7"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.7"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.14.7"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.1 defines the RST control bit (TH_RST) and §3.5.2 specifies reset generation.",
+        "wiresharkRegistration": {
+          "bitmask": "TH_RST",
+          "fieldAbbreviation": "tcp.flags.reset",
+          "fieldBlurb": null,
+          "fieldName": "Reset",
+          "fieldType": "FT_BOOLEAN"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.flags.reset",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bit 109 (RST)",
+        "fieldAbbreviation": "tcp.flags.reset",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bit 109 (RST)",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.14.2.12.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-rst",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "40d80d0f0b27b0ef2c69b2b3c748e0865becb7c0e6387612f60e3b9d292826cf",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "bitfield"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bit 109 (RST)",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.5.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.5.2-rst",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "fde800f5205a88e775849668a7b1d09bd114a37a84fb7ef7773404490e9b0689",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.5.2",
+            "sectionTitle": "Reset Generation",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "procedure"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.window",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10157
+            }
+          ],
+          "registrationLine": 10857,
+          "registrationSymbol": "hf_tcp_window_size_value"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Wireshark tcp.window_size",
+            "reason": "tcp.window_size is Wireshark-derived scaled window size when RFC 7323 window scaling is known."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.17"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.15"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.15"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.15"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.15"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.15"
+          }
+        ],
+        "selectionRationale": "tcp.window_size_value decodes the raw 16-bit header Window field defined in RFC 9293 §3.1.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.window_size_value",
+          "fieldBlurb": "The window size value from the TCP header",
+          "fieldName": "Window",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.window_size_value",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bits 112..127",
+        "fieldAbbreviation": "tcp.window_size_value",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 112..127",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.16.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-window",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "d8e084ca64075b666cebe9e81303a488b4d94b9928f979bf775a838c917d7ded",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 112..127",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.8.6",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.8.6-window",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "eb1d75716f226a65a29d7c74af172fc5c0daf9be882ce9016f3f2ea0e3670fe3",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.8.6",
+            "sectionTitle": "Managing the Window",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "procedure"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.derived.calculated_window_size",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10167
+            }
+          ],
+          "registrationLine": 10862,
+          "registrationSymbol": "hf_tcp_window_size"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 Window (section-3.1-6.16.2)",
+            "reason": "RFC 9293 §3.1 defines only the raw 16-bit header field (tcp.window_size_value), not Wireshark stateful scaling."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.18"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.16"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.16"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.16"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.16"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.16"
+          }
+        ],
+        "selectionRationale": "tcp.window_size is a Wireshark-generated (generated=true) 32-bit calculated value combining tcp.window_size_value and negotiated window scale; no direct wire header field.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.window_size",
+          "fieldBlurb": "The scaled window size (if scaling has been used)",
+          "fieldName": "Calculated window size",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.window_size",
+      "mappingRevision": 1,
+      "relation": "derived",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "implementation_only",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "tcp.window_size",
+        "generated": true,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "implementation_only",
+      "targets": [],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.checksum",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10311
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 10342
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 10349
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 10370
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 10379
+            }
+          ],
+          "registrationLine": 10870,
+          "registrationSymbol": "hf_tcp_checksum"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Wireshark User Guide URL in field blurb",
+            "reason": "Dissector blurb links to Wireshark documentation rather than normative RFC 9293 specification."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.19"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.17"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.18"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.18"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.18"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.18"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.1 specifies the 16-bit TCP Checksum calculation over the pseudo-header and segment plus sender/receiver requirements.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.checksum",
+          "fieldBlurb": "Details at: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvChecksums.html",
+          "fieldName": "Checksum",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.checksum",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bits 128..143",
+        "fieldAbbreviation": "tcp.checksum",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 128..143",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.18.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-checksum",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "76719a44c4c799b896395f7cd88606ab616008649220100517f49fcfb913aa53",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "encoding"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 128..143",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.18.7",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-checksum-req",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3e6a9df9b7c75e4e897e93d4537bc7903dd6e43c65c020021f5da7b3813298d3",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "error_handling"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.header.urgent_pointer",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 10399
+            }
+          ],
+          "registrationLine": 10951,
+          "registrationSymbol": "hf_tcp_urgent_pointer"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 URG control bit (section-3.1-6.14.2.6.2)",
+            "reason": "URG is the 1-bit flag signaling significance, whereas tcp.urgent_pointer is the 16-bit offset field."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.21"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.19"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.20"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.20"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.20"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.20"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.1 defines the 16-bit Urgent Pointer header field and §3.8.5 specifies urgent information processing.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.urgent_pointer",
+          "fieldBlurb": null,
+          "fieldName": "Urgent Pointer",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.urgent_pointer",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "bits 144..159",
+        "fieldAbbreviation": "tcp.urgent_pointer",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 144..159",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.20.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-urgent",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "9de7d2c3ec8c21488a6268f29ca0869ff5f06477ccdf4d150515f5811ff9b133",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "bits 144..159",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.8.5",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.8.5-urgent",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "b2c8f73f949bea95fcb19781c7d49771589cba37179b42b0d872a1a238286dcf",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.8.5",
+            "sectionTitle": "The Communication of Urgent Information",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "procedure"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.option.mss.value",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcpopt_mss",
+              "line": 6783
+            }
+          ],
+          "registrationLine": 11011,
+          "registrationSymbol": "hf_tcp_option_mss_val"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.2 Kind (section-3.2-13.2.2)",
+            "reason": "Defines Option Kind==2 byte, not the 2-byte MSS value."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.0.2"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.0.2"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.2 defines the 2-byte MSS field within TCP Option Kind=2 and §3.7.1 defines MSS negotiation.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.options.mss_val",
+          "fieldBlurb": null,
+          "fieldName": "MSS Value",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.options.mss_val",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "option bytes 2..3",
+        "fieldAbbreviation": "tcp.options.mss_val",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.options",
+          "tcp.options.mss"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "option bytes 2..3",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.2-13.6.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.2-mss-val",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "8dae0c8bbd2d0f8f3b159f8d81cc3cbeea0ad292bec1dda410dadbb83b6b18b6",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.2",
+            "sectionTitle": "Specific Option Definitions",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "option bytes 2..3",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.7.1",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.7.1-mss",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "8b71e7ea9cedec050812dee67eb7b84319000afb0bbd1142a56389e8161d2c57",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.7.1",
+            "sectionTitle": "Maximum Segment Size Option",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "procedure"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.option.window_scale.shift_count",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcpopt_wscale",
+              "line": 6826
+            }
+          ],
+          "registrationLine": 11015,
+          "registrationSymbol": "hf_tcp_option_wscale_shift"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.2.1 Other Common Options (section-3.2.1)",
+            "reason": "Informative pointer to external RFC 7323 only; no normative shift-count format."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.2.2"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.2.2"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.2.1 mentions Window Scale as an option defined in other RFCs (RFC 7323) and does not define the shift-count byte layout.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.options.wscale.shift",
+          "fieldBlurb": "Logarithmically encoded power of 2 scale factor",
+          "fieldName": "Shift count",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.options.wscale.shift",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "unmapped",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "option byte 2",
+        "fieldAbbreviation": "tcp.options.wscale.shift",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.options",
+          "tcp.options.wscale"
+        ]
+      },
+      "status": "unmapped",
+      "targets": [],
+      "unavailableEditions": [
+        {
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "editionId": "ietf-rfc-9293-en",
+          "externalReference": "IETF RFC 7323 Section 2",
+          "reason": "Window Scale option format and shift-count encoding are specified in RFC 7323 (only referenced by RFC 9293 §3.2.1), outside the pinned RFC 9293 edition."
+        }
+      ]
+    },
+    {
+      "conceptId": "tcp.option.timestamps.tsval",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcpopt_timestamp",
+              "line": 7135
+            }
+          ],
+          "registrationLine": 11059,
+          "registrationSymbol": "hf_tcp_option_timestamp_tsval"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.2.1 Other Common Options (section-3.2.1)",
+            "reason": "Only cites RFC 7323 without defining TSval layout or rules."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.5.2"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.5.2"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.2.1 lists Timestamps as externally defined in RFC 7323; must remain unmapped against RFC 9293 rather than mis-anchoring.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.options.timestamp.tsval",
+          "fieldBlurb": "Value of sending machine's timestamp clock",
+          "fieldName": "Timestamp value",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.options.timestamp.tsval",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "unmapped",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "option bytes 2..5",
+        "fieldAbbreviation": "tcp.options.timestamp.tsval",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.options",
+          "tcp.options.timestamp"
+        ]
+      },
+      "status": "unmapped",
+      "targets": [],
+      "unavailableEditions": [
+        {
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "editionId": "ietf-rfc-9293-en",
+          "externalReference": "IETF RFC 7323 Section 3",
+          "reason": "Timestamps option format and TSval encoding are specified in RFC 7323 (only referenced by RFC 9293 §3.2.1), outside the pinned RFC 9293 edition."
+        }
+      ]
+    },
+    {
+      "conceptId": "tcp.header.option_kind",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcpopt_unknown",
+              "line": 6432
+            },
+            {
+              "function": "dissect_tcpopt_default_option",
+              "line": 6451
+            },
+            {
+              "function": "dissect_tcpopt_tfo",
+              "line": 6516
+            },
+            {
+              "function": "dissect_tcpopt_acc_ecn",
+              "line": 6637
+            },
+            {
+              "function": "dissect_tcpopt_exp",
+              "line": 6661
+            },
+            {
+              "function": "dissect_tcpopt_sack_perm",
+              "line": 6738
+            }
+          ],
+          "registrationLine": 10999,
+          "registrationSymbol": "hf_tcp_option_kind"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.2-5.1 (EOL Kind only)",
+            "reason": "Covers only Kind==0 rather than the general TCP Option-Kind encoding and Table 1."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.0.0"
+          },
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.1.0"
+          },
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.2.0"
+          },
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.3.0"
+          },
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.4.0"
+          },
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.5.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.0.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.1.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.2.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.3.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.4.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.20.5.0"
+          }
+        ],
+        "selectionRationale": "RFC 9293 §3.1 defines the general Option-Kind byte encoding (section-3.1-6.22.2) and mandatory Option Kind table (Table 1: 0=EOL, 1=NOP, 2=MSS); extended kinds are IANA-managed.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.option_kind",
+          "fieldBlurb": "This TCP option's kind",
+          "fieldName": "Kind",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.option_kind",
+      "mappingRevision": 1,
+      "relation": "value_table",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": "option byte 0",
+        "fieldAbbreviation": "tcp.option_kind",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.options"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "option byte 0",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "table-1",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-table1-optkind",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "357f35266956daaec4e04bf47d0aef7f8da7289d08160a8d822415d6174a77b0",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": "Table 1",
+            "targetKind": "table"
+          },
+          "relation": "value_table"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "bitRange": "option byte 0",
+            "editionId": "ietf-rfc-9293-en",
+            "htmlAnchor": "section-3.1-6.22.2",
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9293-sec3.1-optencoding",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "aba012a3df44308a47676ee1712885225bfd76cce9a6862b5161b0ef129df138",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "Header Format",
+            "sourceFormat": "rfc_html",
+            "tableId": null,
+            "targetKind": "paragraph"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.derived.relative_sequence_number",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 9410
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 9789
+            },
+            {
+              "function": "dissect_tcp",
+              "line": 9801
+            }
+          ],
+          "registrationLine": 10779,
+          "registrationSymbol": "hf_tcp_seq"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 Sequence Number (section-3.1-6.6.2)",
+            "reason": "Applies to raw 32-bit wire field (tcp.seq_raw), not Wireshark relative ISN subtraction."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.8"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.8"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.8"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.8"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.8"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.8"
+          }
+        ],
+        "selectionRationale": "Although Wireshark sets generated=false on hf_tcp_seq, its value is computed relative to the connection initial sequence number when relative_sequence_numbers is enabled; raw wire field is tcp.seq_raw.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.seq",
+          "fieldBlurb": null,
+          "fieldName": "Sequence Number",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.seq",
+      "mappingRevision": 1,
+      "relation": "derived",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "implementation_only",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "tcp.seq",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "implementation_only",
+      "targets": [],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.derived.segment_payload_length",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "dissect_tcp",
+              "line": 9736
+            }
+          ],
+          "registrationLine": 10919,
+          "registrationSymbol": "hf_tcp_len"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.1 Data Offset (section-3.1-6.10.2)",
+            "reason": "Data Offset measures TCP header length, not TCP payload length."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tcp",
+            "occurrencePath": "3.7"
+          },
+          {
+            "frame": 2,
+            "inputId": "tcp",
+            "occurrencePath": "3.7"
+          },
+          {
+            "frame": 3,
+            "inputId": "tcp",
+            "occurrencePath": "3.7"
+          },
+          {
+            "frame": 4,
+            "inputId": "tcp",
+            "occurrencePath": "3.7"
+          },
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.7"
+          },
+          {
+            "frame": 6,
+            "inputId": "tcp",
+            "occurrencePath": "3.7"
+          }
+        ],
+        "selectionRationale": "TCP headers do not carry a payload-length field; Wireshark computes tcp.len (generated=true) from IP payload length minus Data Offset.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tcp.len",
+          "fieldBlurb": null,
+          "fieldName": "TCP Segment Len",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.len",
+      "mappingRevision": 1,
+      "relation": "derived",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "implementation_only",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "tcp.len",
+        "generated": true,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp"
+        ]
+      },
+      "status": "implementation_only",
+      "targets": [],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tcp.analysis.retransmission_expert",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tcp.c",
+          "fileSha256": "1069d494f25bafdddc1d3206320a5c96440258975a4caecfe24b8739d1e9959c",
+          "parseCallSites": [
+            {
+              "function": "tcp_sequence_number_analysis_print_retransmission",
+              "line": 4052
+            },
+            {
+              "function": "tcp_sequence_number_analysis_print_retransmission",
+              "line": 4068
+            },
+            {
+              "function": "tcp_sequence_number_analysis_print_retransmission",
+              "line": 4075
+            }
+          ],
+          "registrationLine": 11722,
+          "registrationSymbol": "ei_tcp_analysis_retransmission"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RFC 9293 §3.8.1 Retransmission Timeout (section-3.8.1)",
+            "reason": "Defines protocol RTO timer behavior, not Wireshark passive packet-capture heuristic."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "tcp",
+            "occurrencePath": "3.22.3.0.0"
+          }
+        ],
+        "selectionRationale": "ei_tcp_analysis_retransmission is a Wireshark dissector expert diagnostic, not a TCP header field or protocol element.",
+        "wiresharkRegistration": {
+          "bitmask": null,
+          "fieldAbbreviation": "tcp.analysis.retransmission",
+          "fieldBlurb": "Expert_Item",
+          "fieldName": "This frame is a (suspected) retransmission",
+          "fieldType": "FT_NONE"
+        }
+      },
+      "mappingId": "tcp.pilot.tcp.analysis.retransmission",
+      "mappingRevision": 1,
+      "relation": "implementation_note",
+      "review": {
+        "implementationReview": {
+          "notes": "Verified against Wireshark 5.0.0 source, S0 occurrences, and pinned RFC 9293 HTML anchors; awaiting independent protocol review.",
+          "reviewedAt": "2026-12-10T14:25:00+00:00",
+          "reviewer": "layeranalyzer-s1-author",
+          "status": "completed"
+        },
+        "proposedStatus": "implementation_only",
+        "protocolReview": {
+          "notes": "Independent AI protocol audit (user-authorized 2026-12-10) cross-checked all 20 TCP pilot fields (14 verified RFC 9293 definitions/encodings, 2 RFC 7323 unmapped options, 4 Wireshark-derived/expert implementation_only metrics) against Wireshark 5.0.0 packet-tcp.c/packet-tcp.h and RFC 9293 HTML anchors and Figure 1 bit offsets (0..159). Zero discrepancies found; promoted to proposedStatus.",
+          "reviewedAt": "2026-12-10T14:49:17.417099+00:00",
+          "reviewer": "ai-independent-protocol-audit (user-authorized 2026-12-10)",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "tcp.analysis.retransmission",
+        "generated": true,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tcp",
+        "semanticParentPath": [
+          "tcp",
+          "tcp.analysis",
+          "tcp.analysis.flags",
+          "_ws.expert"
+        ]
+      },
+      "status": "implementation_only",
+      "targets": [],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "tcp",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

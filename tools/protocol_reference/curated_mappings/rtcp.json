@@ -1,0 +1,863 @@
+{
+  "bundleRevision": 2,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Packet type (sender report)",
+      "conceptId": "rtcp.pt.6.4.1.definition",
+      "description": "The enclosing RTCP packet has PT 200. Use the sender report packet type field.",
+      "protocolFamily": "rtcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Packet type (receiver report)",
+      "conceptId": "rtcp.pt.6.4.2.definition",
+      "description": "The enclosing RTCP packet has PT 201. Use the receiver report packet type field.",
+      "protocolFamily": "rtcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Packet type (source description)",
+      "conceptId": "rtcp.pt.6.5.definition",
+      "description": "The enclosing RTCP packet has PT 202. Use the source description packet type field.",
+      "protocolFamily": "rtcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Fraction lost (sender report)",
+      "conceptId": "rtcp.ssrc.fraction.6.4.1.definition",
+      "description": "The enclosing RTCP packet has PT 200. Use the sender report reception report block layout for fraction lost.",
+      "protocolFamily": "rtcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Fraction lost (receiver report)",
+      "conceptId": "rtcp.ssrc.fraction.6.4.2.definition",
+      "description": "The enclosing RTCP packet has PT 201. Use the receiver report reception report block layout for fraction lost.",
+      "protocolFamily": "rtcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Interarrival jitter (sender report)",
+      "conceptId": "rtcp.ssrc.jitter.6.4.1.definition",
+      "description": "The enclosing RTCP packet has PT 200. Use the sender report reception report block layout for interarrival jitter.",
+      "protocolFamily": "rtcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Interarrival jitter (receiver report)",
+      "conceptId": "rtcp.ssrc.jitter.6.4.2.definition",
+      "description": "The enclosing RTCP packet has PT 201. Use the receiver report reception report block layout for interarrival jitter.",
+      "protocolFamily": "rtcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.519988+00:00",
+  "mappings": [
+    {
+      "conceptId": "rtcp.pt.6.4.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtcp.c",
+          "fileSha256": "3c2cb6db3e950ab2bbdcf7f144f5e058da0344effe6213a380409225a61fde61",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtcp_common",
+              "line": 5028
+            }
+          ],
+          "registrationLine": 5350,
+          "registrationSymbol": "hf_rtcp_pt"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RTCP packet types, including extended reports",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.4.4"
+          }
+        ],
+        "selectionRationale": "The enclosing RTCP packet has PT 200. Use the sender report packet type field.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtcp.pt",
+          "fieldBlurb": null,
+          "fieldName": "Packet type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "rtcp.pilot.rtcp.pt.6.4.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtcp.c registration and parse sites, Android occurrences and the RFC 3550 section 6.4.1 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. PT 200, 201 and 202 are scoped to each RTCP root.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtcp.pt",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "rtcp.pt==0xc8"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtcp",
+        "semanticParentPath": [
+          "rtcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-6.4.1-rtcp.pt",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "2d8c03e2945dc687ae48aef17b5b74ab853d809b807bf53215a5934ef862cb9f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.4.1",
+            "sectionTitle": "SR: Sender Report RTCP Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "rtcp.pt.6.4.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtcp.c",
+          "fileSha256": "3c2cb6db3e950ab2bbdcf7f144f5e058da0344effe6213a380409225a61fde61",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtcp_common",
+              "line": 5028
+            }
+          ],
+          "registrationLine": 5350,
+          "registrationSymbol": "hf_rtcp_pt"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RTCP packet types, including extended reports",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.5.4"
+          }
+        ],
+        "selectionRationale": "The enclosing RTCP packet has PT 201. Use the receiver report packet type field.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtcp.pt",
+          "fieldBlurb": null,
+          "fieldName": "Packet type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "rtcp.pilot.rtcp.pt.6.4.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtcp.c registration and parse sites, Android occurrences and the RFC 3550 section 6.4.2 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. PT 200, 201 and 202 are scoped to each RTCP root.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtcp.pt",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "rtcp.pt==0xc9"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtcp",
+        "semanticParentPath": [
+          "rtcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-6.4.2-rtcp.pt",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "f3d4aa4baba00bd81151453e5e900a35545903bf7ac687cbc03955e2a50f25c9",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.4.2",
+            "sectionTitle": "RR: Receiver Report RTCP Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "rtcp.pt.6.5.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtcp.c",
+          "fileSha256": "3c2cb6db3e950ab2bbdcf7f144f5e058da0344effe6213a380409225a61fde61",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtcp_common",
+              "line": 5051
+            }
+          ],
+          "registrationLine": 5350,
+          "registrationSymbol": "hf_rtcp_pt"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RTCP packet types, including extended reports",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.6.4"
+          }
+        ],
+        "selectionRationale": "The enclosing RTCP packet has PT 202. Use the source description packet type field.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtcp.pt",
+          "fieldBlurb": null,
+          "fieldName": "Packet type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "rtcp.pilot.rtcp.pt.6.5",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtcp.c registration and parse sites, Android occurrences and the RFC 3550 section 6.5 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. PT 200, 201 and 202 are scoped to each RTCP root.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtcp.pt",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "rtcp.pt==0xca"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtcp",
+        "semanticParentPath": [
+          "rtcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-6.5-rtcp.pt",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "d4e2e7de6c5917309b8afc25f5b78cc221bb7e70bfb1c379b9e506467574d35a",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.5",
+            "sectionTitle": "SDES: Source Description RTCP Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "rtcp.ssrc.fraction.6.4.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtcp.c",
+          "fileSha256": "3c2cb6db3e950ab2bbdcf7f144f5e058da0344effe6213a380409225a61fde61",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtcp_rr",
+              "line": 4400
+            }
+          ],
+          "registrationLine": 5530,
+          "registrationSymbol": "hf_rtcp_ssrc_fraction"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RTCP packet types, including extended reports",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.4.13.1.0"
+          },
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.4.14.1.0"
+          }
+        ],
+        "selectionRationale": "The enclosing RTCP packet has PT 200. Use the sender report reception report block layout for fraction lost.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtcp.ssrc.fraction",
+          "fieldBlurb": null,
+          "fieldName": "Fraction lost",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "rtcp.pilot.rtcp.ssrc.fraction.6.4.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtcp.c registration and parse sites, Android occurrences and the RFC 3550 section 6.4.1 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. PT 200, 201 and 202 are scoped to each RTCP root.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtcp.ssrc.fraction",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "rtcp.pt==0xc8"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtcp",
+        "semanticParentPath": [
+          "rtcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-6.4.1-rtcp.ssrc.fraction",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "2d8c03e2945dc687ae48aef17b5b74ab853d809b807bf53215a5934ef862cb9f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.4.1",
+            "sectionTitle": "SR: Sender Report RTCP Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "rtcp.ssrc.fraction.6.4.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtcp.c",
+          "fileSha256": "3c2cb6db3e950ab2bbdcf7f144f5e058da0344effe6213a380409225a61fde61",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtcp_rr",
+              "line": 4400
+            }
+          ],
+          "registrationLine": 5530,
+          "registrationSymbol": "hf_rtcp_ssrc_fraction"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RTCP packet types, including extended reports",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.5.7.1.0"
+          }
+        ],
+        "selectionRationale": "The enclosing RTCP packet has PT 201. Use the receiver report reception report block layout for fraction lost.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtcp.ssrc.fraction",
+          "fieldBlurb": null,
+          "fieldName": "Fraction lost",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "rtcp.pilot.rtcp.ssrc.fraction.6.4.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtcp.c registration and parse sites, Android occurrences and the RFC 3550 section 6.4.2 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. PT 200, 201 and 202 are scoped to each RTCP root.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtcp.ssrc.fraction",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "rtcp.pt==0xc9"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtcp",
+        "semanticParentPath": [
+          "rtcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-6.4.2-rtcp.ssrc.fraction",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "f3d4aa4baba00bd81151453e5e900a35545903bf7ac687cbc03955e2a50f25c9",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.4.2",
+            "sectionTitle": "RR: Receiver Report RTCP Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "rtcp.ssrc.jitter.6.4.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtcp.c",
+          "fileSha256": "3c2cb6db3e950ab2bbdcf7f144f5e058da0344effe6213a380409225a61fde61",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtcp_rr",
+              "line": 4426
+            }
+          ],
+          "registrationLine": 5590,
+          "registrationSymbol": "hf_rtcp_ssrc_jitter"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RTCP packet types, including extended reports",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.4.13.3"
+          },
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.4.14.3"
+          }
+        ],
+        "selectionRationale": "The enclosing RTCP packet has PT 200. Use the sender report reception report block layout for interarrival jitter.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtcp.ssrc.jitter",
+          "fieldBlurb": null,
+          "fieldName": "Interarrival jitter",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "rtcp.pilot.rtcp.ssrc.jitter.6.4.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtcp.c registration and parse sites, Android occurrences and the RFC 3550 section 6.4.1 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. PT 200, 201 and 202 are scoped to each RTCP root.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtcp.ssrc.jitter",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "rtcp.pt==0xc8"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtcp",
+        "semanticParentPath": [
+          "rtcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-6.4.1-rtcp.ssrc.jitter",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "2d8c03e2945dc687ae48aef17b5b74ab853d809b807bf53215a5934ef862cb9f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.4.1",
+            "sectionTitle": "SR: Sender Report RTCP Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "rtcp.ssrc.jitter.6.4.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtcp.c",
+          "fileSha256": "3c2cb6db3e950ab2bbdcf7f144f5e058da0344effe6213a380409225a61fde61",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtcp_rr",
+              "line": 4426
+            }
+          ],
+          "registrationLine": 5590,
+          "registrationSymbol": "hf_rtcp_ssrc_jitter"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RTCP packet types, including extended reports",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "rtcp",
+            "occurrencePath": "0.5.7.3"
+          }
+        ],
+        "selectionRationale": "The enclosing RTCP packet has PT 201. Use the receiver report reception report block layout for interarrival jitter.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtcp.ssrc.jitter",
+          "fieldBlurb": null,
+          "fieldName": "Interarrival jitter",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "rtcp.pilot.rtcp.ssrc.jitter.6.4.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtcp.c registration and parse sites, Android occurrences and the RFC 3550 section 6.4.2 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. PT 200, 201 and 202 are scoped to each RTCP root.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtcp.ssrc.jitter",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "rtcp.pt==0xc9"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtcp",
+        "semanticParentPath": [
+          "rtcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-6.4.2-rtcp.ssrc.jitter",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "f3d4aa4baba00bd81151453e5e900a35545903bf7ac687cbc03955e2a50f25c9",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.4.2",
+            "sectionTitle": "RR: Receiver Report RTCP Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "rtcp",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

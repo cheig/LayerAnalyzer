@@ -10,6 +10,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import com.example.layanalyzer.model.NativeReferenceIdentity
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -23,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 internal class CellularLiveDecoderException(val reason: CellularLiveError) : IOException(reason.name)
+internal data class CellularLiveDetail(val tree: String, val nativeIdentity: NativeReferenceIdentity)
 
 /** The remote process owns its own Wireshark file scope; no main-process session is touched. */
 internal class CellularLiveDecoderClient(context: Context) : CellularLiveDecoder {
@@ -65,8 +67,13 @@ internal class CellularLiveDecoderClient(context: Context) : CellularLiveDecoder
         return items.map { CellularLiveSummary(it.getLong("recordId"), it.getString("protocol").orEmpty(), it.getString("info").orEmpty()) }
     }
 
-    override suspend fun details(pdu: CellularLivePdu): String =
-        request(CellularLiveWire.DETAILS, listOf(pdu)).getString("tree") ?: throw unavailable()
+    override suspend fun details(pdu: CellularLivePdu): String = detailsWithIdentity(pdu).tree
+
+    suspend fun detailsWithIdentity(pdu: CellularLivePdu): CellularLiveDetail {
+        val data = request(CellularLiveWire.DETAILS, listOf(pdu))
+        val tree = data.getString("tree") ?: throw unavailable()
+        return CellularLiveDetail(tree, NativeReferenceIdentity(data.getString("nativeVersion"), data.getString("nativeBuildId")))
+    }
 
     private fun unavailable() = CellularLiveDecoderException(CellularLiveError.DecoderUnavailable)
 

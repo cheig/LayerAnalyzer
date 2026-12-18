@@ -32,7 +32,8 @@ internal object ProtocolTreeJson {
             children = if (children == null) emptyList() else (0 until children.length()).map { parse(children.getJSONObject(it)) },
             fieldType = json.optString("type").takeIf { it.isNotBlank() },
             dataSourceId = sourceId,
-            offsetValid = offsetValid
+            offsetValid = offsetValid,
+            fieldName = (json.opt("name") as? String)?.takeIf { it.isNotBlank() }
         )
     }
 }

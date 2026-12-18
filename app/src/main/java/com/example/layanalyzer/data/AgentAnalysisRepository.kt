@@ -14,7 +14,6 @@ import com.example.layanalyzer.model.ExpertInfoSummary
 import com.example.layanalyzer.model.FileSessionInfo
 import com.example.layanalyzer.model.FollowStreamResult
 import com.example.layanalyzer.model.PacketSummary
-import com.example.layanalyzer.model.PacketDataSourceKind
 import com.example.layanalyzer.model.ProtocolNode
 import com.example.layanalyzer.model.RadioEventType
 import com.example.layanalyzer.model.RadioQueryResult
@@ -567,7 +566,7 @@ class AgentAnalysisRepository(
                 AgentPacketDetail(
                     root = detail.root,
                     decryptedSourceIds = detail.sources
-                        .filter { it.kind == PacketDataSourceKind.DecryptedTls }
+                        .filter { it.kind.sensitive }
                         .map { it.id }
                         .toSet()
                 )

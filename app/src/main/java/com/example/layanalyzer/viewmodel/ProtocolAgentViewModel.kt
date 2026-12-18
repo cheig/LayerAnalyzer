@@ -496,7 +496,8 @@ class ProtocolAgentViewModel(
          * frames)").  Null on every path without an override — no count is
          * ever invented.
          */
-        evidenceFrameCount: Int? = null
+        evidenceFrameCount: Int? = null,
+        abDiffBootstrapSection: String? = null
     ) {
         val trimmed = question.trim()
         if (trimmed.isEmpty()) {
@@ -527,7 +528,7 @@ class ProtocolAgentViewModel(
         val privacyMode = settings.settings.privacyMode.selectableMetadataMode()
         if (requestConsentIfNeeded(
                 trimmed, scope, session, false, privacyMode, playbookId,
-                displayFilterOverride, evidenceFrameCount
+                displayFilterOverride, evidenceFrameCount, abDiffBootstrapSection
             )
         ) {
             return
@@ -539,7 +540,8 @@ class ProtocolAgentViewModel(
             identity = AgentRunIdentity.newConversation(),
             playbookId = playbookId,
             displayFilterOverride = displayFilterOverride,
-            evidenceFrameCount = evidenceFrameCount
+            evidenceFrameCount = evidenceFrameCount,
+            abDiffBootstrapSection = abDiffBootstrapSection
         )
     }
 
@@ -712,7 +714,8 @@ class ProtocolAgentViewModel(
             playbookId = pending.playbookId,
             displayFilterOverride = pending.displayFilterOverride,
             evidenceFrameCount = pending.evidenceFrameCount,
-            priorContext = null
+            priorContext = null,
+            abDiffBootstrapSection = pending.abDiffBootstrapSection
         )
     }
 
@@ -1694,7 +1697,8 @@ class ProtocolAgentViewModel(
          */
         displayFilterOverride: String? = null,
         evidenceFrameCount: Int? = null,
-        priorContext: AgentPriorContext? = null
+        priorContext: AgentPriorContext? = null,
+        abDiffBootstrapSection: String? = null
     ) {
         if (blockFullCellular(session)) return
         runGeneration += 1
@@ -1795,7 +1799,8 @@ class ProtocolAgentViewModel(
                     playbookId = playbookId,
                     displayFilterOverride = displayFilterOverride,
                     evidenceFrameCount = evidenceFrameCount,
-                    pastReports = pastReportsForRun
+                    pastReports = pastReportsForRun,
+                    abDiffBootstrapSection = abDiffBootstrapSection
                 )
             )
             if (!started) publishTransient(concurrentRunError())
@@ -1816,7 +1821,8 @@ class ProtocolAgentViewModel(
                         history = history,
                         playbookId = playbookId,
                         displayFilterOverride = displayFilterOverride,
-                        evidenceFrameCount = evidenceFrameCount
+                        evidenceFrameCount = evidenceFrameCount,
+                        abDiffBootstrapSection = abDiffBootstrapSection
                     )
                 } catch (cancelled: CancellationException) {
                     // cancel() already published the terminal state.
@@ -2335,7 +2341,8 @@ class ProtocolAgentViewModel(
         /** Display-filter override kept alive across the prompt, as above. */
         displayFilterOverride: String? = null,
         /** Evidence frame count kept alive across the prompt, as above. */
-        evidenceFrameCount: Int? = null
+        evidenceFrameCount: Int? = null,
+        abDiffBootstrapSection: String? = null
     ): Boolean {
         val current = settings.settings.copy(privacyMode = privacyMode)
         if (!AgentConsent.requiresConsent(current)) return false
@@ -2345,7 +2352,7 @@ class ProtocolAgentViewModel(
         val identity = if (appendQuestion) followUpIdentity() else AgentRunIdentity.newConversation()
         pendingConsentRun = PendingConsentRun(
             question, scope, appendQuestion, privacyMode, identity,
-            playbookId, displayFilterOverride, evidenceFrameCount
+            playbookId, displayFilterOverride, evidenceFrameCount, abDiffBootstrapSection
         )
         _consentPrompt.value = AgentConsentPrompt(
             providerId = current.providerId,
@@ -2728,7 +2735,8 @@ class ProtocolAgentViewModel(
         /** Display-filter override the blocked submission carried, if any. */
         val displayFilterOverride: String? = null,
         /** Evidence frame count the blocked submission carried, if any. */
-        val evidenceFrameCount: Int? = null
+        val evidenceFrameCount: Int? = null,
+        val abDiffBootstrapSection: String? = null
     )
 
     private companion object {

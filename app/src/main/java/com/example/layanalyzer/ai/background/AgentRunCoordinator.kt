@@ -77,7 +77,8 @@ data class AgentRunRequest(
      * every path without an override.
      */
     val evidenceFrameCount: Int? = null,
-    val pastReports: List<AgentConversationRound> = emptyList()
+    val pastReports: List<AgentConversationRound> = emptyList(),
+    val abDiffBootstrapSection: String? = null
 )
 
 /**
@@ -208,7 +209,8 @@ class AgentRunCoordinator(
                         history = request.history,
                         playbookId = request.playbookId,
                         displayFilterOverride = request.displayFilterOverride,
-                        evidenceFrameCount = request.evidenceFrameCount
+                        evidenceFrameCount = request.evidenceFrameCount,
+                        abDiffBootstrapSection = request.abDiffBootstrapSection
                     )
 
                     if (generation != synchronized(guard) { runGeneration }) return@launch

@@ -1,0 +1,262 @@
+{
+  "bundleRevision": 3,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Handshake Type",
+      "conceptId": "tls.handshake.type.4.encoding",
+      "description": "HandshakeType in a ServerHello selecting TLS 1.3, including HelloRetryRequest.",
+      "protocolFamily": "tls",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Description",
+      "conceptId": "tls.alert_message.desc.6.encoding",
+      "description": "AlertDescription in an alert immediately following a TLS 1.3 selection in the same TLS tree.",
+      "protocolFamily": "tls",
+      "schemaVersion": 1,
+      "semanticKind": "cause_value",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.586582+00:00",
+  "mappings": [
+    {
+      "conceptId": "tls.handshake.type.4.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tls.c",
+          "fileSha256": "0b997fefa55a2b5e9cf1a45770649f61308c51c55a0b94d3182d1eb2738f4cd6",
+          "parseCallSites": [
+            {
+              "function": "dissect_tls_handshake_full",
+              "line": 3183
+            }
+          ],
+          "registrationLine": 4884,
+          "registrationSymbol": "hf_tls_handshake_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "ClientHello offers, legacy versions and alerts without a prior selection",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tls",
+            "occurrencePath": "0.4.1.3.0"
+          }
+        ],
+        "selectionRationale": "HandshakeType in a ServerHello selecting TLS 1.3, including HelloRetryRequest.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tls.handshake.type",
+          "fieldBlurb": "Type of handshake message",
+          "fieldName": "Handshake Type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "tls.pilot.tls.handshake.type.4",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-tls.c, Android field metadata and occurrences, RFC 8446 section 4 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Require a ServerHello selection of 0x0304 in this handshake or immediately before the alert. Legacy and offered versions are insufficient.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "tls.handshake.type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "tls.selected_version==0x0304"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tls",
+        "semanticParentPath": [
+          "tls",
+          "tls.record",
+          "tls.handshake"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "47871bc8820a2c3b6ea89f061055577058862cf543686b82d10131239702b3bd",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8446-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8446-4-tls.handshake.type",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "b135b00b017bdf9fc70e29e9cd0fcc8be719e3092194e31c3c367fda5cb890fc",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4",
+            "sectionTitle": "Handshake Protocol",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "tls.alert_message.desc.6.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-tls.c",
+          "fileSha256": "0b997fefa55a2b5e9cf1a45770649f61308c51c55a0b94d3182d1eb2738f4cd6",
+          "parseCallSites": [
+            {
+              "function": "dissect_ssl3_alert",
+              "line": 2701
+            }
+          ],
+          "registrationLine": 4874,
+          "registrationSymbol": "hf_tls_alert_message_description"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "ClientHello offers, legacy versions and alerts without a prior selection",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "tls",
+            "occurrencePath": "0.4.2.3.1"
+          },
+          {
+            "frame": 2,
+            "inputId": "tls",
+            "occurrencePath": "0.4.1.3.1"
+          }
+        ],
+        "selectionRationale": "AlertDescription in an alert immediately following a TLS 1.3 selection in the same TLS tree. Frame 2 is a negative control without a selection and must remain Candidates.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "tls.alert_message.desc",
+          "fieldBlurb": "Alert message description",
+          "fieldName": "Description",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "tls.pilot.tls.alert_message.desc.6",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-tls.c, Android field metadata and occurrences, RFC 8446 section 6 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Require a ServerHello selection of 0x0304 in this handshake or immediately before the alert. Legacy and offered versions are insufficient.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "tls.alert_message.desc",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "tls.selected_version==0x0304"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "tls",
+        "semanticParentPath": [
+          "tls",
+          "tls.record",
+          "tls.alert_message"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "47871bc8820a2c3b6ea89f061055577058862cf543686b82d10131239702b3bd",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8446-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8446-6-tls.alert_message.desc",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "f76511f0868c4c38ece793762c9a463ac7e9eb593bf649d237246655949708e3",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6",
+            "sectionTitle": "Alert Protocol",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "tls",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

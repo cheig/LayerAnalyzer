@@ -25,7 +25,9 @@ internal fun CaptureHistorySection(
     onOpen: (RecentCapture) -> Unit,
     onRename: suspend (RecentCapture, String) -> Unit,
     onDeleteCaptures: suspend (List<RecentCapture>) -> CaptureHistoryDeleteResult,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenRrcRadio: ((RecentCapture) -> Unit)? = null,
+    onMergeCaptures: ((List<RecentCapture>) -> Unit)? = null
 ) {
     var cellular by rememberSaveable { mutableStateOf(captures.firstOrNull()?.isCellularCapture == true) }
     var showAll by rememberSaveable { mutableStateOf(false) }
@@ -51,8 +53,22 @@ internal fun CaptureHistorySection(
             }, enabled = !actions.deleting) { Text(stringResource(R.string.capture_history_view_all)) }
         }
         CaptureHistoryTabs(cellular, onSelect = { cellular = it }, enabled = !actions.deleting)
-        if (actions.selecting) CaptureHistoryBatchBar(actions, preview.map { it.localPath }.toSet())
-        else Text(stringResource(R.string.capture_history_recent_limit, HOME_HISTORY_LIMIT),
+        if (actions.selecting) {
+            val selectedMergeable = preview.filter {
+                it.localPath in actions.selectedPaths && it.cellularRaw == null
+            }
+            CaptureHistoryBatchBar(
+                actions = actions,
+                visiblePaths = preview.map { it.localPath }.toSet(),
+                mergeEligibleCount = selectedMergeable.size,
+                onMergeSelected = onMergeCaptures?.let { onMerge ->
+                    {
+                        actions.toggleSelectionMode()
+                        onMerge(selectedMergeable)
+                    }
+                }
+            )
+        } else Text(stringResource(R.string.capture_history_recent_limit, HOME_HISTORY_LIMIT),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 8.dp))
         CaptureHistoryProgress(actions)
@@ -66,12 +82,24 @@ internal fun CaptureHistorySection(
         onOpen = open,
         onDelete = onDeleteCaptures,
         onDismiss = { showAll = false },
-        onRename = onRename
+        onRename = onRename,
+        onMergeCaptures = onMergeCaptures?.let { onMerge ->
+            { selected ->
+                showAll = false
+                onMerge(selected)
+            }
+        }
     )
     rawCaptureId?.let { id ->
-        CellularRawRecordsDialog(id, onOpen = { capture ->
-            rawCaptureId = null; showAll = false; onOpen(capture)
-        }) { rawCaptureId = null }
+        CellularRawRecordsDialog(
+            captureId = id,
+            onOpen = { capture ->
+                rawCaptureId = null; showAll = false; onOpen(capture)
+            },
+            onOpenRrcRadio = onOpenRrcRadio?.let { handler ->
+                { capture -> rawCaptureId = null; showAll = false; handler(capture) }
+            }
+        ) { rawCaptureId = null }
     }
 }
 

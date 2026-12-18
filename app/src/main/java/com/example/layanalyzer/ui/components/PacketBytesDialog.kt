@@ -266,7 +266,7 @@ fun PacketBytesDialog(
                     IconButton(
                         onClick = {
                             if (displayText != null) {
-                                if (source?.kind == PacketDataSourceKind.DecryptedTls) confirmSave = true
+                                if (source?.kind?.sensitive == true) confirmSave = true
                                 else {
                                     pendingSave = displayText
                                     if (!saveLauncher.safeLaunch(suggestedFileName, context)) {
@@ -296,6 +296,7 @@ internal val PacketDataSourceKind.labelRes: Int
         PacketDataSourceKind.RawFrame -> R.string.bytes_source_kind_raw_frame
         PacketDataSourceKind.Reassembled -> R.string.bytes_source_kind_reassembled
         PacketDataSourceKind.DecryptedTls -> R.string.bytes_source_kind_decrypted_tls
+        PacketDataSourceKind.DecryptedProtocol -> R.string.protocol_sensitive_bytes
         PacketDataSourceKind.Derived -> R.string.bytes_source_kind_derived
         PacketDataSourceKind.Unknown -> R.string.bytes_source_kind_unknown
     }

@@ -1,0 +1,866 @@
+{
+  "bundleRevision": 3,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Version",
+      "conceptId": "quic.version.17.2.encoding",
+      "description": "Version in a QUIC v1 long header. Require long form and version 1.",
+      "protocolFamily": "quic",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Version",
+      "conceptId": "quic.version.17.2.1.encoding",
+      "description": "Version in a Version Negotiation packet. Require long form and version zero.",
+      "protocolFamily": "quic",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Destination Connection ID",
+      "conceptId": "quic.dcid.17.2.encoding",
+      "description": "Destination Connection ID in a QUIC v1 long header. Require long form and version 1.",
+      "protocolFamily": "quic",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Destination Connection ID",
+      "conceptId": "quic.dcid.17.2.1.encoding",
+      "description": "Destination Connection ID in a Version Negotiation packet. Require long form and version zero.",
+      "protocolFamily": "quic",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Source Connection ID",
+      "conceptId": "quic.scid.17.2.encoding",
+      "description": "Source Connection ID in a QUIC v1 long header. Require long form and version 1.",
+      "protocolFamily": "quic",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Source Connection ID",
+      "conceptId": "quic.scid.17.2.1.encoding",
+      "description": "Source Connection ID in a Version Negotiation packet. Require long form and version zero.",
+      "protocolFamily": "quic",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Destination Connection ID",
+      "conceptId": "quic.dcid.17.3.1.encoding",
+      "description": "Destination Connection ID under the decoded short header with header form zero. The short header carries no version.",
+      "protocolFamily": "quic",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.511420+00:00",
+  "mappings": [
+    {
+      "conceptId": "quic.version.17.2.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-quic.c",
+          "fileSha256": "69dc1b70bf8b0f69e2af5bfa148b9d024e375ecdb128f000d14544e64ce7b430",
+          "parseCallSites": [
+            {
+              "function": "dissect_quic_long_header_common",
+              "line": 4497
+            }
+          ],
+          "registrationLine": 5760,
+          "registrationSymbol": "hf_quic_version"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Short headers, other versions and negotiation",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 6,
+            "inputId": "quic",
+            "occurrencePath": "0.4.7"
+          }
+        ],
+        "selectionRationale": "Version in a QUIC v1 long header. Require long form and version 1.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "quic.version",
+          "fieldBlurb": null,
+          "fieldName": "Version",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "quic.pilot.quic.version.17.2",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-quic.c, Android field metadata and occurrences, RFC 9000 section 17.2 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Version one and version zero long headers are separate. A short-header DCID describes layout only and does not establish a negotiated version.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "quic.version",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "quic.version==0x00000001"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "quic",
+        "semanticParentPath": [
+          "quic"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9000-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9000-17.2-quic.version",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "ed26398b298033c088ea76bd0723afaa262a2ca475900c7edc8a094ea1fdee95",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "17.2",
+            "sectionTitle": "Long Header Packets",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "quic.version.17.2.1.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-quic.c",
+          "fileSha256": "69dc1b70bf8b0f69e2af5bfa148b9d024e375ecdb128f000d14544e64ce7b430",
+          "parseCallSites": [
+            {
+              "function": "dissect_quic_long_header_common",
+              "line": 4497
+            }
+          ],
+          "registrationLine": 5760,
+          "registrationSymbol": "hf_quic_version"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Supported Version list and version-specific packets",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 7,
+            "inputId": "quic",
+            "occurrencePath": "0.4.4"
+          }
+        ],
+        "selectionRationale": "Version in a Version Negotiation packet. Require long form and version zero.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "quic.version",
+          "fieldBlurb": null,
+          "fieldName": "Version",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "quic.pilot.quic.version.17.2.1",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-quic.c, Android field metadata and occurrences, RFC 9000 section 17.2.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Version one and version zero long headers are separate. A short-header DCID describes layout only and does not establish a negotiated version.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "quic.version",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "quic.version==0x00000000"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "quic",
+        "semanticParentPath": [
+          "quic"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9000-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9000-17.2.1-quic.version",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "01ff60f9b37acd9b5ec8e29e3d1bf0d898185dd08c7b0eed874f3a7053129030",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "17.2.1",
+            "sectionTitle": "Version Negotiation Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "quic.dcid.17.2.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-quic.c",
+          "fileSha256": "69dc1b70bf8b0f69e2af5bfa148b9d024e375ecdb128f000d14544e64ce7b430",
+          "parseCallSites": [
+            {
+              "function": "dissect_quic_long_header_common",
+              "line": 4506
+            },
+            {
+              "function": "dissect_quic_short_header",
+              "line": 4874
+            }
+          ],
+          "registrationLine": 5719,
+          "registrationSymbol": "hf_quic_dcid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Short headers, other versions and negotiation",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 6,
+            "inputId": "quic",
+            "occurrencePath": "0.4.9"
+          }
+        ],
+        "selectionRationale": "Destination Connection ID in a QUIC v1 long header. Require long form and version 1.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "quic.dcid",
+          "fieldBlurb": null,
+          "fieldName": "Destination Connection ID",
+          "fieldType": "FT_BYTES"
+        }
+      },
+      "mappingId": "quic.pilot.quic.dcid.17.2",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-quic.c, Android field metadata and occurrences, RFC 9000 section 17.2 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Version one and version zero long headers are separate. A short-header DCID describes layout only and does not establish a negotiated version.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "quic.dcid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "quic.version==0x00000001"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "quic",
+        "semanticParentPath": [
+          "quic"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9000-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9000-17.2-quic.dcid",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "ed26398b298033c088ea76bd0723afaa262a2ca475900c7edc8a094ea1fdee95",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "17.2",
+            "sectionTitle": "Long Header Packets",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "quic.dcid.17.2.1.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-quic.c",
+          "fileSha256": "69dc1b70bf8b0f69e2af5bfa148b9d024e375ecdb128f000d14544e64ce7b430",
+          "parseCallSites": [
+            {
+              "function": "dissect_quic_long_header_common",
+              "line": 4506
+            },
+            {
+              "function": "dissect_quic_short_header",
+              "line": 4874
+            }
+          ],
+          "registrationLine": 5719,
+          "registrationSymbol": "hf_quic_dcid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Supported Version list and version-specific packets",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 7,
+            "inputId": "quic",
+            "occurrencePath": "0.4.6"
+          }
+        ],
+        "selectionRationale": "Destination Connection ID in a Version Negotiation packet. Require long form and version zero.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "quic.dcid",
+          "fieldBlurb": null,
+          "fieldName": "Destination Connection ID",
+          "fieldType": "FT_BYTES"
+        }
+      },
+      "mappingId": "quic.pilot.quic.dcid.17.2.1",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-quic.c, Android field metadata and occurrences, RFC 9000 section 17.2.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Version one and version zero long headers are separate. A short-header DCID describes layout only and does not establish a negotiated version.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "quic.dcid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "quic.version==0x00000000"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "quic",
+        "semanticParentPath": [
+          "quic"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9000-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9000-17.2.1-quic.dcid",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "01ff60f9b37acd9b5ec8e29e3d1bf0d898185dd08c7b0eed874f3a7053129030",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "17.2.1",
+            "sectionTitle": "Version Negotiation Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "quic.scid.17.2.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-quic.c",
+          "fileSha256": "69dc1b70bf8b0f69e2af5bfa148b9d024e375ecdb128f000d14544e64ce7b430",
+          "parseCallSites": [
+            {
+              "function": "dissect_quic_long_header_common",
+              "line": 4518
+            }
+          ],
+          "registrationLine": 5724,
+          "registrationSymbol": "hf_quic_scid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Short headers, other versions and negotiation",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 6,
+            "inputId": "quic",
+            "occurrencePath": "0.4.11"
+          }
+        ],
+        "selectionRationale": "Source Connection ID in a QUIC v1 long header. Require long form and version 1.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "quic.scid",
+          "fieldBlurb": null,
+          "fieldName": "Source Connection ID",
+          "fieldType": "FT_BYTES"
+        }
+      },
+      "mappingId": "quic.pilot.quic.scid.17.2",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-quic.c, Android field metadata and occurrences, RFC 9000 section 17.2 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Version one and version zero long headers are separate. A short-header DCID describes layout only and does not establish a negotiated version.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "quic.scid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "quic.version==0x00000001"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "quic",
+        "semanticParentPath": [
+          "quic"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9000-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9000-17.2-quic.scid",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "ed26398b298033c088ea76bd0723afaa262a2ca475900c7edc8a094ea1fdee95",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "17.2",
+            "sectionTitle": "Long Header Packets",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "quic.scid.17.2.1.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-quic.c",
+          "fileSha256": "69dc1b70bf8b0f69e2af5bfa148b9d024e375ecdb128f000d14544e64ce7b430",
+          "parseCallSites": [
+            {
+              "function": "dissect_quic_long_header_common",
+              "line": 4518
+            }
+          ],
+          "registrationLine": 5724,
+          "registrationSymbol": "hf_quic_scid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Supported Version list and version-specific packets",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 7,
+            "inputId": "quic",
+            "occurrencePath": "0.4.8"
+          }
+        ],
+        "selectionRationale": "Source Connection ID in a Version Negotiation packet. Require long form and version zero.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "quic.scid",
+          "fieldBlurb": null,
+          "fieldName": "Source Connection ID",
+          "fieldType": "FT_BYTES"
+        }
+      },
+      "mappingId": "quic.pilot.quic.scid.17.2.1",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-quic.c, Android field metadata and occurrences, RFC 9000 section 17.2.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Version one and version zero long headers are separate. A short-header DCID describes layout only and does not establish a negotiated version.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "quic.scid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "quic.version==0x00000000"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "quic",
+        "semanticParentPath": [
+          "quic"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9000-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9000-17.2.1-quic.scid",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "01ff60f9b37acd9b5ec8e29e3d1bf0d898185dd08c7b0eed874f3a7053129030",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "17.2.1",
+            "sectionTitle": "Version Negotiation Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "quic.dcid.17.3.1.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-quic.c",
+          "fileSha256": "69dc1b70bf8b0f69e2af5bfa148b9d024e375ecdb128f000d14544e64ce7b430",
+          "parseCallSites": [
+            {
+              "function": "dissect_quic_long_header_common",
+              "line": 4506
+            },
+            {
+              "function": "dissect_quic_short_header",
+              "line": 4874
+            }
+          ],
+          "registrationLine": 5719,
+          "registrationSymbol": "hf_quic_dcid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Long headers, source IDs and inferred connection versions",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 8,
+            "inputId": "quic",
+            "occurrencePath": "0.4.2.3"
+          }
+        ],
+        "selectionRationale": "Destination Connection ID under the decoded short header with header form zero. The short header carries no version.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "quic.dcid",
+          "fieldBlurb": null,
+          "fieldName": "Destination Connection ID",
+          "fieldType": "FT_BYTES"
+        }
+      },
+      "mappingId": "quic.pilot.quic.dcid.17.3.1",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-quic.c, Android field metadata and occurrences, RFC 9000 section 17.3.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Version one and version zero long headers are separate. A short-header DCID describes layout only and does not establish a negotiated version.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "quic.dcid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "quic.header_form==0x00"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "quic",
+        "semanticParentPath": [
+          "quic",
+          "quic.short"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9000-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9000-17.3.1-quic.dcid",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "f9b25e792767354e3978e29d14aad94abc5d7810604605d32afbffdb48eafc15",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "17.3.1",
+            "sectionTitle": "1-RTT Packet",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "quic",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

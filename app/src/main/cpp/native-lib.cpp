@@ -27,6 +27,23 @@
 #include "layanalyzer/tls/TlsClientHelloProjection.h"
 #include "layanalyzer/tls/TlsFollowStream.h"
 #include "layanalyzer/tls/TlsProxyAdapter.h"
+#include "layanalyzer/jni/DetailJni.h"
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_suggestDisplayFilterFields(
+    JNIEnv* env, jobject, jstring prefix, jint limit, jboolean values) {
+    return layanalyzer::detail::suggest_fields(env, prefix, limit, values);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_getFieldMeta(JNIEnv* env, jobject, jstring abbreviation) {
+    return layanalyzer::detail::get_field_meta(env, abbreviation);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_getNativeBuildId(JNIEnv* env, jobject) {
+    return layanalyzer::detail::get_native_build_id(env);
+}
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_example_layanalyzer_NativeEngine_getTlsProxyCapabilities(JNIEnv* env, jobject) {

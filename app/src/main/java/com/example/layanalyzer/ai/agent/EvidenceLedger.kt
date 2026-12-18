@@ -4,6 +4,8 @@
 
 package com.example.layanalyzer.ai.agent
 
+import com.example.layanalyzer.ai.tools.ProtocolReferenceTool
+import com.example.layanalyzer.ai.reference.source
 import com.example.layanalyzer.model.AgentErrorCode
 import com.example.layanalyzer.model.AgentToolCall
 import com.example.layanalyzer.model.AgentToolResult
@@ -98,6 +100,8 @@ data class EvidenceLedgerEntry(
  */
 class EvidenceLedger {
     private val guard = Any()
+    private val sources = mutableMapOf<String, com.example.layanalyzer.ai.reference.LearningSource>()
+    internal fun referenceSources() = synchronized(guard) { sources.values.toList() }
     private val entries = LinkedHashMap<String, EvidenceLedgerEntry>()
 
     val size: Int
@@ -228,7 +232,17 @@ class EvidenceLedger {
             coverageTruncated = explicitOmissions ||
                 (truncated && result.returnedCount < result.totalCount)
         )
-        synchronized(guard) { entries[call.toolCallId] = entry }
+        synchronized(guard) {
+            entries[call.toolCallId] = entry
+            sources.remove(call.toolCallId)
+            if (entry.success && !entry.truncated && entry.toolName == ProtocolReferenceTool.NAME) {
+                val text = result.data?.get("excerpt") as? String
+                val ref = result.reference
+                if (ref != null && text != null && result.data["marker"] == "[ref:" + ref.id + "]") {
+                    sources[call.toolCallId] = ref.source(text)
+                }
+            }
+        }
         return entry
     }
 

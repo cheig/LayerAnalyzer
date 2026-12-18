@@ -39,6 +39,7 @@ class TlsPrivacyConfigurationTest(unittest.TestCase):
 
     def test_broad_private_or_capture_share_roots_are_rejected(self):
         for tag, path in [('root-path', '.'), ('files-path', 'captures/'),
+                          ('files-path', 'protocol-reference/'),
                           ('files-path', '../no_backup/'), ('cache-path', '.')]:
             with self.subTest(tag=tag, path=path):
                 self.mutate('res/xml/file_paths.xml', lambda root: ET.SubElement(root, tag, path=path))

@@ -35,6 +35,13 @@ import com.example.layanalyzer.core.BytesFormatter
 import com.example.layanalyzer.data.ProtocolTreeJson
 import com.example.layanalyzer.model.PacketBytesFormat
 import com.example.layanalyzer.model.ProtocolNode
+import com.example.layanalyzer.model.FieldReferenceContext
+import com.example.layanalyzer.model.FieldReferenceSource
+import com.example.layanalyzer.model.NativeReferenceIdentity
+import com.example.layanalyzer.model.ProtocolFieldOccurrence
+import com.example.layanalyzer.viewmodel.ProtocolReferenceAction
+import com.example.layanalyzer.ai.reference.LearningPacketObservation
+import com.example.layanalyzer.model.PacketDataSourceKind
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -240,25 +247,29 @@ internal fun CellularLiveMessageDialog(message: CellularLiveMessage, onClose: ()
         add(CellularLiveDetailTab.Bytes)
     } }
     var tab by remember(message) { mutableIntStateOf(0) }
-    var root by remember(message, pduIndex) { mutableStateOf<ProtocolNode?>(null) }
-    var selectedField by remember(message, pduIndex) { mutableStateOf<ProtocolNode?>(null) }
-    var loading by remember(message, pduIndex) { mutableStateOf(prepared.second != null) }
-    var error by remember(message, pduIndex) { mutableStateOf<CellularLiveError?>(null) }
     var attempt by remember(message) { mutableIntStateOf(0) }
+    var decoded by remember(message, pduIndex, attempt) { mutableStateOf<Pair<ProtocolNode, NativeReferenceIdentity>?>(null) }
+    var selectedField by remember(message, pduIndex, attempt) { mutableStateOf<ProtocolNode?>(null) }
+    var loading by remember(message, pduIndex, attempt) { mutableStateOf(prepared.second != null) }
+    var error by remember(message, pduIndex, attempt) { mutableStateOf<CellularLiveError?>(null) }
+    val referenceModel = rememberProtocolReferenceViewModel("cellular-live", message.recordId, message.subrecordIndex,
+        message.windowGeneration, pduIndex, attempt)
     LaunchedEffect(message, pduIndex, attempt) {
         val frame = prepared.second ?: return@LaunchedEffect
         loading = true
         error = null
         val decoder = CellularLiveDecoderClient(context)
         try {
-            val json = decoder.details(frame)
-            root = withContext(Dispatchers.Default) {
-                val tree = JSONObject(json)
+            val reply = decoder.detailsWithIdentity(frame)
+            val root = withContext(Dispatchers.Default) {
+                val tree = JSONObject(reply.tree)
                 check(tree.optBoolean("success"))
                 val packet = ProtocolTreeJson.parse(tree)
                 packet.copy(label = context.getString(R.string.cell_live_detail_record, message.recordId),
                     children = packet.children.filterNot { it.filter in setOf("frame", "exported_pdu") })
             }
+            currentCoroutineContext().ensureActive()
+            decoded = root to reply.nativeIdentity
         } catch (failure: Exception) {
             currentCoroutineContext().ensureActive()
             error = (failure as? CellularLiveDecoderException)?.reason ?: CellularLiveError.DecoderUnavailable
@@ -267,6 +278,7 @@ internal fun CellularLiveMessageDialog(message: CellularLiveMessage, onClose: ()
             loading = false
         }
     }
+    val detail = decoded
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().padding(16.dp).testTag("cell_live_detail"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,10 +344,31 @@ internal fun CellularLiveMessageDialog(message: CellularLiveMessage, onClose: ()
                                 CircularProgressIndicator(Modifier.size(24.dp))
                                 Text(stringResource(R.string.cell_live_decoding))
                             }
-                            root != null -> {
-                                ProtocolTreeView(root = root!!, modifier = Modifier.weight(1f).testTag("cell_live_tree"),
+                            detail != null -> {
+                                val (root, identity) = detail
+                                val source = FieldReferenceSource.Cellular(message.recordId, message.subrecordIndex,
+                                    message.windowGeneration, pduIndex, attempt)
+                                fun action(action: ProtocolReferenceAction): ((ProtocolFieldOccurrence) -> Unit)? =
+                                    referenceModel?.let { model ->
+                                        { occurrence ->
+                                            FieldReferenceContext.from(occurrence, source, identity)?.let { field ->
+                                                val node = occurrence.lineage.last()
+                                                val packet = if (action == ProtocolReferenceAction.ExplainField) {
+                                                    val kind = PacketDataSourceKind.RawFrame.takeIf { node.dataSourceId == "raw" }
+                                                    LearningPacketObservation.from(field, node, kind, java.util.UUID.randomUUID().toString())
+                                                } else null
+                                                model.open(field, action, packet) {
+                                                    decoded?.first === root && pduIndex == source.pduIndex &&
+                                                        attempt == source.decodeAttempt
+                                                }
+                                            }
+                                        }
+                                    }
+                                ProtocolTreeView(root = root, modifier = Modifier.weight(1f).testTag("cell_live_tree"),
                                     selectedNode = selectedField, defaultExpansionDepth = 2,
-                                    onFieldSelected = { selectedField = it }, onApplyFieldAsFilter = {}, showAnalysisActions = false)
+                                    onFieldSelected = { selectedField = it }, onApplyFieldAsFilter = {}, showAnalysisActions = false,
+                                    onOpenFieldReference = action(ProtocolReferenceAction.ViewSpecification),
+                                    onExplainField = action(ProtocolReferenceAction.ExplainField))
                                 selectedField?.let { node -> SelectionContainer {
                                     Text(node.label, Modifier.fillMaxWidth().heightIn(max = 120.dp).verticalScroll(rememberScrollState()),
                                         style = MaterialTheme.typography.bodySmall)
@@ -373,6 +406,7 @@ internal fun CellularLiveMessageDialog(message: CellularLiveMessage, onClose: ()
             }
         }
     }
+    if (referenceModel != null) ProtocolReferencePanel(referenceModel)
 }
 
 @Composable

@@ -15,6 +15,7 @@ class CaptureHistoryRepositoryTest {
         val root = temporary.newFolder()
         val files = (1..15).map { n -> File(root, "import-$n.pcap").apply { writeBytes(byteArrayOf(1, 2, 3)) } }
         File(root, ".unfinished.pcap.partial").writeText("pending")
+        assertTrue(File(root, "interrupted.pcapng").createNewFile())
         File(root, "keylog.txt").writeText("not a capture")
         val recent = files.takeLast(10).map { RecentCapture("Saved ${it.name}", it.length(), it.path,
             Long.MAX_VALUE, frameCount = 21, hasSavedWorkspace = true) }

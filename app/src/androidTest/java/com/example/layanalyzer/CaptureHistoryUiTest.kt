@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.example.layanalyzer.model.CellularHistoryInfo
@@ -29,7 +31,7 @@ class CaptureHistoryUiTest {
     private fun show(captures: List<RecentCapture>, onOpen: (RecentCapture) -> Unit = {}, onDelete: (RecentCapture) -> Unit = {}) {
         compose.setContent { LayerAnalyzerTheme {
             Surface(Modifier.fillMaxSize()) {
-                EmptyCaptureState(captures, {}, {}, {}, onOpen, { _, _ -> error("Unexpected rename") }, { targets ->
+                EmptyCaptureState(captures, {}, {}, {}, onOpen, onRenameRecent = { _, _ -> error("Unexpected rename") }, onDeleteCaptures = { targets ->
                     targets.forEach(onDelete)
                     CaptureHistoryDeleteResult(targets.map { it.localPath }.toSet(), emptyList())
                 })
@@ -45,7 +47,8 @@ class CaptureHistoryUiTest {
         compose.onNodeWithTag("recent-capture-list").performScrollToNode(hasText("pcap-10.pcap"))
         compose.onNodeWithText("pcap-11.pcap").assertDoesNotExist()
         compose.onNodeWithText("cellular-1").assertDoesNotExist()
-        compose.onNodeWithText(label(R.string.capture_history_cellular)).performClick()
+        compose.onNode(hasText(label(R.string.capture_history_cellular)) and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         compose.onNodeWithText("cellular-1").assertIsDisplayed()
         compose.onNodeWithText(label(R.string.cell_raw_title)).assertDoesNotExist()
         compose.onNodeWithText("subscription-", substring = true).assertDoesNotExist()
@@ -84,7 +87,8 @@ class CaptureHistoryUiTest {
         compose.onNodeWithText("pcap-12.pcap").performClick()
         compose.runOnIdle { assertEquals(pcap(12), opened) }
         compose.onNodeWithTag("all-capture-list").assertDoesNotExist()
-        compose.onNodeWithText(label(R.string.capture_history_cellular)).performClick()
+        compose.onNode(hasText(label(R.string.capture_history_cellular)) and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         compose.onNodeWithText("legacy-cellular.pcap").performClick()
         compose.runOnIdle { assertEquals(legacy, opened) }
     }
@@ -93,7 +97,7 @@ class CaptureHistoryUiTest {
         val captures = mutableStateOf(listOf(pcap(1)))
         compose.setContent { LayerAnalyzerTheme {
             Surface(Modifier.fillMaxSize()) {
-                EmptyCaptureState(captures.value, {}, {}, {}, {}, { _, _ -> error("Unexpected rename") }, { targets ->
+                EmptyCaptureState(captures.value, {}, {}, {}, {}, onRenameRecent = { _, _ -> error("Unexpected rename") }, onDeleteCaptures = { targets ->
                     captures.value = emptyList()
                     CaptureHistoryDeleteResult(targets.map { it.localPath }.toSet(), emptyList())
                 })

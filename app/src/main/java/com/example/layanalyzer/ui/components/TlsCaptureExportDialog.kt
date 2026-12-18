@@ -38,7 +38,14 @@ internal fun TlsCaptureExportDialog(
     var choice by remember { mutableStateOf(TlsCaptureExportPlan.defaultKind) }
     val kind = selectedKind ?: choice
     var confirmed by remember(kind) { mutableStateOf(false) }
-    val complete = kind == TlsCaptureExportKind.CompleteDecryptableSession
+    val dsb = kind == TlsCaptureExportKind.SelfContainedPcapng
+    val complete = kind == TlsCaptureExportKind.CompleteDecryptableSession || dsb
+    var confirmScope by remember(kind) { mutableStateOf(false) }
+    if (confirmScope) {
+        SensitivePlaintextExportDialog(stringResource(R.string.dsb_scope), { onExport(kind, true) },
+            { confirmScope = false })
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(selectedKind?.label ?: R.string.tls_capture_export_title)) },
@@ -58,6 +65,7 @@ internal fun TlsCaptureExportDialog(
                 }
                 Text(stringResource(when (kind) {
                     TlsCaptureExportKind.OriginalCapture -> R.string.tls_capture_export_original_hint
+                    TlsCaptureExportKind.SelfContainedPcapng -> R.string.dsb_scope
                     TlsCaptureExportKind.CompleteDecryptableSession -> R.string.tls_capture_export_warning
                     TlsCaptureExportKind.SelectedPlaintext -> R.string.tls_capture_export_plaintext_hint
                 }))
@@ -71,7 +79,7 @@ internal fun TlsCaptureExportDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = enabled && (!complete || confirmed && !filtered), onClick = { onExport(kind, confirmed) }) {
+            TextButton(enabled = enabled && (!complete || confirmed && !filtered), onClick = { if (dsb) confirmScope = true else onExport(kind, confirmed) }) {
                 Text(stringResource(if (kind == TlsCaptureExportKind.SelectedPlaintext)
                     R.string.tls_capture_export_choose_content else R.string.tls_capture_export_save))
             }
@@ -83,6 +91,7 @@ internal fun TlsCaptureExportDialog(
 private val TlsCaptureExportKind.label: Int
     get() = when (this) {
         TlsCaptureExportKind.OriginalCapture -> R.string.tls_capture_export_original
+        TlsCaptureExportKind.SelfContainedPcapng -> R.string.dsb_export
         TlsCaptureExportKind.CompleteDecryptableSession -> R.string.tls_capture_export_complete
         TlsCaptureExportKind.SelectedPlaintext -> R.string.tls_capture_export_plaintext
     }

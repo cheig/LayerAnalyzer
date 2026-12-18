@@ -1,0 +1,33 @@
+<resources>
+    <string name="protocol_settings">Protocol settings</string>
+    <string name="protocol_enabled">Protocols</string>
+    <string name="protocol_prefs">Preferences</string>
+    <string name="protocol_tables">Keys &amp; Protobuf</string>
+    <string name="protocol_relative">Relative sequence numbers</string>
+    <string name="protocol_checksum">Validate TCP checksums</string>
+    <string name="protocol_reassemble">Allow subdissector reassembly</string>
+    <string name="protocol_rtp">RTP heuristics</string>
+    <string name="protocol_heuristics">Heuristics</string>
+    <string name="protocol_basic">Basic protocols only</string>
+    <string name="protocol_key_title">WPA and IPsec ESP</string>
+    <string name="protocol_esp_scope">An explicit SA applies to matching addresses and SPI. The ESP NULL heuristic only handles unencrypted payloads and is controlled separately.</string>
+    <string name="protocol_manage_keys">Manage encrypted key table</string>
+    <string name="protocol_active_keys">Manage keys · Active on this capture</string>
+    <string name="protocol_proto_hint">Select related .proto files together. Each import replaces this profile’s extra search folder. Built-in definitions remain available. Up to 32 files, 1 MiB each and 4 MiB total.</string>
+    <string name="protocol_import">Import .proto files</string>
+    <string name="protocol_import_error">Cannot import these files. Check file names, sizes and UTF-8 encoding.</string>
+    <string name="protocol_bundled">Use built-in definitions only</string>
+    <string name="protocol_key_hint">Only use keys you are authorized to use. Add up to 32 entries, then save separately. Android Keystore protects them on this device. Activation ends when the capture closes.</string>
+    <string name="protocol_key_enable">Use this table for the open capture</string>
+    <string name="protocol_save_keys">Save key table</string>
+    <string name="protocol_keys_saved">Key table saved</string>
+    <string name="protocol_keys_error">Cannot read or apply the key table. Check the entries and device keystore.</string>
+    <string name="protocol_sa_hint">Use hex without a prefix. AES-CBC accepts 32, 48 or 64 digits. Use 40 digits for HMAC-SHA1-96 or 64 for HMAC-SHA256-128. Sequence numbers are 32-bit.</string>
+    <string name="protocol_src">Source IP</string>
+    <string name="protocol_dst">Destination IP</string>
+    <string name="protocol_spi">SPI · 8 hex digits</string>
+    <string name="protocol_aes">AES-CBC key</string>
+    <string name="protocol_mac">HMAC key</string>
+    <string name="protocol_wpa">PSK · 64 hex digits</string>
+    <string name="protocol_sensitive_bytes">Potentially decrypted data</string>
+</resources>

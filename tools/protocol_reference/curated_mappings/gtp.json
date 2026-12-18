@@ -1,0 +1,257 @@
+{
+  "bundleRevision": 1,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Message Type",
+      "conceptId": "gtp.message.3.definition",
+      "description": "Version 1, PT=1 and G-PDU (255) identify the user-plane header Message Type.",
+      "protocolFamily": "gtp",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 29.281"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "TEID",
+      "conceptId": "gtp.teid.3.definition",
+      "description": "Version 1, PT=1 and G-PDU (255) identify the user-plane header TEID.",
+      "protocolFamily": "gtp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "3GPP TS 29.281"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:53:00.289533+00:00",
+  "mappings": [
+    {
+      "conceptId": "gtp.message.3.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-gtp.c",
+          "fileSha256": "d18d38ae2aa0116e5aa01de1ab78a6f7a1057ba679c2d5ff371cd61a7811f562",
+          "parseCallSites": [
+            {
+              "function": "dissect_gtp_common",
+              "line": 11056
+            }
+          ],
+          "registrationLine": 11821,
+          "registrationSymbol": "hf_gtp_message_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "GTP-C, GTP prime, other versions and ambiguous path management messages",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "gtp",
+            "occurrencePath": "0.4.1"
+          }
+        ],
+        "selectionRationale": "Version 1, PT=1 and G-PDU (255) identify the user-plane header Message Type.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "gtp.message",
+          "fieldBlurb": "GTP Message Type",
+          "fieldName": "Message Type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "gtp.pilot.gtp.message.3",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.281 section 5.1 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.281 section 5.1 digest. Only the v1, PT=1 G-PDU header meets the user-plane guard.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "gtp.message",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "gtp.message==0xff"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "gtp",
+        "semanticParentPath": [
+          "gtp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "74b01e3b89c1ea77ed5893310e5faaf1e2d073a72753f765630ebe8b9e8eb131",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.281-18.4.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.281-gtp.message.3",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "7ec4cadd180c896760dc0828b587dc01514836a1b7c6f082d1b742e69dd36881",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.1",
+            "sectionTitle": "General format",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "gtp.teid.3.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-gtp.c",
+          "fileSha256": "d18d38ae2aa0116e5aa01de1ab78a6f7a1057ba679c2d5ff371cd61a7811f562",
+          "parseCallSites": [
+            {
+              "function": "decode_gtp_add_rab_setup_inf",
+              "line": 7062
+            },
+            {
+              "function": "dissect_gtp_common",
+              "line": 11111
+            }
+          ],
+          "registrationLine": 12186,
+          "registrationSymbol": "hf_gtp_teid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "GTP-C, GTP prime, other versions and ambiguous path management messages",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "gtp",
+            "occurrencePath": "0.4.3"
+          }
+        ],
+        "selectionRationale": "Version 1, PT=1 and G-PDU (255) identify the user-plane header TEID.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "gtp.teid",
+          "fieldBlurb": "Tunnel Endpoint Identifier",
+          "fieldName": "TEID",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "gtp.pilot.gtp.teid.3",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.281 section 5.1 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.281 section 5.1 digest. Only the v1, PT=1 G-PDU header meets the user-plane guard.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "gtp.teid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "gtp.message==0xff"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "gtp",
+        "semanticParentPath": [
+          "gtp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "74b01e3b89c1ea77ed5893310e5faaf1e2d073a72753f765630ebe8b9e8eb131",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.281-18.4.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.281-gtp.teid.3",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "7ec4cadd180c896760dc0828b587dc01514836a1b7c6f082d1b742e69dd36881",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.1",
+            "sectionTitle": "General format",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "gtp",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

@@ -25,19 +25,27 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.layanalyzer.R
 import com.example.layanalyzer.ai.agent.AgentSettings
 import com.example.layanalyzer.ai.client.GatewayAccountUiState
+import com.example.layanalyzer.ai.playbook.AgentPlaybook
+import com.example.layanalyzer.data.recipe.CaptureDiffBootstrap
 import com.example.layanalyzer.model.AgentConsentPrompt
+import com.example.layanalyzer.model.AnalysisScope
 import com.example.layanalyzer.model.AgentEvidenceScope
 import com.example.layanalyzer.model.ExportResult
 import com.example.layanalyzer.model.RtpStreamIdentity
+import com.example.layanalyzer.model.TcpGraphRequest
 import com.example.layanalyzer.model.rtpWavFileName
 import com.example.layanalyzer.model.WorkspacePage
 import com.example.layanalyzer.media.RtpPlayerState
+import com.example.layanalyzer.ui.components.CellularRrcRadioScreen
 import com.example.layanalyzer.ui.components.PacketDetailScreen
 import com.example.layanalyzer.ui.components.PacketListScreen
 import com.example.layanalyzer.ui.components.PacketListAgentInputs
+import com.example.layanalyzer.ui.components.PacketListCellularRrcInputs
 import com.example.layanalyzer.ui.components.PacketListRtpInputs
+import com.example.layanalyzer.ui.components.PacketListTcpSrtInputs
 import com.example.layanalyzer.ui.components.PacketListTlsInputs
 import com.example.layanalyzer.ui.components.PacketListVoipInputs
+import com.example.layanalyzer.ui.components.TcpStreamGraphScreen
 import com.example.layanalyzer.ui.components.shareExportResult
 import com.example.layanalyzer.ui.components.rtp.rtpExportDestination
 import com.example.layanalyzer.viewmodel.PacketDetailViewModel
@@ -82,6 +90,9 @@ fun LayAnalyzerApp(
     val displayFilterUiState by listViewModel.displayFilterUiState.collectAsStateWithLifecycle()
     val isFiltering by listViewModel.isFiltering.collectAsStateWithLifecycle()
     val preferences by listViewModel.preferences.collectAsStateWithLifecycle()
+    val tcpStreamGraph by listViewModel.tcpStreamGraph.collectAsStateWithLifecycle()
+    val showCellularRrc by listViewModel.showCellularRrcScreen.collectAsStateWithLifecycle()
+    val cellularRrcState by listViewModel.cellularRrcState.collectAsStateWithLifecycle()
 
     val listState = remember(currentFile?.localPath, displayFilterUiState.appliedExpression) { LazyListState() }
     var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
@@ -117,16 +128,50 @@ fun LayAnalyzerApp(
             close = { showTimeline = false }
         )
     }
+    val appContext = LocalContext.current
     var showRecipe by rememberSaveable(features.recipe) { mutableStateOf(false) }
     if (features.recipe && showRecipe) com.example.layanalyzer.ui.components.RecipeDialog(
         listViewModel.recipeComparison, currentFile,
-        locate = listViewModel::locateRecipeFrame,
+        locate = listViewModel::locateDiffRecipeFrame,
         open = { frame -> showRecipe = false; detailViewModel.loadPacketDetail(frame) },
+        onAnalyzeDiff = { _, recipeTitle, sideA, sideB ->
+            val bootstrap = CaptureDiffBootstrap.build(recipeTitle, sideA, sideB)
+            val question = appContext.getString(R.string.recipe_ai_compare_question, recipeTitle)
+            showRecipe = false
+            listViewModel.selectWorkspacePage(WorkspacePage.Agent)
+            agentViewModel.submitQuestion(
+                question = question,
+                scope = AnalysisScope.CompleteFile,
+                playbookId = AgentPlaybook.CAPTURE_AB_DIFF_ID,
+                abDiffBootstrapSection = bootstrap
+            )
+        },
         close = { showRecipe = false }
     )
 
     // 拆分子 Composable 宿主与分组收集函数，控制单函数 DEX 局部变量寄存器数在 255 以内，防止 ART VerifyError。
-    if (selectedPacket == null && !isDetailLoading) {
+    val activeTcpStreamGraph = tcpStreamGraph
+    if (activeTcpStreamGraph != null) {
+        TcpStreamGraphScreen(
+            state = activeTcpStreamGraph,
+            onRequest = listViewModel::showTcpStreamGraph,
+            onPacketClick = { frame ->
+                listViewModel.closeTcpStreamGraph()
+                detailViewModel.loadPacketDetail(frame)
+            },
+            onBack = listViewModel::closeTcpStreamGraph
+        )
+    } else if (showCellularRrc) {
+        CellularRrcRadioScreen(
+            state = cellularRrcState,
+            onRefresh = listViewModel::refreshCellularRrc,
+            onPacketClick = { frame ->
+                listViewModel.closeCellularRrc()
+                detailViewModel.loadPacketDetail(frame)
+            },
+            onBack = listViewModel::closeCellularRrc
+        )
+    } else if (selectedPacket == null && !isDetailLoading) {
         LayAnalyzerPacketListHost(
             listViewModel = listViewModel,
             detailViewModel = detailViewModel,
@@ -149,7 +194,7 @@ fun LayAnalyzerApp(
             listViewModel = listViewModel,
             detailViewModel = detailViewModel,
             defaultTreeExpansionDepth = preferences.defaultTreeExpansionDepth,
-            appliedFilter = displayFilterUiState.appliedExpression,
+            appliedFilter = displayFilterUiState.draftExpression,
             onAnalyzeRtpStream = { identity ->
                 pendingRtpIdentity = identity
                 detailViewModel.clearSelection()
@@ -212,6 +257,7 @@ private fun LayAnalyzerPacketListHost(
     val searchState by listViewModel.searchState.collectAsStateWithLifecycle()
     val expertSummary by listViewModel.expertSummary.collectAsStateWithLifecycle()
     val statisticsState by listViewModel.statisticsState.collectAsStateWithLifecycle()
+    val flowGraph by listViewModel.flowGraph.collectAsStateWithLifecycle()
     val httpObjectsState by listViewModel.httpObjectsState.collectAsStateWithLifecycle()
     val packetContextActions by listViewModel.packetContextActions.collectAsStateWithLifecycle()
     val highlightedFrames by listViewModel.highlightedFrames.collectAsStateWithLifecycle()
@@ -245,6 +291,20 @@ private fun LayAnalyzerPacketListHost(
         onClearPendingRtpIdentity = onClearPendingRtpIdentity
     )
     val voipInputs = collectPacketListVoipInputs(voipCallsViewModel)
+    val srtState by listViewModel.srtState.collectAsStateWithLifecycle()
+    val tcpSrtInputs = PacketListTcpSrtInputs(
+        srtState = srtState,
+        onRefreshSrt = listViewModel::refreshSrt,
+        onCancelSrt = listViewModel::cancelSrt,
+        onTcpStreamGraph = listViewModel::showTcpStreamGraph
+    )
+    val cellularRrcState by listViewModel.cellularRrcState.collectAsStateWithLifecycle()
+    val cellularRrcInputs = PacketListCellularRrcInputs(
+        cellularRrcState = cellularRrcState,
+        onShowCellularRrc = listViewModel::showCellularRrc,
+        onRefreshCellularRrc = listViewModel::refreshCellularRrc,
+        onOpenRecentForRrc = listViewModel::openRecentCaptureForRrc
+    )
 
     PacketListScreen(
         onShowTimeline = onShowTimeline,
@@ -262,6 +322,9 @@ private fun LayAnalyzerPacketListHost(
         searchState = searchState,
         expertSummary = expertSummary,
         statisticsState = statisticsState,
+        flowGraph = flowGraph,
+        onFlowGraph = listViewModel::showFlowGraph,
+        onCloseFlowGraph = listViewModel::closeFlowGraph,
         httpObjectsState = httpObjectsState,
         packetContextActions = packetContextActions,
         highlightedFrames = highlightedFrames,
@@ -311,6 +374,11 @@ private fun LayAnalyzerPacketListHost(
         onPreparePacketContextActions = { listViewModel.preparePacketContextActions(it) },
         onApplyPacketFollowFilter = { listViewModel.applyScenarioStep(it) },
         onTogglePacketHighlight = { listViewModel.togglePacketHighlight(it) },
+        timeActions = com.example.layanalyzer.ui.components.TimeActions(
+            0, listViewModel.timeReferences.collectAsStateWithLifecycle().value,
+            { listViewModel.changeClock(frame = it) }, { detailViewModel.loadPacketDetail(it) }),
+        shift = listViewModel.timeShift.collectAsStateWithLifecycle().value,
+        onShift = { listViewModel.changeClock(shift = it) },
         onRefreshCommunication = { listViewModel.refreshCommunicationAnalysis() },
         onCancelCommunication = { listViewModel.cancelCommunicationAnalysis() },
         onCancelAnalysis = { listViewModel.cancelActiveAnalysis() },
@@ -322,6 +390,10 @@ private fun LayAnalyzerPacketListHost(
             listViewModel.previousSearchResult()?.let { detailViewModel.loadPacketDetail(it) }
         },
         onPreferencesChange = { listViewModel.updatePreferences(it) },
+        profiles = listViewModel.profiles.collectAsStateWithLifecycle().value,
+        protocolSession = listViewModel.analysisRevisions.collectAsStateWithLifecycle().value.sessionHandle,
+        protocolKeysActive = listViewModel.protocolKeysActive.collectAsStateWithLifecycle().value,
+        onProtocolKeys = listViewModel::updateProtocolKeys,
         onSaveFilteredCapture = { listViewModel.saveFilteredCapture(it) },
         onExportFilteredCapture = { listViewModel.exportFilteredCaptureForShare() },
         onExportDiagnosticReport = { mode, scope -> listViewModel.exportEvidencePackageForShare(mode, scope) },
@@ -341,7 +413,9 @@ private fun LayAnalyzerPacketListHost(
         onClearEvidence = listViewModel::clearEvidence,
         onShowEvidenceFramesOnly = { listViewModel.showEvidenceFramesOnly() },
         rtp = rtpInputs,
-        voip = voipInputs
+        voip = voipInputs,
+        tcpSrt = tcpSrtInputs,
+        cellularRrc = cellularRrcInputs
     )
 }
 
@@ -363,6 +437,7 @@ private fun collectPacketListTlsInputs(
     val tlsFollowViewer by listViewModel.tlsFollowViewer.collectAsStateWithLifecycle()
     val tlsFollowExportState by listViewModel.tlsFollowExportState.collectAsStateWithLifecycle()
     val savedCaptureOpenInfo by listViewModel.savedCaptureOpenInfo.collectAsStateWithLifecycle()
+    val captureMergeState by listViewModel.captureMergeState.collectAsStateWithLifecycle()
 
     return PacketListTlsInputs(
         tlsKeyLogImportState = tlsKeyLogImportState,
@@ -393,7 +468,21 @@ private fun collectPacketListTlsInputs(
         onStartLiveCapture = { listViewModel.startLiveCapture(it) },
         onStopLiveCapture = { listViewModel.stopLiveCapture() },
         onOpenSavedLiveCapture = { listViewModel.openSavedLiveCapture() },
-        onClearLiveCaptureError = { listViewModel.clearLiveCaptureError() }
+        onClearLiveCaptureError = { listViewModel.clearLiveCaptureError() },
+        captureMergeState = captureMergeState,
+        onOpenMergeDialog = { listViewModel.openMergeDialog(it) },
+        onDismissMergeDialog = { listViewModel.dismissMergeDialog() },
+        onAddMergeUris = { listViewModel.addMergeUris(it) },
+        onMoveMergeSourceUp = { listViewModel.moveMergeSourceUp(it) },
+        onMoveMergeSourceDown = { listViewModel.moveMergeSourceDown(it) },
+        onRemoveMergeSource = { listViewModel.removeMergeSource(it) },
+        onMergeOrderModeChange = { listViewModel.setMergeOrderMode(it) },
+        onMergeFormatChange = { listViewModel.setMergeOutputFormat(it) },
+        onMergeIncludeSecretsChange = { listViewModel.setMergeIncludeTlsSecrets(it) },
+        onMergeOutputNameChange = { listViewModel.setMergeOutputName(it) },
+        onStartMergeCaptures = { listViewModel.startMergeCaptures() },
+        onCancelMergeCaptures = { listViewModel.cancelMergeCaptures() },
+        onOpenMergedCapture = { listViewModel.openMergedCapture(it) }
     )
 }
 
@@ -790,6 +879,7 @@ private fun LayAnalyzerPacketDetailHost(
         detailViewModel.clearSelection()
     }
     PacketDetailScreen(
+        referenceOwner = detailViewModel,
         detailState = selectedPacket,
         isLoading = isDetailLoading,
         selectedByteRange = selectedByteRange,
@@ -819,6 +909,7 @@ private fun LayAnalyzerPacketDetailHost(
         onDismissPacketBytesViewer = { detailViewModel.dismissPacketBytesViewer() },
         onByteSelected = { detailViewModel.selectByte(it) },
         onByteRangeSelected = { detailViewModel.selectByteRange(it) },
+        onColumn = { listViewModel.addColumn(it); detailViewModel.clearSelection() },
         onApplyFieldAsFilter = { filter ->
             listViewModel.applyDisplayFilter(filter)
             detailViewModel.clearSelection()
@@ -838,6 +929,9 @@ private fun LayAnalyzerPacketDetailHost(
         },
         onPreviousPacket = { detailViewModel.loadAdjacentPacket(-1) },
         onNextPacket = { detailViewModel.loadAdjacentPacket(1) },
+        timeActions = com.example.layanalyzer.ui.components.TimeActions(
+            frameNumber ?: 0L, listViewModel.timeReferences.collectAsStateWithLifecycle().value,
+            { listViewModel.changeClock(frame = it) }, detailViewModel::loadPacketDetail),
         onToggleBookmark = {
             frameNumber?.let { listViewModel.toggleWorkspaceBookmark(it) }
             detailViewModel.toggleBookmark()
@@ -845,6 +939,9 @@ private fun LayAnalyzerPacketDetailHost(
         onSaveNote = { text -> frameNumber?.let { listViewModel.saveWorkspaceNote(it, text) } },
         onToggleEvidence = { frameNumber?.let { listViewModel.toggleEvidence(it) } },
         onAnalyzeRtpStream = onAnalyzeRtpStream,
+        onTcpStreamGraph = { streamIndex ->
+            listViewModel.showTcpStreamGraph(TcpGraphRequest(streamIndex = streamIndex))
+        },
         onBack = { detailViewModel.clearSelection() }
     )
 }

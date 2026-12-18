@@ -21,9 +21,9 @@ internal object CellularReadableFixtures {
             byteArrayOf(0, 0, 0), "nr-rrc.bcch.bch", "nr-rrc"),
         Sample(0x156e, sipHeader, sip, "sip", "sip.Method == \"INVITE\""),
         Sample(0xb0e2, byteArrayOf(1, 15, 0, 0), byteArrayOf(2, 1, 0xd9.toByte()), "nas-eps_plain",
-            "nas_eps.nas_msg_esm_type == 0xd9"),
+            "nas-eps.nas_msg_esm_type == 0xd9"),
         Sample(0xb80b, byteArrayOf(1, 0, 0, 0, 15, 0, 0), byteArrayOf(0x7e, 0, 0x43), "nas-5gs",
-            "nas_5gs.mm.message_type == 0x43")
+            "nas-5gs.mm.message_type == 0x43")
     )
 
     fun record(id: Long, sample: Sample): FullLogRecord {

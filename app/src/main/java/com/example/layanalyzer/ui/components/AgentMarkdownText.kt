@@ -56,7 +56,8 @@ internal fun AgentMarkdownText(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     color: Color = LocalContentColor.current,
-    listItem: Boolean = false
+    listItem: Boolean = false,
+    inlineText: (AnnotatedString.Builder.(String) -> Unit)? = null
 ) {
     val document = remember(markdown) { ReportMarkdown.parse(markdown) }
     // Some providers add list markers even inside array entries. Avoid a double bullet.
@@ -65,22 +66,25 @@ internal fun AgentMarkdownText(
     } == true
     SelectionContainer(modifier) {
         if (listItem && !alreadyList) {
-            MarkdownListRow("•", style, color) { MarkdownBlocks(document, style, color) }
+            MarkdownListRow("•", style, color) { MarkdownBlocks(document, style, color, inlineText) }
         } else {
-            MarkdownBlocks(document, style, color)
+            MarkdownBlocks(document, style, color, inlineText)
         }
     }
 }
 
 @Composable
-private fun MarkdownBlocks(parent: Node, style: TextStyle, color: Color, tight: Boolean = false) {
+private fun MarkdownBlocks(
+    parent: Node, style: TextStyle, color: Color,
+    inlineText: (AnnotatedString.Builder.(String) -> Unit)?, tight: Boolean = false
+) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 10.dp)
     ) {
         parent.children().forEach { node ->
             when (node) {
-                is Paragraph -> MarkdownInlineText(node, style, color)
+                is Paragraph -> MarkdownInlineText(node, style, color, inlineText)
                 is Heading -> MarkdownInlineText(
                     node,
                     when (node.level) {
@@ -88,19 +92,19 @@ private fun MarkdownBlocks(parent: Node, style: TextStyle, color: Color, tight: 
                         2 -> MaterialTheme.typography.titleMedium
                         else -> MaterialTheme.typography.titleSmall
                     }.copy(fontWeight = FontWeight.SemiBold),
-                    color
+                    color, inlineText
                 )
                 is BulletList -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     node.children().forEach { item ->
                         MarkdownListRow("•", style, color) {
-                            MarkdownBlocks(item, style, color, node.isTight)
+                            MarkdownBlocks(item, style, color, inlineText, node.isTight)
                         }
                     }
                 }
                 is OrderedList -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     node.children().forEachIndexed { index, item ->
                         MarkdownListRow("${(node.markerStartNumber ?: 1) + index}.", style, color) {
-                            MarkdownBlocks(item, style, color, node.isTight)
+                            MarkdownBlocks(item, style, color, inlineText, node.isTight)
                         }
                     }
                 }
@@ -109,7 +113,7 @@ private fun MarkdownBlocks(parent: Node, style: TextStyle, color: Color, tight: 
                     Column(Modifier.drawBehind {
                         drawLine(border, Offset.Zero, Offset(0f, size.height), 3.dp.toPx())
                     }.padding(start = 12.dp)) {
-                        MarkdownBlocks(node, style, color)
+                        MarkdownBlocks(node, style, color, inlineText)
                     }
                 }
                 is ThematicBreak -> HorizontalDivider(color = color.copy(alpha = 0.2f))
@@ -119,7 +123,7 @@ private fun MarkdownBlocks(parent: Node, style: TextStyle, color: Color, tight: 
                 is IndentedCodeBlock -> Text(node.literal.trimEnd(), style = style, color = color,
                     fontFamily = FontFamily.Monospace)
                 is HtmlBlock -> Unit
-                else -> MarkdownInlineText(node, style, color)
+                else -> MarkdownInlineText(node, style, color, inlineText)
             }
         }
     }
@@ -134,17 +138,22 @@ private fun MarkdownListRow(marker: String, style: TextStyle, color: Color, cont
 }
 
 @Composable
-private fun MarkdownInlineText(node: Node, style: TextStyle, color: Color) {
+private fun MarkdownInlineText(
+    node: Node, style: TextStyle, color: Color,
+    inlineText: (AnnotatedString.Builder.(String) -> Unit)?
+) {
     val codeBackground = color.copy(alpha = 0.08f)
-    val text = remember(node, codeBackground) { reportInlineText(node, codeBackground) }
+    val text = remember(node, codeBackground, inlineText) { reportInlineText(node, codeBackground, inlineText) }
     Text(text, style = style, color = color)
 }
 
 /** Pure inline projection so formatting and the absence of link annotations can be tested. */
-internal fun reportInlineText(node: Node, codeBackground: Color): AnnotatedString = buildAnnotatedString {
+internal fun reportInlineText(
+    node: Node, codeBackground: Color, inlineText: (AnnotatedString.Builder.(String) -> Unit)? = null
+): AnnotatedString = buildAnnotatedString {
     fun appendNode(current: Node) {
         when (current) {
-            is MarkdownText -> append(current.literal)
+            is MarkdownText -> if (inlineText != null) inlineText(current.literal) else append(current.literal)
             is Code -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = codeBackground)) {
                 append(current.literal)
             }

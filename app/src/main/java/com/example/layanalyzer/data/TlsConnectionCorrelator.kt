@@ -82,7 +82,7 @@ enum class TlsAssociationReason {
  * null for [TlsAssociationState.UNMATCHED]/[TlsAssociationState.AMBIGUOUS]: an unassociated
  * event never carries a fabricated frame number.
  *
- * [originalApplicationKnown] is always false: the SOCKS hop's loopback source port is not
+ * [originalApplicationKnown] requires a matched TUN flow: the SOCKS hop's loopback source port is not
  * the original app's five-tuple, so no app/UID attribution is implied (§8.4, card 禁止).
  */
 data class TlsConnectionAssociation(
@@ -177,6 +177,7 @@ class TlsConnectionCorrelator(
             clientRandom = clientRandom,
             globalFrameNumber = frame,
             clientHelloFrames = frames,
+            originalApplicationKnown = state == TlsAssociationState.MATCHED && group.mapNotNull { it.owner }.distinct().size == 1,
             helloRetryRequest = helloRetry
         )
 

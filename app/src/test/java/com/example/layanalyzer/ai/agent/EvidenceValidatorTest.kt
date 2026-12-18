@@ -27,6 +27,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EvidenceValidatorTest {
+    @Test fun specificationMarkersRequireBothLocalExcerptAndCaptureFrame() {
+        val ledger = ledgerWith(call("packet", "get_expert_info", data = mapOf("frameNumber" to 7L)))
+        val name = "lookup_protocol_reference"
+        val body = "Synthetic standard excerpt"
+        val reference = com.example.layanalyzer.model.AgentReference("S1", "test", "a".repeat(64), 1L,
+            "3.2", "Title", "part", null, "b".repeat(64), com.example.layanalyzer.ai.reference.learningSha256(body))
+        ledger.record(AgentToolCall("ref", name), AgentToolResult("ref", name,
+            data = mapOf("marker" to "[ref:S1]", "excerpt" to body), reference = reference), 2)
+        fun check(source: String, frame: Long?) : AgentFinding {
+            val report = reportWith(evidence(sourceToolCallId = source, frameNumber = frame))
+            return validate(report.copy(findings = listOf(report.findings.single().copy(
+                conclusion = "Transition [ref:S1] [ref:S2]"))), ledger).report.findings.single()
+        }
+        val valid = check("packet", 7L)
+        assertEquals(listOf(reference), valid.references)
+        assertFalse(valid.conclusion.contains("S2"))
+        assertTrue(check("ref", null).evidence.isEmpty())
+        assertTrue(check("packet", 8L).references.isEmpty())
+    }
+
 
     // ------------------------------------------------------ reference integrity
 

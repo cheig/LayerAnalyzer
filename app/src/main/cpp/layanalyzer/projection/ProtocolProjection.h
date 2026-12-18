@@ -24,7 +24,7 @@ bool populate_packet_summary(WiresharkSession *session, int frameIdx,
                              DissectedFrame &frame,
                              CachedPacketSummary &summary);
 CachedPacketSummary get_or_build_packet_summary(WiresharkSession *session,
-                                                int frameIdx);
+                                                int frameIdx, bool page = false);
 void append_packet_summary_json(json &items, int frameIdx,
                                 const CachedPacketSummary &summary);
 

@@ -127,8 +127,8 @@ android {
         minSdk = 26
         multiDexEnabled = true
         targetSdk = 34
-        versionCode = 7
-        versionName = "2.0.0"
+        versionCode = 8
+        versionName = "2.2.0"
         ndkVersion = "27.0.12077973"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -409,6 +409,8 @@ androidComponents {
 }
 
 dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("org.brotli:dec:0.1.2")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -420,6 +422,7 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.webkit)
     implementation("androidx.multidex:multidex:2.0.1")
     implementation(libs.material)
 
@@ -429,6 +432,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.okhttp)
     implementation(libs.commonmark)
+    implementation(libs.jsoup)
 
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303")
@@ -447,12 +451,20 @@ dependencies {
 // line (-Pnio505TierSeconds=<seconds>, default 30) without changing any default behaviour.
 val includeOptionalCellularTests = providers.gradleProperty("layanalyzerIncludeOptionalCellularTests")
     .orElse("false").get().toBooleanStrict()
+val includeOptionalReferenceTests = !System.getenv("LAYANALYZER_S5_RFC_DIR").isNullOrBlank()
 tasks.withType<Test>().configureEach {
+    // The S3 Python/Kotlin signing fixture is shared outside the Android source set.
+    inputs.file(rootProject.file("tools/protocol_reference/fixtures/s3_signing.json"))
     systemProperty("nio505.tierSeconds", providers.gradleProperty("nio505TierSeconds").getOrElse("30"))
-    if (!includeOptionalCellularTests) {
-        useJUnit {
+    useJUnit {
+        if (!includeOptionalCellularTests) {
             excludeCategories("com.example.layanalyzer.capture.cellular.OptionalExternalCellularTest")
         }
+        if (!includeOptionalReferenceTests) {
+            excludeCategories("com.example.layanalyzer.data.reference.OptionalExternalReferenceTest")
+        }
+    }
+    if (!includeOptionalCellularTests) {
         // CellularS15LoadTest only contains optional load tests; exclude the class so JUnit
         // does not emit an empty 0-test suite rejected by tools/run_required_tests.py.
         exclude("**/CellularS15LoadTest.class")

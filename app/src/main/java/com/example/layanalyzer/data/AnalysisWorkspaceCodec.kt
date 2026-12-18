@@ -43,6 +43,11 @@ internal object AnalysisWorkspaceCodec {
         .put("evidenceFrames", JSONArray(workspace.evidenceFrames.sorted()))
         .put("tags", JSONArray(workspace.tags.sorted()))
         .put("filterHistory", JSONArray(workspace.filterHistory))
+        .apply {
+            if (workspace.timeReferences.isNotEmpty()) {
+                put("timeReferences", JSONArray(workspace.timeReferences.sorted()))
+            }
+        }
         .put("favoriteFilters", JSONArray(workspace.favoriteFilters.sorted()))
         .put("agentFindings", JSONArray().apply {
             workspace.agentFindings.forEach { finding ->
@@ -81,6 +86,7 @@ internal object AnalysisWorkspaceCodec {
         evidenceItems = decodeEvidenceItems(json),
         tags = json.optStringSet("tags"),
         filterHistory = json.optStringList("filterHistory"),
+        timeReferences = json.optLongSet("timeReferences"),
         favoriteFilters = json.optStringSet("favoriteFilters"),
         notes = json.optJSONArray("notes").let { array ->
             if (array == null) emptyList() else List(array.length()) { index ->

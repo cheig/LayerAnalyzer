@@ -55,7 +55,12 @@ internal fun CaptureHistorySelectionButton(actions: CaptureHistoryActions, canSe
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CaptureHistoryBatchBar(actions: CaptureHistoryActions, visiblePaths: Set<String>) {
+internal fun CaptureHistoryBatchBar(
+    actions: CaptureHistoryActions,
+    visiblePaths: Set<String>,
+    mergeEligibleCount: Int = 0,
+    onMergeSelected: (() -> Unit)? = null
+) {
     val selected = actions.selectedPaths.intersect(visiblePaths)
     val all = visiblePaths.isNotEmpty() && selected == visiblePaths
     val enabled = !actions.deleting && visiblePaths.isNotEmpty()
@@ -75,6 +80,15 @@ internal fun CaptureHistoryBatchBar(actions: CaptureHistoryActions, visiblePaths
             }
             TextButton(onClick = { actions.selectedPaths = visiblePaths - selected }, enabled = enabled) {
                 Text(stringResource(R.string.capture_history_invert))
+            }
+            if (onMergeSelected != null) {
+                TextButton(
+                    onClick = onMergeSelected,
+                    enabled = !actions.deleting && mergeEligibleCount >= 2,
+                    modifier = Modifier.testTag("history-merge-selected")
+                ) {
+                    Text(stringResource(R.string.capture_history_merge_selected, mergeEligibleCount))
+                }
             }
             TextButton(onClick = { actions.pendingDelete = selected }, enabled = !actions.deleting && selected.isNotEmpty(),
                 modifier = Modifier.testTag("history-delete-selected")) {

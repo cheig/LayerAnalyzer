@@ -1,0 +1,493 @@
+{
+  "bundleRevision": 1,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "EMM message type",
+      "conceptId": "nas-eps.nas_msg_emm_type.1.definition",
+      "description": "The EMM STATUS discriminator selects the EMM message type encoding.",
+      "protocolFamily": "nas-eps",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 24.301"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "EMM cause",
+      "conceptId": "nas-eps.emm.cause.1.definition",
+      "description": "The EMM STATUS discriminator selects the EMM cause encoding.",
+      "protocolFamily": "nas-eps",
+      "schemaVersion": 1,
+      "semanticKind": "cause_value",
+      "standardSeries": "3GPP TS 24.301"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "ESM message type",
+      "conceptId": "nas-eps.nas_msg_esm_type.2.definition",
+      "description": "The ESM STATUS discriminator selects the ESM message type encoding.",
+      "protocolFamily": "nas-eps",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 24.301"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "ESM cause",
+      "conceptId": "nas-eps.esm.cause.2.definition",
+      "description": "The ESM STATUS discriminator selects the ESM cause encoding.",
+      "protocolFamily": "nas-eps",
+      "schemaVersion": 1,
+      "semanticKind": "cause_value",
+      "standardSeries": "3GPP TS 24.301"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:53:00.289533+00:00",
+  "mappings": [
+    {
+      "conceptId": "nas-eps.nas_msg_emm_type.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-nas_eps.c",
+          "fileSha256": "4e2d1e0a414ba3685e468e5f4754d2929aec8223a354b6ca1e9a4318e351dcd6",
+          "parseCallSites": [
+            {
+              "function": "get_nas_emm_msg_params",
+              "line": 7266
+            }
+          ],
+          "registrationLine": 7727,
+          "registrationSymbol": "hf_nas_eps_msg_emm_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other messages or incomplete parent paths",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "nas-eps",
+            "occurrencePath": "0.2.2"
+          }
+        ],
+        "selectionRationale": "The EMM STATUS discriminator selects the EMM message type encoding.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "nas-eps.nas_msg_emm_type",
+          "fieldBlurb": null,
+          "fieldName": "NAS EPS Mobility Management Message Type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "nas-eps.pilot.nas-eps.nas_msg_emm_type.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 24.301 section 9.8 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 24.301 section 9.8 digest. EMM STATUS 0x60 and ESM STATUS 0xe8 have distinct type fields and separate Cause definitions.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "nas-eps.nas_msg_emm_type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "nas-eps.nas_msg_emm_type==0x60"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "nas-eps",
+        "semanticParentPath": [
+          "nas-eps"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6d30654ab390162bb8c1ff7c7ceee4eba9261fa4227643038d14022964fbb3f2",
+            "bitRange": null,
+            "editionId": "3gpp-ts-24.301-18.9.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts24.301-nas-eps.nas_msg_emm_type.1",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "de5ecf389b1f4391c108cac4f636652e3d14003c1bc5b3b26ca4cecf4b3eb73f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.8",
+            "sectionTitle": "Message type",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "nas-eps.emm.cause.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-nas_eps.c",
+          "fileSha256": "4e2d1e0a414ba3685e468e5f4754d2929aec8223a354b6ca1e9a4318e351dcd6",
+          "parseCallSites": [
+            {
+              "function": "de_emm_cause",
+              "line": 1520
+            }
+          ],
+          "registrationLine": 8137,
+          "registrationSymbol": "hf_nas_eps_emm_cause"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other messages or incomplete parent paths",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "nas-eps",
+            "occurrencePath": "0.2.3.0"
+          }
+        ],
+        "selectionRationale": "The EMM STATUS discriminator selects the EMM cause encoding.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "nas-eps.emm.cause",
+          "fieldBlurb": null,
+          "fieldName": "Cause",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "nas-eps.pilot.nas-eps.emm.cause.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 24.301 section 9.9.3.9 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 24.301 section 9.9.3.9 digest. EMM STATUS 0x60 and ESM STATUS 0xe8 have distinct type fields and separate Cause definitions.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "nas-eps.emm.cause",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "nas-eps.nas_msg_emm_type==0x60"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "nas-eps",
+        "semanticParentPath": [
+          "nas-eps"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6d30654ab390162bb8c1ff7c7ceee4eba9261fa4227643038d14022964fbb3f2",
+            "bitRange": null,
+            "editionId": "3gpp-ts-24.301-18.9.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts24.301-nas-eps.emm.cause.1",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "328cbe75b79cbc5046244ccec11045b10b2b6b8c8959c17821b2654f64ca1579",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.9.3.9",
+            "sectionTitle": "EMM cause",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "nas-eps.nas_msg_esm_type.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-nas_eps.c",
+          "fileSha256": "4e2d1e0a414ba3685e468e5f4754d2929aec8223a354b6ca1e9a4318e351dcd6",
+          "parseCallSites": [
+            {
+              "function": "get_nas_esm_msg_params",
+              "line": 7206
+            }
+          ],
+          "registrationLine": 9485,
+          "registrationSymbol": "hf_nas_eps_msg_esm_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other messages or incomplete parent paths",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "nas-eps",
+            "occurrencePath": "0.2.3"
+          }
+        ],
+        "selectionRationale": "The ESM STATUS discriminator selects the ESM message type encoding.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "nas-eps.nas_msg_esm_type",
+          "fieldBlurb": null,
+          "fieldName": "NAS EPS session management messages",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "nas-eps.pilot.nas-eps.nas_msg_esm_type.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 24.301 section 9.8 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 24.301 section 9.8 digest. EMM STATUS 0x60 and ESM STATUS 0xe8 have distinct type fields and separate Cause definitions.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "nas-eps.nas_msg_esm_type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "nas-eps.nas_msg_esm_type==0xe8"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "nas-eps",
+        "semanticParentPath": [
+          "nas-eps"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6d30654ab390162bb8c1ff7c7ceee4eba9261fa4227643038d14022964fbb3f2",
+            "bitRange": null,
+            "editionId": "3gpp-ts-24.301-18.9.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts24.301-nas-eps.nas_msg_esm_type.2",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "de5ecf389b1f4391c108cac4f636652e3d14003c1bc5b3b26ca4cecf4b3eb73f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.8",
+            "sectionTitle": "Message type",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "nas-eps.esm.cause.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-nas_eps.c",
+          "fileSha256": "4e2d1e0a414ba3685e468e5f4754d2929aec8223a354b6ca1e9a4318e351dcd6",
+          "parseCallSites": [
+            {
+              "function": "de_esm_cause",
+              "line": 4049
+            }
+          ],
+          "registrationLine": 9084,
+          "registrationSymbol": "hf_nas_eps_esm_cause"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other messages or incomplete parent paths",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "nas-eps",
+            "occurrencePath": "0.2.4.0"
+          }
+        ],
+        "selectionRationale": "The ESM STATUS discriminator selects the ESM cause encoding.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "nas-eps.esm.cause",
+          "fieldBlurb": null,
+          "fieldName": "Cause",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "nas-eps.pilot.nas-eps.esm.cause.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 24.301 section 9.9.4.4 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 24.301 section 9.9.4.4 digest. EMM STATUS 0x60 and ESM STATUS 0xe8 have distinct type fields and separate Cause definitions.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "nas-eps.esm.cause",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "nas-eps.nas_msg_esm_type==0xe8"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "nas-eps",
+        "semanticParentPath": [
+          "nas-eps"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "6d30654ab390162bb8c1ff7c7ceee4eba9261fa4227643038d14022964fbb3f2",
+            "bitRange": null,
+            "editionId": "3gpp-ts-24.301-18.9.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts24.301-nas-eps.esm.cause.2",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "0ba1875c42de74486d1a1797c80723d35b2362299e733b2cc40b7fd027116cfa",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.9.4.4",
+            "sectionTitle": "ESM cause",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "nas-eps",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

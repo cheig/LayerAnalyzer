@@ -33,7 +33,9 @@ class PromptAssembler {
          * into the cacheable block — and nothing is written into
          * [productContext], whose no-capture-content invariant is untouched.
          */
-        evidenceSetSection: String? = null
+        evidenceSetSection: String? = null,
+        hostQuestionGuidance: String? = null,
+        abDiffBootstrapSection: String? = null
     ): List<AgentModelMessage> {
         // History carries the prior turns verbatim, so the summary section
         // would repeat the report already sitting at its tail.  The summary
@@ -51,33 +53,47 @@ class PromptAssembler {
                 )
             )
             evidenceSetSection?.let { add(AgentModelMessage.system(it)) }
+            abDiffBootstrapSection?.takeIf { it.isNotBlank() }?.let {
+                add(AgentModelMessage.system(it))
+            }
             effectivePriorContext?.let { add(AgentModelMessage.system(buildPriorContextSection(it))) }
             addAll(history.filter { it.role != AgentModelMessageRole.System })
-            add(AgentModelMessage.user(buildContinuationQuestion(question, history.isNotEmpty())))
+            val questionMessage = buildQuestionMessage(question, history.isNotEmpty(), hostQuestionGuidance)
+            add(AgentModelMessage.user(questionMessage))
         }
     }
 
-    /**
-     * The follow-up question followed by a short host notice about the
-     * replayed rounds above.
-     *
-     * The question leads so it is the first thing the model reads after the
-     * history — and the first thing a human inspecting the request sees,
-     * instead of a folded block that shows only the notice preview.  The
-     * notice trails as its own paragraph.
-     *
-     * The notice rides in the user message rather than a mid-sequence System
-     * message because some providers reject a system role that appears after
-     * conversation content.  The system prompt already declares user text
-     * incapable of overriding instructions, so the trust boundary holds.
-     */
-    private fun buildContinuationQuestion(question: String, withHistory: Boolean): String =
-        if (!withHistory) question else "$question\n\n${CONTINUATION_NOTICE.trim()}"
+    /** Keep the question first in previews and mark where host guidance begins. */
+    private fun buildQuestionMessage(
+        question: String,
+        withHistory: Boolean,
+        hostQuestionGuidance: String?
+    ): String = buildString {
+        append(question)
+        append(QUESTION_END_BOUNDARY)
+        if (withHistory) append("\n\n").append(CONTINUATION_NOTICE)
+        hostQuestionGuidance?.let { append("\n\n").append(it) }
+    }
 
     companion object {
-        const val VERSION = "prompt-9"
+        const val VERSION = "prompt-10"
 
         const val HOST_EVIDENCE_SET_HEADER = "host-provided evidence set summary:"
+        internal const val ANALYSIS_QUESTION_END = "[End of analysis question]"
+        private const val QUESTION_END_BOUNDARY = "\n\n$ANALYSIS_QUESTION_END"
+
+        internal fun isAnalysisQuestion(message: AgentModelMessage): Boolean =
+            message.role == AgentModelMessageRole.User && !message.untrustedCaptureData &&
+                (message.content.endsWith(QUESTION_END_BOUNDARY) ||
+                    message.content.contains("$QUESTION_END_BOUNDARY\n\n"))
+
+        internal fun withoutQuestionMarker(message: AgentModelMessage): AgentModelMessage {
+            if (!isAnalysisQuestion(message)) return message
+            val markerStart = message.content.lastIndexOf(QUESTION_END_BOUNDARY)
+            return message.copy(
+                content = message.content.removeRange(markerStart, markerStart + QUESTION_END_BOUNDARY.length)
+            )
+        }
 
         /**
          * What the model is told about the replayed rounds.  It re-states the
@@ -96,6 +112,11 @@ class PromptAssembler {
 
         const val HOST_PRIOR_CONTEXT_HEADER = "host-provided prior conclusion:"
 
+        private const val RESPONSE_LANGUAGE_RULE: String =
+            "Use the language of the latest marked analysis question for all user-visible text, including plans and reports. " +
+                "The user's question ends at $ANALYSIS_QUESTION_END. Honor any explicit request for a response language in that question. " +
+                "Keep schema keys, enum values, tool names, protocol identifiers, and filters unchanged."
+
         /** Versioned application template. It deliberately has no capture interpolation. */
         const val SYSTEM_CONSTRAINTS: String =
             "You are a protocol analysis assistant. Use only evidence returned by approved tools. " +
@@ -108,7 +129,7 @@ class PromptAssembler {
                 "When the submit_report tool is available, deliver your final report by calling it — " +
                 "never as prose and never as JSON written into a message. Every response you send is " +
                 "a tool call: either a further analysis tool, or submit_report to finish. " +
-                AgentPrompt.REPORT_PROSE_FORMAT
+                AgentPrompt.REPORT_PROSE_FORMAT + " " + RESPONSE_LANGUAGE_RULE
     }
 
     /**

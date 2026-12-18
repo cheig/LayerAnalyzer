@@ -358,6 +358,22 @@ data class AgentToolCall(
 
     val name: String
         get() = toolName
+
+    internal val isHostEvidence: Boolean
+        get() = responseItemId == null && toolCallId in HOST_EVIDENCE_CALL_IDS
+
+    companion object {
+        internal const val BOOTSTRAP_OVERVIEW_ID = "host-bootstrap-overview-1"
+        internal const val BOOTSTRAP_EXPERT_ID = "host-bootstrap-expert-2"
+        internal const val HOST_OVERVIEW_ID = "host-overview"
+
+        // These IDs also identify host-generated evidence in saved conversations.
+        private val HOST_EVIDENCE_CALL_IDS = setOf(
+            BOOTSTRAP_OVERVIEW_ID,
+            BOOTSTRAP_EXPERT_ID,
+            HOST_OVERVIEW_ID
+        )
+    }
 }
 
 /** Public tool definition supplied to a model. */
@@ -439,7 +455,9 @@ data class AgentToolResult(
     val queryMode: String? = null,
     /** UTF-8 size of the structured payload actually handed to the model. */
     val resultBytes: Int = 0,
-    val truncation: AgentTruncationInfo = AgentTruncationInfo()
+    val truncation: AgentTruncationInfo = AgentTruncationInfo(),
+    // Local only. This is never parsed from model JSON.
+    val reference: AgentReference? = null
 )
 
 /** The kind of source an evidence item points at. */
@@ -483,6 +501,12 @@ data class AgentFindingTimelineEvent(
     val elapsedMillis: Long? = null
 )
 
+/** A host-verified link. No excerpt or private note is retained in the report. */
+data class AgentReference(
+    val id: String, val edition: String, val artifact: String, val revision: Long,
+    val section: String, val title: String, val fileKey: String, val anchor: String?, val sliceHash: String, val excerptHash: String
+)
+
 /** One diagnosed issue and its alternatives/recommendations. */
 data class AgentFinding(
     val id: String = "",
@@ -501,7 +525,8 @@ data class AgentFinding(
     /** Plan hypothesis id this finding is tied to (agent-report-2). */
     val hypothesisId: String? = null,
     /** Host overview signal ids (signalId) this finding relates to (agent-report-2). */
-    val relatedSignals: List<String> = emptyList()
+    val relatedSignals: List<String> = emptyList(),
+    val references: List<AgentReference> = emptyList()
 )
 
 /** Prefix of host-authored bookkeeping findings that record an uncited tool result. */

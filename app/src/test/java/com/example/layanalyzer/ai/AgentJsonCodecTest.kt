@@ -34,6 +34,16 @@ import org.junit.Test
 
 class AgentJsonCodecTest {
     @Test
+    fun onlyStoredReportsMayRestoreHostReferences() {
+        val ref = com.example.layanalyzer.model.AgentReference("S1", "doc", "a".repeat(64), 1,
+            "1", "Title", "file", null, "b".repeat(64), "c".repeat(64))
+        val finding = AgentFinding(conclusion = "Observation [ref:S1]", references = listOf(ref))
+        val saved = AgentJsonCodec.encodeReport(AgentReport(findings = listOf(finding)))
+        assertEquals(finding, AgentJsonCodec.decodeStoredReport(saved).getOrThrow().findings.single())
+        assertTrue(AgentJsonCodec.decodeReport(saved).getOrThrow().findings.single().references.isEmpty())
+    }
+
+    @Test
     fun reportRoundTripPreservesEvidenceUnicodeAndLongFrame() {
         val report = AgentReport(
             summary = "注册失败：服务器返回了 4xx 响应。",

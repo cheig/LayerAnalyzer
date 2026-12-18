@@ -21,6 +21,78 @@ class CellularRecordParserTest {
     private val clock = LteFullFixtures.clock
     private val id = "cell-full-00112233-4455-6677-8899-aabbccddeeff"
 
+    private val nasSamples = CellularS15Fixture.samples.filter {
+        it.code in setOf(0xb0e2, 0xb0e3, 0xb0ec, 0xb0ed, 0xb800, 0xb801, 0xb80a, 0xb80b)
+    }
+
+    private fun nasArchive(): CellularRawRepository {
+        val samples = nasSamples
+        assertEquals(8, samples.map { it.code }.distinct().size)
+        val sources = samples.map { catalog.byCode.getValue(it.code).single() }
+        fun record(sample: CellularS15Fixture.Sample, id: Long): FullLogRecord {
+            val r = sample.record(id)
+            return FullLogRecord(id, r.receivedBoottimeNanos, r.code, 0, 2, r.source, r.callbackBytes, r.numericSourceId)
+        }
+        val valid = samples.mapIndexed { i, sample -> record(sample, i + 1L) }
+        val unknown = samples.mapIndexed { i, sample ->
+            record(sample, i + 9L).also { it.callbackBytes[12] = 0x7f }
+        }
+        return archive(sources, valid + unknown)
+    }
+
+    @Test fun nasMatrixPreservesBytesAndRejectsUnknownLayoutsAfterReopen() {
+        val repo = nasArchive()
+        val converted = CellularLteConversion(repo).convert(id)
+        val saved = repo.page(id)
+        val frames = packets(repo, repo.read(id))
+        assertEquals(16, saved.size)
+        assertEquals(8, frames.size)
+        assertEquals(8L, converted.undecodedRecords)
+        val parser = CellularRecordParser(converted.subscriptionSnapshot)
+        val parsed = saved.map(parser::parse)
+        nasSamples.forEachIndexed { i, sample ->
+            val pdu = CellularUpperPdu.parse(parsed[i]) as CellularUpperPdu.Result.Pdu
+            assertEquals(sample.direction, pdu.direction)
+            assertEquals(sample.dissector, pdu.dissector)
+            val fields = parsed[i].entries.single().fields.associate { it.name to it.value }
+            assertEquals(sample.key!!.split('.')[2], fields["nas_message_family"])
+            assertEquals(sample.key.substringAfterLast('.').toInt(16), fields["nas_message_type"])
+            assertArrayEquals(sample.pdu, pdu.bytes)
+            assertArrayEquals(CellularUpperPdu.frame(pdu), frames[i])
+            val unknown = parsed[i + 8]
+            assertEquals(RawRecordStatus.UnsupportedVersion, unknown.status)
+            assertNull(unknown.singleEncapsulatedPdu())
+            val raw = sample.record(i + 1L).callbackBytes.apply { this[12] = 0x7f }
+            assertArrayEquals(raw, unknown.entries.single().range.read(saved[i + 8].callbackBytes))
+        }
+    }
+
+    @org.junit.experimental.categories.Category(OptionalExternalCellularTest::class)
+    @Test fun desktopChecksAllEightSyntheticNasFrames() {
+        val tshark = System.getenv("CELLULAR_TSHARK")
+        org.junit.Assume.assumeNotNull(tshark)
+        val repo = nasArchive()
+        val converted = CellularLteConversion(repo).convert(id)
+        val file = repo.asset(id, converted.decodedArtifacts.single().segments.single().file)
+        val conditions = listOf("nas-eps.nas_msg_esm_type == 0xd9", "nas-eps.nas_msg_emm_type == 0x60",
+            "nas-5gs.sm.message_type == 0xd3", "nas-5gs.mm.message_type == 0x43")
+        val filter = nasSamples.mapIndexed { i, sample ->
+            "(frame.number == " + (i + 1) + " && !_ws.malformed && " +
+                "exported_pdu.p2p_dir == " + sample.direction!!.p2p + " && " + conditions[i / 2] + ")"
+        }.joinToString(" || ")
+        val output = temporary.newFile()
+        val errors = temporary.newFile()
+        val proc = ProcessBuilder(tshark, "-n", "-r", file.path, "-Y", filter, "-T", "fields", "-e", "frame.number",
+            "-e", "exported_pdu.exported_pdu").redirectOutput(output).redirectError(errors).start()
+        try {
+            assertTrue(proc.waitFor(30, java.util.concurrent.TimeUnit.SECONDS))
+            assertEquals(errors.readText(), 0, proc.exitValue())
+            assertEquals(nasSamples.mapIndexed { i, sample ->
+                (i + 1).toString() + "	" + sample.pdu!!.joinToString("") { "%02x".format(it) }
+            }, output.readLines())
+        } finally { proc.destroyForcibly() }
+    }
+
     @Test fun existingLiveProjectionAndV4OfflineShareExactPduBytesAndDirection() {
         val records = CellularReadableFixtures.samples.mapIndexed { i, sample -> CellularReadableFixtures.record(i + 1L, sample) }
         val sources = records.map { catalog.byCode.getValue(it.code).single() }

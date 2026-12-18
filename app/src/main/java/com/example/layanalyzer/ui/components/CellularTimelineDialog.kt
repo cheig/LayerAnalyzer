@@ -6,15 +6,20 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -22,20 +27,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.layanalyzer.R
 import com.example.layanalyzer.data.CellularTimeline
+import com.example.layanalyzer.model.CellularRrcState
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.*
 
+private enum class CellularTimelineTab { Merge, Radio }
+
 @Composable
-internal fun CellularTimelineDialog(onOpen: (Uri) -> Unit, onDismiss: () -> Unit) {
+internal fun CellularTimelineDialog(
+    onOpen: (Uri) -> Unit,
+    hasCapture: Boolean = false,
+    cellularRrcState: CellularRrcState = CellularRrcState(),
+    onLoadCellularRrc: () -> Unit = {},
+    onOpenFrame: (Long) -> Unit = {},
+    onDismiss: () -> Unit
+) {
     val context = LocalContext.current.applicationContext
     val resolver = context.contentResolver
     val scope = rememberCoroutineScope()
+    var activeTab by rememberSaveable { mutableStateOf(CellularTimelineTab.Merge) }
     var modem by rememberSaveable { mutableStateOf<Uri?>(null) }
     var phone by rememberSaveable { mutableStateOf<Uri?>(null) }
     var network by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -108,46 +125,110 @@ internal fun CellularTimelineDialog(onOpen: (Uri) -> Unit, onDismiss: () -> Unit
     val enabled = operation == null && !awaitingDestination
     val canSave = enabled && modem != null && sources.size >= 2 && sources.map { it.second }.toSet().size == sources.size &&
         (!setClock || (reference.trim().matches(Regex("[A-Za-z0-9._-]{1,48}")) && sources.all { parseClock(it.third) != null }))
+    LaunchedEffect(activeTab, hasCapture) {
+        if (activeTab == CellularTimelineTab.Radio && hasCapture &&
+            cellularRrcState.report == null && !cellularRrcState.isLoading && !cellularRrcState.failed
+        ) {
+            onLoadCellularRrc()
+        }
+    }
     AlertDialog(
         onDismissRequest = { if (enabled) onDismiss() },
         title = { Text(stringResource(R.string.cell_timeline_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.cell_timeline_scope))
-                if (result == null) {
-                    TimelineInput(R.string.cell_timeline_modem, modem, enabled) { modem = it }
-                    TimelineInput(R.string.cell_timeline_phone, phone, enabled) { phone = it }
-                    TimelineInput(R.string.cell_timeline_network, network, enabled) { network = it }
-                    TextButton(enabled = enabled, onClick = { setClock = !setClock }) {
-                        Text(stringResource(if (setClock) R.string.cell_timeline_clock_disable else R.string.cell_timeline_clock_enable))
-                    }
-                    if (setClock) {
-                        Text(stringResource(R.string.cell_timeline_clock_hint), style = MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(reference, { if (it.length <= 48) reference = it }, enabled = enabled,
-                            singleLine = true, label = { Text(stringResource(R.string.cell_timeline_clock_reference)) })
-                        if (modem != null) ClockField(R.string.cell_timeline_modem, modemClock, enabled) { modemClock = it }
-                        if (phone != null) ClockField(R.string.cell_timeline_phone, phoneClock, enabled) { phoneClock = it }
-                        if (network != null) ClockField(R.string.cell_timeline_network, networkClock, enabled) { networkClock = it }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TabRow(selectedTabIndex = activeTab.ordinal) {
+                    CellularTimelineTab.entries.forEach { tab ->
+                        Tab(
+                            selected = activeTab == tab,
+                            enabled = enabled,
+                            onClick = { activeTab = tab },
+                            text = {
+                                Text(
+                                    text = stringResource(
+                                        when (tab) {
+                                            CellularTimelineTab.Merge -> R.string.cell_timeline_tab_merge
+                                            CellularTimelineTab.Radio -> R.string.cell_timeline_tab_radio
+                                        }
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
                     }
                 }
-                if (operation != null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                message?.let { Text(it) }
+                if (activeTab == CellularTimelineTab.Merge) {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.cell_timeline_scope))
+                        if (result == null) {
+                            TimelineInput(R.string.cell_timeline_modem, modem, enabled) { modem = it }
+                            TimelineInput(R.string.cell_timeline_phone, phone, enabled) { phone = it }
+                            TimelineInput(R.string.cell_timeline_network, network, enabled) { network = it }
+                            TextButton(enabled = enabled, onClick = { setClock = !setClock }) {
+                                Text(stringResource(if (setClock) R.string.cell_timeline_clock_disable else R.string.cell_timeline_clock_enable))
+                            }
+                            if (setClock) {
+                                Text(stringResource(R.string.cell_timeline_clock_hint), style = MaterialTheme.typography.bodySmall)
+                                OutlinedTextField(reference, { if (it.length <= 48) reference = it }, enabled = enabled,
+                                    singleLine = true, label = { Text(stringResource(R.string.cell_timeline_clock_reference)) })
+                                if (modem != null) ClockField(R.string.cell_timeline_modem, modemClock, enabled) { modemClock = it }
+                                if (phone != null) ClockField(R.string.cell_timeline_phone, phoneClock, enabled) { phoneClock = it }
+                                if (network != null) ClockField(R.string.cell_timeline_network, networkClock, enabled) { networkClock = it }
+                            }
+                        }
+                        if (operation != null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        message?.let { Text(it) }
+                    }
+                } else {
+                    if (!hasCapture) {
+                        Text(
+                            text = stringResource(R.string.rrc_radio_no_capture),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Box(modifier = Modifier.fillMaxWidth().height(420.dp)) {
+                            CellularRrcRadioContent(
+                                state = cellularRrcState,
+                                onRefresh = onLoadCellularRrc,
+                                onPacketClick = { frame ->
+                                    onDismiss()
+                                    onOpenFrame(frame)
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
-            val saved = result
-            if (saved != null) TextButton(onClick = { onDismiss(); onOpen(saved) }) { Text(stringResource(R.string.open_capture)) }
-            else TextButton(enabled = canSave, onClick = {
-                message = null
-                awaitingDestination = true
-                if (!create.safeLaunch("cellular-timeline.pcapng", context)) {
-                    awaitingDestination = false
+            if (activeTab == CellularTimelineTab.Merge) {
+                val saved = result
+                if (saved != null) TextButton(onClick = { onDismiss(); onOpen(saved) }) { Text(stringResource(R.string.open_capture)) }
+                else TextButton(enabled = canSave, onClick = {
+                    message = null
+                    awaitingDestination = true
+                    if (!create.safeLaunch("cellular-timeline.pcapng", context)) {
+                        awaitingDestination = false
+                    }
+                }) { Text(stringResource(R.string.cell_timeline_save)) }
+            } else if (hasCapture) {
+                TextButton(enabled = !cellularRrcState.isLoading, onClick = onLoadCellularRrc) {
+                    Text(stringResource(R.string.refresh))
                 }
-            }) { Text(stringResource(R.string.cell_timeline_save)) }
+            }
         },
         dismissButton = {
-            TextButton(enabled = !awaitingDestination, onClick = { operation?.cancel() ?: onDismiss() }) {
-                Text(stringResource(R.string.cancel))
+            if (activeTab == CellularTimelineTab.Merge) {
+                TextButton(enabled = !awaitingDestination, onClick = { operation?.cancel() ?: onDismiss() }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.close))
+                }
             }
         }
     )

@@ -44,8 +44,8 @@ class CellularLiveSignalingTest {
                     0xb0c0 -> "lte-rrc"
                     0xb821 -> "nr-rrc"
                     0x156e -> "sip"
-                    0xb0e2, 0xb0e3, 0xb0ec, 0xb0ed -> "nas_eps"
-                    else -> "nas_5gs"
+                    0xb0e2, 0xb0e3, 0xb0ec, 0xb0ed -> "nas-eps"
+                    else -> "nas-5gs"
                 }
                 assertTrue("Missing protocol tree for code ${records[index].code}", hasField(tree, protocol))
                 assertFalse(hasField(tree, "_ws.malformed"))

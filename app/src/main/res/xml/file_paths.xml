@@ -3,6 +3,9 @@
     <files-path
         name="exports"
         path="exports/" />
+    <files-path
+        name="reference_artifacts"
+        path="protocol-reference/artifacts/" />
     <cache-path
         name="rtp_media"
         path="rtp/" />

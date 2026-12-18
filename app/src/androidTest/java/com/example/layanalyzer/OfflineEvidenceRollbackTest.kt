@@ -33,6 +33,7 @@ import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -81,9 +82,10 @@ class OfflineEvidenceRollbackTest {
     @Test fun offlineEntryPreferencesSurviveViewModelReconstruction() = runBlocking {
         fun PacketListViewModel.assertEntries(recipe: Boolean, timeline: Boolean) =
             assertEquals(OfflineEvidenceFeatures(recipe, timeline), preferences.value.offlineFeatures)
-        fun PacketListViewModel.changeEntries(change: OfflineEvidenceFeatures.() -> OfflineEvidenceFeatures) {
-            val current = preferences.value
-            updatePreferences(current.copy(offlineFeatures = current.offlineFeatures.change()))
+        suspend fun PacketListViewModel.changeEntries(change: OfflineEvidenceFeatures.() -> OfflineEvidenceFeatures) {
+            val expected = preferences.value.offlineFeatures.change()
+            updatePreferences(preferences.value.copy(offlineFeatures = expected))
+            withTimeout(10_000) { preferences.first { it.offlineFeatures == expected } }
         }
 
         withIsolatedListContext { context ->
@@ -198,6 +200,7 @@ class LegacyFilteredCaptureExportTest {
                 assertEquals(5, info.frameCount)
                 val disabled = OfflineEvidenceFeatures(recipe = false, timeline = false)
                 updatePreferences(preferences.value.copy(offlineFeatures = disabled))
+                withTimeout(10_000) { preferences.first { it.offlineFeatures == disabled } }
                 assertEquals(disabled, preferences.value.offlineFeatures)
 
                 val filter = "frame.number == 4"
@@ -234,6 +237,9 @@ class LegacyFilteredCaptureExportTest {
                 assertArrayEquals(bytes, source.readBytes())
                 assertArrayEquals(bytes, input.readBytes())
                 closeFile()
+                withTimeout(10_000) {
+                    while (packets.currentSessionHandle() != 0L) delay(25)
+                }
                 assertEquals(0L, packets.currentSessionHandle())
                 output to selected
             }

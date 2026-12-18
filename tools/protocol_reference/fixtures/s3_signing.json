@@ -1,0 +1,2872 @@
+{
+  "canonicalCases": [
+    {
+      "input": null,
+      "utf8Base64": "bnVsbA=="
+    },
+    {
+      "input": true,
+      "utf8Base64": "dHJ1ZQ=="
+    },
+    {
+      "input": [
+        0,
+        -1,
+        9007199254740991,
+        -9007199254740991
+      ],
+      "utf8Base64": "WzAsLTEsOTAwNzE5OTI1NDc0MDk5MSwtOTAwNzE5OTI1NDc0MDk5MV0="
+    },
+    {
+      "input": {
+        "z": null,
+        "中文": "line\nquote\" slash/ backslash\\",
+        "": 1,
+        "𐀀": 2
+      },
+      "utf8Base64": "eyJ6IjpudWxsLCLkuK3mlociOiJsaW5lXG5xdW90ZVwiIHNsYXNoLyBiYWNrc2xhc2hcXCIsIu6AgCI6MSwi8JCAgCI6Mn0="
+    },
+    {
+      "input": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f  /😀",
+      "utf8Base64": "Ilx1MDAwMFx1MDAwMVx1MDAwMlx1MDAwM1x1MDAwNFx1MDAwNVx1MDAwNlx1MDAwN1xiXHRcblx1MDAwYlxmXHJcdTAwMGVcdTAwMGZcdTAwMTBcdTAwMTFcdTAwMTJcdTAwMTNcdTAwMTRcdTAwMTVcdTAwMTZcdTAwMTdcdTAwMThcdTAwMTlcdTAwMWFcdTAwMWJcdTAwMWNcdTAwMWRcdTAwMWVcdTAwMWbigKjigKkv8J+YgCI="
+    }
+  ],
+  "canonicalSignedBase64": "eyJidWlsZCI6eyJpbnB1dEhhc2hlcyI6e30sInNvdXJjZU1vZGUiOiJmaXh0dXJlIn0sImNhdGFsb2dSZXZpc2lvbiI6MSwiZG9jdW1lbnRBcnRpZmFjdHMiOlt7ImFjcXVpcmVkQXQiOiIyMDI2LTEyLTEwVDA4OjU2OjQ0LjQ2ODMxNSswMDowMCIsImFyY2hpdmVNZW1iZXIiOm51bGwsImFydGlmYWN0SWQiOiI2ZDlhYzhiZTRiMDI4NmY4YzNkMzM3YWRkZjQ0MmIyZWI2YTliMTRlMTM2NjU5NGVhN2ZiYzI3M2Y5M2RjMmQ5IiwiYXJ0aWZhY3RTaGEyNTYiOiI2ZDlhYzhiZTRiMDI4NmY4YzNkMzM3YWRkZjQ0MmIyZWI2YTliMTRlMTM2NjU5NGVhN2ZiYzI3M2Y5M2RjMmQ5IiwiYXZhaWxhYmlsaXR5Ijoic3RydWN0dXJlX29ubHkiLCJjYXBhYmlsaXRpZXMiOnsiYWlDb250ZXh0Ijp0cnVlLCJib2R5SW5jbHVkZWQiOmZhbHNlLCJodG1sUmVhZCI6ZmFsc2UsInJpZ2h0c1Jldmlld1JlcXVpcmVkIjpmYWxzZSwic3RydWN0dXJlIjp0cnVlLCJ0ZXh0U2VhcmNoIjp0cnVlfSwiY29udGVudE1vZGUiOiJvZmZpY2lhbF9kaXJlY3RfZG93bmxvYWQiLCJkb3dubG9hZCI6eyJjb21wcmVzc2lvbiI6Im5vbmUiLCJjb250ZW50Qnl0ZXMiOjI2MzY5NiwiY29udGVudFNoYTI1NiI6IjZkOWFjOGJlNGIwMjg2ZjhjM2QzMzdhZGRmNDQyYjJlYjZhOWIxNGUxMzY2NTk0ZWE3ZmJjMjczZjkzZGMyZDkiLCJkb3dubG9hZEJ5dGVzIjoyNjM2OTYsImRvd25sb2FkU2hhMjU2IjoiNmQ5YWM4YmU0YjAyODZmOGMzZDMzN2FkZGY0NDJiMmViNmE5YjE0ZTEzNjY1OTRlYTdmYmMyNzNmOTNkYzJkOSIsIm1heGltdW1Db250ZW50Qnl0ZXMiOjEzNDIxNzcyOCwibWF4aW11bURvd25sb2FkQnl0ZXMiOjMzNTU0NDMyLCJtZWRpYVR5cGUiOiJ0ZXh0L3BsYWluIiwicmVzb3VyY2VJZCI6Im9mZmljaWFsLTZkOWFjOGJlNGIwMjg2ZjhjM2QzMzdhZGRmNDQyYjJlYjZhOWIxNGUxMzY2NTk0ZWE3ZmJjMjczZjkzZGMyZDkiLCJ1cmwiOiJodHRwczovL3d3dy5yZmMtZWRpdG9yLm9yZy9yZmMvcmZjOTI5My50eHQifSwiZWRpdGlvbklkIjoiaWV0Zi1yZmMtOTI5My1lbiIsImluZGV4UmV2aXNpb24iOjEsImxhbmd1YWdlIjoiZW4iLCJsb2NhbEluZGV4UmVxdWlyZWQiOnRydWUsIm51bWJlciI6IlJGQyA5MjkzIiwib2ZmaWNpYWxQYWdlIjoiaHR0cHM6Ly93d3cucmZjLWVkaXRvci5vcmcvaW5mby9yZmM5MjkzIiwicHVibGlzaGVkQXQiOiIyMDIyLTA4IiwicHVibGlzaGVyIjoiUkZDIEVkaXRvciAvIElFVEYiLCJyZWxhdGlvbnNoaXBzIjp7ImVycmF0YSI6Imh0dHBzOi8vd3d3LnJmYy1lZGl0b3Iub3JnL2VycmF0YS9yZmM5MjkzIiwib2Jzb2xldGVzIjpbImlldGYtcmZjLTc5MyIsImlldGYtcmZjLTg3OSIsImlldGYtcmZjLTI4NzMiLCJpZXRmLXJmYy02MDkzIiwiaWV0Zi1yZmMtNjQyOSIsImlldGYtcmZjLTY1MjgiLCJpZXRmLXJmYy02NjkxIl0sInVwZGF0ZXMiOlsiaWV0Zi1yZmMtMTAxMSIsImlldGYtcmZjLTExMjIiLCJpZXRmLXJmYy01OTYxIl19LCJyZWxlYXNlIjpudWxsLCJza2VsZXRvbiI6eyJjb21wcmVzc2lvbiI6Imd6aXAiLCJjb250ZW50Qnl0ZXMiOjM5MywiY29udGVudFNoYTI1NiI6IjVlMmVjZWMyYjdjOGUzNGM1MTZjMjA2NTkzMWY0YjZhNzcxOGMxY2RjMzBlZDg3NzBmNzllODU2ZWEyN2E2ZWMiLCJkb3dubG9hZEJ5dGVzIjoyNDMsImRvd25sb2FkU2hhMjU2IjoiNGU3OTU4Y2JiOGRkNGUyODEwMTFiNWExNjkyYmU5OTIyYzAzNjYzNTYzYzM0M2JjNzAyODhhOThkNzE3OTBhOCIsIm1heGltdW1Db250ZW50Qnl0ZXMiOjY3MTA4ODY0LCJtYXhpbXVtRG93bmxvYWRCeXRlcyI6MTY3NzcyMTYsIm1lZGlhVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJyZXNvdXJjZUlkIjoic2tlbGV0b24tcjEtNWUyZWNlYzJiN2M4ZTM0YzUxNmMyMDY1OTMxZjRiNmE3NzE4YzFjZGMzMGVkODc3MGY3OWU4NTZlYTI3YTZlYy5qc29uLmd6IiwidXJsIjoiaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvcmVsZWFzZXMvcjEvc2tlbGV0b24tcjEtNWUyZWNlYzJiN2M4ZTM0YzUxNmMyMDY1OTMxZjRiNmE3NzE4YzFjZGMzMGVkODc3MGY3OWU4NTZlYTI3YTZlYy5qc29uLmd6In0sInNvdXJjZUFyY2hpdmVGb3JtYXQiOiJyZmNfdHh0Iiwic3BlY2lmaWNhdGlvbklkIjoiaWV0Zi1yZmMtOTI5MyIsInN0YXR1cyI6ImRvY3VtZW50X2F2YWlsYWJsZSIsInRpdGxlIjoiVHJhbnNtaXNzaW9uIENvbnRyb2wgUHJvdG9jb2wgKFRDUCkiLCJ2ZXJzaW9uIjoiOTI5MyJ9LHsiYWNxdWlyZWRBdCI6IjIwMjYtMTItMTBUMDg6NTY6NDQuOTY1ODU3KzAwOjAwIiwiYXJjaGl2ZU1lbWJlciI6bnVsbCwiYXJ0aWZhY3RJZCI6IjBiZTUwMWIyMWI3OTBhZTRmYTFkYjBjZmUzZDNlZTkzNWE5NGY2OWRjOGUwZWY3ZTMyYTA0MjUwZWFhMzBmMTMiLCJhcnRpZmFjdFNoYTI1NiI6IjBiZTUwMWIyMWI3OTBhZTRmYTFkYjBjZmUzZDNlZTkzNWE5NGY2OWRjOGUwZWY3ZTMyYTA0MjUwZWFhMzBmMTMiLCJhdmFpbGFiaWxpdHkiOiJzdHJ1Y3R1cmVfb25seSIsImNhcGFiaWxpdGllcyI6eyJhaUNvbnRleHQiOnRydWUsImJvZHlJbmNsdWRlZCI6ZmFsc2UsImh0bWxSZWFkIjp0cnVlLCJyaWdodHNSZXZpZXdSZXF1aXJlZCI6ZmFsc2UsInN0cnVjdHVyZSI6dHJ1ZSwidGV4dFNlYXJjaCI6dHJ1ZX0sImNvbnRlbnRNb2RlIjoib2ZmaWNpYWxfZGlyZWN0X2Rvd25sb2FkIiwiZG93bmxvYWQiOnsiY29tcHJlc3Npb24iOiJub25lIiwiY29udGVudEJ5dGVzIjo1MzI4MjksImNvbnRlbnRTaGEyNTYiOiIwYmU1MDFiMjFiNzkwYWU0ZmExZGIwY2ZlM2QzZWU5MzVhOTRmNjlkYzhlMGVmN2UzMmEwNDI1MGVhYTMwZjEzIiwiZG93bmxvYWRCeXRlcyI6NTMyODI5LCJkb3dubG9hZFNoYTI1NiI6IjBiZTUwMWIyMWI3OTBhZTRmYTFkYjBjZmUzZDNlZTkzNWE5NGY2OWRjOGUwZWY3ZTMyYTA0MjUwZWFhMzBmMTMiLCJtYXhpbXVtQ29udGVudEJ5dGVzIjoxMzQyMTc3MjgsIm1heGltdW1Eb3dubG9hZEJ5dGVzIjozMzU1NDQzMiwibWVkaWFUeXBlIjoidGV4dC9odG1sIiwicmVzb3VyY2VJZCI6Im9mZmljaWFsLTBiZTUwMWIyMWI3OTBhZTRmYTFkYjBjZmUzZDNlZTkzNWE5NGY2OWRjOGUwZWY3ZTMyYTA0MjUwZWFhMzBmMTMiLCJ1cmwiOiJodHRwczovL3d3dy5yZmMtZWRpdG9yLm9yZy9yZmMvcmZjOTI5My5odG1sIn0sImVkaXRpb25JZCI6ImlldGYtcmZjLTkyOTMtZW4iLCJpbmRleFJldmlzaW9uIjoxLCJsYW5ndWFnZSI6ImVuIiwibG9jYWxJbmRleFJlcXVpcmVkIjp0cnVlLCJudW1iZXIiOiJSRkMgOTI5MyIsIm9mZmljaWFsUGFnZSI6Imh0dHBzOi8vd3d3LnJmYy1lZGl0b3Iub3JnL2luZm8vcmZjOTI5MyIsInB1Ymxpc2hlZEF0IjoiMjAyMi0wOCIsInB1Ymxpc2hlciI6IlJGQyBFZGl0b3IgLyBJRVRGIiwicmVsYXRpb25zaGlwcyI6eyJlcnJhdGEiOiJodHRwczovL3d3dy5yZmMtZWRpdG9yLm9yZy9lcnJhdGEvcmZjOTI5MyIsIm9ic29sZXRlcyI6WyJpZXRmLXJmYy03OTMiLCJpZXRmLXJmYy04NzkiLCJpZXRmLXJmYy0yODczIiwiaWV0Zi1yZmMtNjA5MyIsImlldGYtcmZjLTY0MjkiLCJpZXRmLXJmYy02NTI4IiwiaWV0Zi1yZmMtNjY5MSJdLCJ1cGRhdGVzIjpbImlldGYtcmZjLTEwMTEiLCJpZXRmLXJmYy0xMTIyIiwiaWV0Zi1yZmMtNTk2MSJdfSwicmVsZWFzZSI6bnVsbCwic2tlbGV0b24iOnsiY29tcHJlc3Npb24iOiJnemlwIiwiY29udGVudEJ5dGVzIjoyMTU5LCJjb250ZW50U2hhMjU2IjoiNTQ0MTI4NmFlNWIwZGI1OGMxNDYxZWU3N2ZlNGFlMWY5YTkwZWUwODQ0MDJlYzA5MzhjZTc5N2MyYzQ0YTI1NiIsImRvd25sb2FkQnl0ZXMiOjU3OCwiZG93bmxvYWRTaGEyNTYiOiIyYWY3NTRhMzJmZGQ0MmZlMzY1MWZjYjNjNTYyM2RhNjMxMTc2NWE5MGVkNDhiYzkyOGE5ZThlNjBkYmQzMGU3IiwibWF4aW11bUNvbnRlbnRCeXRlcyI6NjcxMDg4NjQsIm1heGltdW1Eb3dubG9hZEJ5dGVzIjoxNjc3NzIxNiwibWVkaWFUeXBlIjoiYXBwbGljYXRpb24vanNvbiIsInJlc291cmNlSWQiOiJza2VsZXRvbi1yMS01NDQxMjg2YWU1YjBkYjU4YzE0NjFlZTc3ZmU0YWUxZjlhOTBlZTA4NDQwMmVjMDkzOGNlNzk3YzJjNDRhMjU2Lmpzb24uZ3oiLCJ1cmwiOiJodHRwczovL2V4YW1wbGUuaW52YWxpZC9yZWxlYXNlcy9yMS9za2VsZXRvbi1yMS01NDQxMjg2YWU1YjBkYjU4YzE0NjFlZTc3ZmU0YWUxZjlhOTBlZTA4NDQwMmVjMDkzOGNlNzk3YzJjNDRhMjU2Lmpzb24uZ3oifSwic291cmNlQXJjaGl2ZUZvcm1hdCI6InJmY19odG1sIiwic3BlY2lmaWNhdGlvbklkIjoiaWV0Zi1yZmMtOTI5MyIsInN0YXR1cyI6ImRvY3VtZW50X2F2YWlsYWJsZSIsInRpdGxlIjoiVHJhbnNtaXNzaW9uIENvbnRyb2wgUHJvdG9jb2wgKFRDUCkiLCJ2ZXJzaW9uIjoiOTI5MyJ9LHsiYWNxdWlyZWRBdCI6IjIwMjYtMTItMTBUMDg6NTg6MDMuMzA2NDEzKzAwOjAwIiwiYXJjaGl2ZU1lbWJlciI6IjI0NTAxLWhjMC5kb2N4IiwiYXJ0aWZhY3RJZCI6ImY4ZDVhNjcxOWJmYjMzYWZlNDE5NGExNGVhMzg5YmJhMjRjNTgyNTFmYmVjOGU1ZWM5N2YwNGZmMmNjNzQyOWUiLCJhcnRpZmFjdFNoYTI1NiI6ImY4ZDVhNjcxOWJmYjMzYWZlNDE5NGExNGVhMzg5YmJhMjRjNTgyNTFmYmVjOGU1ZWM5N2YwNGZmMmNjNzQyOWUiLCJhdmFpbGFiaWxpdHkiOiJzdHJ1Y3R1cmVfb25seSIsImNhcGFiaWxpdGllcyI6eyJhaUNvbnRleHQiOmZhbHNlLCJib2R5SW5jbHVkZWQiOmZhbHNlLCJodG1sUmVhZCI6ZmFsc2UsInJpZ2h0c1Jldmlld1JlcXVpcmVkIjp0cnVlLCJzdHJ1Y3R1cmUiOmZhbHNlLCJ0ZXh0U2VhcmNoIjpmYWxzZX0sImNvbnRlbnRNb2RlIjoib2ZmaWNpYWxfZGlyZWN0X2Rvd25sb2FkIiwiZG93bmxvYWQiOnsiY29tcHJlc3Npb24iOiJ6aXAiLCJjb250ZW50Qnl0ZXMiOjQzODcxMjcsImNvbnRlbnRTaGEyNTYiOiJmOGQ1YTY3MTliZmIzM2FmZTQxOTRhMTRlYTM4OWJiYTI0YzU4MjUxZmJlYzhlNWVjOTdmMDRmZjJjYzc0MjllIiwiZG93bmxvYWRCeXRlcyI6NDI3MjQxNiwiZG93bmxvYWRTaGEyNTYiOiIwOTljZWY0YTU5YTcwM2Q3NDQwOTY3MTdjYTgyZjFkMTZiODU0NWViMjRhODY4MTU1MjE4NzhlODVkODgwZTJjIiwibWF4aW11bUNvbnRlbnRCeXRlcyI6MTM0MjE3NzI4LCJtYXhpbXVtRG93bmxvYWRCeXRlcyI6MzM1NTQ0MzIsIm1lZGlhVHlwZSI6ImFwcGxpY2F0aW9uL3ZuZC5vcGVueG1sZm9ybWF0cy1vZmZpY2Vkb2N1bWVudC53b3JkcHJvY2Vzc2luZ21sLmRvY3VtZW50IiwicmVzb3VyY2VJZCI6Im9mZmljaWFsLWY4ZDVhNjcxOWJmYjMzYWZlNDE5NGExNGVhMzg5YmJhMjRjNTgyNTFmYmVjOGU1ZWM5N2YwNGZmMmNjNzQyOWUiLCJ1cmwiOiJodHRwczovL3d3dy4zZ3BwLm9yZy9mdHAvU3BlY3MvYXJjaGl2ZS8yNF9zZXJpZXMvMjQuNTAxLzI0NTAxLWhjMC56aXAifSwiZWRpdGlvbklkIjoiM2dwcC10cy0yNC41MDEtMTcuMTIuMC1lbiIsImluZGV4UmV2aXNpb24iOjEsImxhbmd1YWdlIjoiZW4iLCJsb2NhbEluZGV4UmVxdWlyZWQiOnRydWUsIm51bWJlciI6IlRTIDI0LjUwMSIsIm9mZmljaWFsUGFnZSI6Imh0dHBzOi8vd3d3LjNncHAub3JnL2Z0cC9TcGVjcy9hcmNoaXZlLzI0X3Nlcmllcy8yNC41MDEvIiwicHVibGlzaGVkQXQiOiIyMDIzLTA5IiwicHVibGlzaGVyIjoiM0dQUCIsInJlbGF0aW9uc2hpcHMiOnsiZXJyYXRhIjpudWxsLCJvYnNvbGV0ZXMiOltdLCJ1cGRhdGVzIjpbXX0sInJlbGVhc2UiOjE3LCJza2VsZXRvbiI6bnVsbCwic291cmNlQXJjaGl2ZUZvcm1hdCI6IjNncHBfZG9jeF96aXAiLCJzcGVjaWZpY2F0aW9uSWQiOiIzZ3BwLXRzLTI0LjUwMSIsInN0YXR1cyI6ImRvY3VtZW50X2F2YWlsYWJsZSIsInRpdGxlIjoiTm9uLUFjY2Vzcy1TdHJhdHVtIChOQVMpIHByb3RvY29sIGZvciA1RyBTeXN0ZW0gKDVHUyk7IFN0YWdlIDMiLCJ2ZXJzaW9uIjoiMTcuMTIuMCJ9LHsiYWNxdWlyZWRBdCI6IjIwMjYtMTItMTBUMDg6NTg6MDUuMzcxNzAxKzAwOjAwIiwiYXJjaGl2ZU1lbWJlciI6IjI0NTAxLWk4MC5kb2N4IiwiYXJ0aWZhY3RJZCI6ImM4OGM2NGQzODZkYWMyMTllMWQ5MWY4NzJkOGQzMzA5MjdjNjRjZjgyOWNiOTA1ODFlOTMxZWFiMTkwNzQ4MzIiLCJhcnRpZmFjdFNoYTI1NiI6ImM4OGM2NGQzODZkYWMyMTllMWQ5MWY4NzJkOGQzMzA5MjdjNjRjZjgyOWNiOTA1ODFlOTMxZWFiMTkwNzQ4MzIiLCJhdmFpbGFiaWxpdHkiOiJzdHJ1Y3R1cmVfb25seSIsImNhcGFiaWxpdGllcyI6eyJhaUNvbnRleHQiOmZhbHNlLCJib2R5SW5jbHVkZWQiOmZhbHNlLCJodG1sUmVhZCI6ZmFsc2UsInJpZ2h0c1Jldmlld1JlcXVpcmVkIjp0cnVlLCJzdHJ1Y3R1cmUiOmZhbHNlLCJ0ZXh0U2VhcmNoIjpmYWxzZX0sImNvbnRlbnRNb2RlIjoib2ZmaWNpYWxfZGlyZWN0X2Rvd25sb2FkIiwiZG93bmxvYWQiOnsiY29tcHJlc3Npb24iOiJ6aXAiLCJjb250ZW50Qnl0ZXMiOjQ5MTM2NTYsImNvbnRlbnRTaGEyNTYiOiJjODhjNjRkMzg2ZGFjMjE5ZTFkOTFmODcyZDhkMzMwOTI3YzY0Y2Y4MjljYjkwNTgxZTkzMWVhYjE5MDc0ODMyIiwiZG93bmxvYWRCeXRlcyI6NDc4NDU2MSwiZG93bmxvYWRTaGEyNTYiOiI5NDVhMGZjMzI2NzBmNWExNjBjMWE5YmIzNzU3ZTM5NzhhMTQ1ZTQ0NGQ0YjVlNGEyMmEzMzFjMTI0ODI5M2ViIiwibWF4aW11bUNvbnRlbnRCeXRlcyI6MTM0MjE3NzI4LCJtYXhpbXVtRG93bmxvYWRCeXRlcyI6MzM1NTQ0MzIsIm1lZGlhVHlwZSI6ImFwcGxpY2F0aW9uL3ZuZC5vcGVueG1sZm9ybWF0cy1vZmZpY2Vkb2N1bWVudC53b3JkcHJvY2Vzc2luZ21sLmRvY3VtZW50IiwicmVzb3VyY2VJZCI6Im9mZmljaWFsLWM4OGM2NGQzODZkYWMyMTllMWQ5MWY4NzJkOGQzMzA5MjdjNjRjZjgyOWNiOTA1ODFlOTMxZWFiMTkwNzQ4MzIiLCJ1cmwiOiJodHRwczovL3d3dy4zZ3BwLm9yZy9mdHAvU3BlY3MvYXJjaGl2ZS8yNF9zZXJpZXMvMjQuNTAxLzI0NTAxLWk4MC56aXAifSwiZWRpdGlvbklkIjoiM2dwcC10cy0yNC41MDEtMTguOC4wLWVuIiwiaW5kZXhSZXZpc2lvbiI6MSwibGFuZ3VhZ2UiOiJlbiIsImxvY2FsSW5kZXhSZXF1aXJlZCI6dHJ1ZSwibnVtYmVyIjoiVFMgMjQuNTAxIiwib2ZmaWNpYWxQYWdlIjoiaHR0cHM6Ly93d3cuM2dwcC5vcmcvZnRwL1NwZWNzL2FyY2hpdmUvMjRfc2VyaWVzLzI0LjUwMS8iLCJwdWJsaXNoZWRBdCI6IjIwMjQtMDkiLCJwdWJsaXNoZXIiOiIzR1BQIiwicmVsYXRpb25zaGlwcyI6eyJlcnJhdGEiOm51bGwsIm9ic29sZXRlcyI6W10sInVwZGF0ZXMiOltdfSwicmVsZWFzZSI6MTgsInNrZWxldG9uIjpudWxsLCJzb3VyY2VBcmNoaXZlRm9ybWF0IjoiM2dwcF9kb2N4X3ppcCIsInNwZWNpZmljYXRpb25JZCI6IjNncHAtdHMtMjQuNTAxIiwic3RhdHVzIjoiZG9jdW1lbnRfYXZhaWxhYmxlIiwidGl0bGUiOiJOb24tQWNjZXNzLVN0cmF0dW0gKE5BUykgcHJvdG9jb2wgZm9yIDVHIFN5c3RlbSAoNUdTKTsgU3RhZ2UgMyIsInZlcnNpb24iOiIxOC44LjAifV0sIm1hcHBpbmdQYWNrYWdlcyI6W3siZGVwZW5kZW5jaWVzIjpbeyJhcnRpZmFjdFNoYTI1NiI6IjBiZTUwMWIyMWI3OTBhZTRmYTFkYjBjZmUzZDNlZTkzNWE5NGY2OWRjOGUwZWY3ZTMyYTA0MjUwZWFhMzBmMTMiLCJlZGl0aW9uSWQiOiJpZXRmLXJmYy05MjkzLWVuIiwiaW5kZXhSZXZpc2lvbiI6MSwicmVxdWlyZXNMb2NhbEluZGV4Ijp0cnVlfV0sIm1hcHBpbmdSZXZpc2lvbiI6MSwibmF0aXZlQnVpbGRJZCI6IndpcmVzaGFyay01LjAuMC1yMToxY2RiZmRiNDBiMjFjNDE0IiwibmF0aXZlVmVyc2lvbiI6IjUuMC4wIiwicHJvdG9jb2xGYW1pbHkiOiJ0Y3AiLCJyZXNvdXJjZSI6eyJjb21wcmVzc2lvbiI6Imd6aXAiLCJjb250ZW50Qnl0ZXMiOjc3NjEzLCJjb250ZW50U2hhMjU2IjoiYzY0NjZjZGRmMDQ4YjVkZjk2NmM5YTVkYzA4ODc2MGUyYjBkMTQzNjhkMTFlNDMzNDU1YjZmYTI4NWZjNjI1NSIsImRvd25sb2FkQnl0ZXMiOjg0MzQsImRvd25sb2FkU2hhMjU2IjoiZjA3ZGUyM2E4Yzk0MWM0OWU4YWM5MTQ2MDkyNzcyMGRlNDRhMDU0NTc0ODhiZjY1ZTZhMjVhOTQzYmYxYzc1MyIsIm1heGltdW1Db250ZW50Qnl0ZXMiOjY3MTA4ODY0LCJtYXhpbXVtRG93bmxvYWRCeXRlcyI6MTY3NzcyMTYsIm1lZGlhVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJyZXNvdXJjZUlkIjoibWFwcGluZy10Y3AtcjEtYzY0NjZjZGRmMDQ4YjVkZjk2NmM5YTVkYzA4ODc2MGUyYjBkMTQzNjhkMTFlNDMzNDU1YjZmYTI4NWZjNjI1NS5qc29uLmd6IiwidXJsIjoiaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvcmVsZWFzZXMvcjEvbWFwcGluZy10Y3AtcjEtYzY0NjZjZGRmMDQ4YjVkZjk2NmM5YTVkYzA4ODc2MGUyYjBkMTQzNjhkMTFlNDMzNDU1YjZmYTI4NWZjNjI1NS5qc29uLmd6In19LHsiZGVwZW5kZW5jaWVzIjpbeyJhcnRpZmFjdFNoYTI1NiI6ImY4ZDVhNjcxOWJmYjMzYWZlNDE5NGExNGVhMzg5YmJhMjRjNTgyNTFmYmVjOGU1ZWM5N2YwNGZmMmNjNzQyOWUiLCJlZGl0aW9uSWQiOiIzZ3BwLXRzLTI0LjUwMS0xNy4xMi4wLWVuIiwiaW5kZXhSZXZpc2lvbiI6MSwicmVxdWlyZXNMb2NhbEluZGV4Ijp0cnVlfSx7ImFydGlmYWN0U2hhMjU2IjoiYzg4YzY0ZDM4NmRhYzIxOWUxZDkxZjg3MmQ4ZDMzMDkyN2M2NGNmODI5Y2I5MDU4MWU5MzFlYWIxOTA3NDgzMiIsImVkaXRpb25JZCI6IjNncHAtdHMtMjQuNTAxLTE4LjguMC1lbiIsImluZGV4UmV2aXNpb24iOjEsInJlcXVpcmVzTG9jYWxJbmRleCI6dHJ1ZX1dLCJtYXBwaW5nUmV2aXNpb24iOjEsIm5hdGl2ZUJ1aWxkSWQiOiJ3aXJlc2hhcmstNS4wLjAtcjE6MWNkYmZkYjQwYjIxYzQxNCIsIm5hdGl2ZVZlcnNpb24iOiI1LjAuMCIsInByb3RvY29sRmFtaWx5IjoibmFzLTVncyIsInJlc291cmNlIjp7ImNvbXByZXNzaW9uIjoiZ3ppcCIsImNvbnRlbnRCeXRlcyI6MTg5MDgzLCJjb250ZW50U2hhMjU2IjoiYTI1ZjA1MzdlNjc2NDAwMWE5NGU1ZGVlMjlkOTIxOTIzZDE4OGY5ZWMxZGU1YjM2MWFhZmUzNjNkZjQyZjE3YyIsImRvd25sb2FkQnl0ZXMiOjE1MDUzLCJkb3dubG9hZFNoYTI1NiI6IjA2YzNjZDNjMmYyNGQ3NTE0ZGYyNTViN2QxYWEwNWVmNDIxNmYxZjM2YmE3YTEwNTIyZjJkYjk2NTY3M2M1NjQiLCJtYXhpbXVtQ29udGVudEJ5dGVzIjo2NzEwODg2NCwibWF4aW11bURvd25sb2FkQnl0ZXMiOjE2Nzc3MjE2LCJtZWRpYVR5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwicmVzb3VyY2VJZCI6Im1hcHBpbmctbmFzLTVncy1yMS1hMjVmMDUzN2U2NzY0MDAxYTk0ZTVkZWUyOWQ5MjE5MjNkMTg4ZjllYzFkZTViMzYxYWFmZTM2M2RmNDJmMTdjLmpzb24uZ3oiLCJ1cmwiOiJodHRwczovL2V4YW1wbGUuaW52YWxpZC9yZWxlYXNlcy9yMS9tYXBwaW5nLW5hcy01Z3MtcjEtYTI1ZjA1MzdlNjc2NDAwMWE5NGU1ZGVlMjlkOTIxOTIzZDE4OGY5ZWMxZGU1YjM2MWFhZmUzNjNkZjQyZjE3Yy5qc29uLmd6In19XSwibWluaW11bUFwcFZlcnNpb24iOiIyLjAuMCIsInByb3RvY29sUm91dGVzIjpbeyJlZGl0aW9uSWRzIjpbImlldGYtcmZjLTkyOTMtZW4iXSwiZmllbGRQcmVmaXhlcyI6WyJ0Y3AuIl0sIm1hcHBpbmdQcm90b2NvbCI6InRjcCIsInByb3RvY29sIjoidGNwIn0seyJlZGl0aW9uSWRzIjpbIjNncHAtdHMtMjQuNTAxLTE3LjEyLjAtZW4iLCIzZ3BwLXRzLTI0LjUwMS0xOC44LjAtZW4iXSwiZmllbGRQcmVmaXhlcyI6WyJuYXMtNWdzLiJdLCJtYXBwaW5nUHJvdG9jb2wiOiJuYXMtNWdzIiwicHJvdG9jb2wiOiJuYXMtNWdzIn1dLCJwdWJsaWNLZXlzIjpbeyJhbGdvcml0aG0iOiJTSEEyNTZ3aXRoUlNBIiwia2V5SWQiOiJmaXh0dXJlLW9ubHktMSIsInNwa2lCYXNlNjQiOiJNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DQVE4QU1JSUJDZ0tDQVFFQXEvMU5TWmQwQlJBcDQzNW8xaUtqdTJleWQzVVNoR3ZRdHZTZm1nMUtMNFlYOGpuRTZ3RDhQSGpDVzYzdlhOdk5Yd1A0UFpYMUVoM0V2YlVRMmJ2TUcyNUdjeFM0cGxVVnVTN1M4blEzbEFNVUF5SjJ6d3U5YmgzZnl6YUZVZUFFT3lScVhaNFk3MG9kWEdCN0VLTm9WY1pWbXM1U0RWblY2TE9kZ1RXMFRaaTExck9KZVRCRzhLbUw4eXBSdkh1YXZXZy9SdGhQUGM5ZHVuOEszQlFwNnNuaDRkd3FqbW12c0YweFp2MWFLSWw0YmhuUXplNXpYeUsxeWJUZVRjamVJNzRTTE9KK3JTb05NZFplaC84eFJCNTlZSytEbEROY3d1Wi9YRFh6blR1OEQ1K3dNdXArNFRxbFIxcENjblBVUWNTczYwR2pqcE5MaTFKZTh2aGNwUUlEQVFBQiJ9LHsiYWxnb3JpdGhtIjoiU0hBMjU2d2l0aFJTQSIsImtleUlkIjoiZml4dHVyZS1vbmx5LTIiLCJzcGtpQmFzZTY0IjoiTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUF5czNVZTlrcWxMcTRzaW5SeVBoMXhKVHFDWFVzYnZhR0dLTmJad0k4SXFheno2cGNucEN0TzQ3WmtiQ0NRcDROSG5UY1dkVlVMOGlpbU5vOTI0ckxnMFEvVlV6QkR5b1Y4YWRZKzlLSDVneHJ1d1hZaEkwY0xNcXVOWWozTXV3WlcvQlRTNEJSU3dLbHM5emRXRkU2eFVIL2Q4NFgyVmFyMkdIRFJSQzArL0NsU0dKZGxyN2ZGRVlGd3RZby9xNXJSclljU0VZWlBEeEZoMlBhMDZ2dkErOHh1QmRZcHVMa0x3ZXYwcmhZUjNxN2tQc0dYODFhbWlGdlRKbnhpTWY2MDhZWjl1SXl3bVFYcVlXeUdjUGk3cTNMUmZUK29ZeFBmWDVFb1RnMjBwNU9neGdZNVAyN1JkM29KQTkzWStyZjMxQzBqbklOUVlQYkQzd1psU3FFQndJREFRQUIifV0sInB1Ymxpc2hlZEF0IjoiMjAyNi0xMi0xMFQwMDowMDowMFoiLCJzY2hlbWFWZXJzaW9uIjoxfQ==",
+  "catalogs": [
+    {
+      "build": {
+        "inputHashes": {},
+        "sourceMode": "fixture"
+      },
+      "catalogRevision": 1,
+      "documentArtifacts": [
+        {
+          "acquiredAt": "2026-12-10T08:56:44.468315+00:00",
+          "archiveMember": null,
+          "artifactId": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 263696,
+            "contentSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "downloadBytes": 263696,
+            "downloadSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/plain",
+            "resourceId": "official-6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.txt"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_txt",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:56:44.965857+00:00",
+          "archiveMember": null,
+          "artifactId": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": true,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 532829,
+            "contentSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "downloadBytes": 532829,
+            "downloadSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/html",
+            "resourceId": "official-0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 2159,
+            "contentSha256": "5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256",
+            "downloadBytes": 578,
+            "downloadSha256": "2af754a32fdd42fe3651fcb3c5623da6311765a90ed48bc928a9e8e60dbd30e7",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_html",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:03.306413+00:00",
+          "archiveMember": "24501-hc0.docx",
+          "artifactId": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4387127,
+            "contentSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "downloadBytes": 4272416,
+            "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip"
+          },
+          "editionId": "3gpp-ts-24.501-17.12.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2023-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 17,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "17.12.0"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:05.371701+00:00",
+          "archiveMember": "24501-i80.docx",
+          "artifactId": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4913656,
+            "contentSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "downloadBytes": 4784561,
+            "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip"
+          },
+          "editionId": "3gpp-ts-24.501-18.8.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2024-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 18,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "18.8.0"
+        }
+      ],
+      "mappingPackages": [
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+              "editionId": "ietf-rfc-9293-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "tcp",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 77613,
+            "contentSha256": "c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255",
+            "downloadBytes": 8434,
+            "downloadSha256": "f07de23a8c941c49e8ac91460927720de44a05457488bf65e6a25a943bf1c753",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz"
+          }
+        },
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+              "editionId": "3gpp-ts-24.501-17.12.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            },
+            {
+              "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+              "editionId": "3gpp-ts-24.501-18.8.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "nas-5gs",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 189083,
+            "contentSha256": "a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c",
+            "downloadBytes": 15053,
+            "downloadSha256": "06c3cd3c2f24d7514df255b7d1aa05ef4216f1f36ba7a10522f2db965673c564",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz"
+          }
+        }
+      ],
+      "minimumAppVersion": "2.0.0",
+      "protocolRoutes": [
+        {
+          "editionIds": [
+            "ietf-rfc-9293-en"
+          ],
+          "fieldPrefixes": [
+            "tcp."
+          ],
+          "mappingProtocol": "tcp",
+          "protocol": "tcp"
+        },
+        {
+          "editionIds": [
+            "3gpp-ts-24.501-17.12.0-en",
+            "3gpp-ts-24.501-18.8.0-en"
+          ],
+          "fieldPrefixes": [
+            "nas-5gs."
+          ],
+          "mappingProtocol": "nas-5gs",
+          "protocol": "nas-5gs"
+        }
+      ],
+      "publicKeys": [
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-1",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB"
+        },
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-2",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+        }
+      ],
+      "publishedAt": "2026-12-10T00:00:00Z",
+      "schemaVersion": 1,
+      "signature": {
+        "algorithm": "SHA256withRSA",
+        "keyId": "fixture-only-1",
+        "value": "lf69gUIkVeLI5ygDhZyVZpd6p7FuOkXhoWUzZy+J2B+Bk63vCJv3/7QV3+yY2PxOhdxZEhCw1LgdLRcpvkJrg09VGBNRdbIy66h9BHuyEhLYIw46/7u92F5WoYKn6/KNwwI7fjQddHarAsI5oboSO3+YbiERLxFFxBO9tR0kZ+bpmS5IkFYsE/guUOhJkubrU5086hbabCDeWK/hSBlSfrx3gc/9VB9BVSObwIax6/rEWLOwXh0OFtPvWUsyp7nwl1j039vJunq2lSTdqORJoHCk5vgPxMGUVhqxxAl/rmqntnk9T3qYDkKu5h8yhxRywSC9HKKN9NyEfOdNM2kFdg=="
+      }
+    },
+    {
+      "build": {
+        "inputHashes": {},
+        "sourceMode": "fixture"
+      },
+      "catalogRevision": 1,
+      "documentArtifacts": [
+        {
+          "acquiredAt": "2026-12-10T08:56:44.468315+00:00",
+          "archiveMember": null,
+          "artifactId": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 263696,
+            "contentSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "downloadBytes": 263696,
+            "downloadSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/plain",
+            "resourceId": "official-6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.txt"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_txt",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:56:44.965857+00:00",
+          "archiveMember": null,
+          "artifactId": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": true,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 532829,
+            "contentSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "downloadBytes": 532829,
+            "downloadSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/html",
+            "resourceId": "official-0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 2159,
+            "contentSha256": "5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256",
+            "downloadBytes": 578,
+            "downloadSha256": "2af754a32fdd42fe3651fcb3c5623da6311765a90ed48bc928a9e8e60dbd30e7",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_html",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:03.306413+00:00",
+          "archiveMember": "24501-hc0.docx",
+          "artifactId": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4387127,
+            "contentSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "downloadBytes": 4272416,
+            "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip"
+          },
+          "editionId": "3gpp-ts-24.501-17.12.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2023-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 17,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "17.12.0"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:05.371701+00:00",
+          "archiveMember": "24501-i80.docx",
+          "artifactId": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4913656,
+            "contentSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "downloadBytes": 4784561,
+            "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip"
+          },
+          "editionId": "3gpp-ts-24.501-18.8.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2024-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 18,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "18.8.0"
+        }
+      ],
+      "mappingPackages": [
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+              "editionId": "ietf-rfc-9293-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "tcp",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 77613,
+            "contentSha256": "c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255",
+            "downloadBytes": 8434,
+            "downloadSha256": "f07de23a8c941c49e8ac91460927720de44a05457488bf65e6a25a943bf1c753",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz"
+          }
+        },
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+              "editionId": "3gpp-ts-24.501-17.12.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            },
+            {
+              "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+              "editionId": "3gpp-ts-24.501-18.8.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "nas-5gs",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 189083,
+            "contentSha256": "a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c",
+            "downloadBytes": 15053,
+            "downloadSha256": "06c3cd3c2f24d7514df255b7d1aa05ef4216f1f36ba7a10522f2db965673c564",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz"
+          }
+        }
+      ],
+      "minimumAppVersion": "2.0.0",
+      "protocolRoutes": [
+        {
+          "editionIds": [
+            "ietf-rfc-9293-en"
+          ],
+          "fieldPrefixes": [
+            "tcp."
+          ],
+          "mappingProtocol": "tcp",
+          "protocol": "tcp"
+        },
+        {
+          "editionIds": [
+            "3gpp-ts-24.501-17.12.0-en",
+            "3gpp-ts-24.501-18.8.0-en"
+          ],
+          "fieldPrefixes": [
+            "nas-5gs."
+          ],
+          "mappingProtocol": "nas-5gs",
+          "protocol": "nas-5gs"
+        }
+      ],
+      "publicKeys": [
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-1",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB"
+        },
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-2",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+        }
+      ],
+      "publishedAt": "2026-12-10T00:00:00Z",
+      "schemaVersion": 1,
+      "signature": {
+        "algorithm": "SHA256withRSA",
+        "keyId": "fixture-only-2",
+        "value": "ZYjKmUr9n1xD8+TpS/5Ihb00VPawvEYt/gSuO7NW0jLtDUjUpy3ukG76Uy/Gg6VU3a+tuaNEuviP7kiBB5Yrge+W38/W8ME1DBq2NrcVgquZsyBmEIz+rErkCQ5FtkV34MMw2SVbTCqypZP43qdE3Tu31bYZydABVbZ7jj4A4btuKJMXgexsYy7p8p6mZOmUiPl8eDClrIjAGB+6Wra9eBC1XCJEhUj4gVi/TPF9hsFfSJiRbTkj7fEQvBuFunBdpMdySp6NCdJjnWqF0jlQ7ZYnKTniAbZah64qCGSU8S1gQfmcTy/75iY9Tva572m9bcUb5IstJJWmDMoqQxejqQ=="
+      }
+    }
+  ],
+  "fixtureOnly": true,
+  "invalidCatalogs": [
+    {
+      "build": {
+        "inputHashes": {},
+        "sourceMode": "fixture"
+      },
+      "catalogRevision": 1,
+      "documentArtifacts": [
+        {
+          "acquiredAt": "2026-12-10T08:56:44.468315+00:00",
+          "archiveMember": null,
+          "artifactId": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 263696,
+            "contentSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "downloadBytes": 263696,
+            "downloadSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/plain",
+            "resourceId": "official-6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.txt"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_txt",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:56:44.965857+00:00",
+          "archiveMember": null,
+          "artifactId": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": true,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 532829,
+            "contentSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "downloadBytes": 532829,
+            "downloadSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/html",
+            "resourceId": "official-0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 2159,
+            "contentSha256": "5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256",
+            "downloadBytes": 578,
+            "downloadSha256": "2af754a32fdd42fe3651fcb3c5623da6311765a90ed48bc928a9e8e60dbd30e7",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_html",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:03.306413+00:00",
+          "archiveMember": "24501-hc0.docx",
+          "artifactId": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4387127,
+            "contentSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "downloadBytes": 4272416,
+            "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip"
+          },
+          "editionId": "3gpp-ts-24.501-17.12.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2023-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 17,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "17.12.0"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:05.371701+00:00",
+          "archiveMember": "24501-i80.docx",
+          "artifactId": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4913656,
+            "contentSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "downloadBytes": 4784561,
+            "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip"
+          },
+          "editionId": "3gpp-ts-24.501-18.8.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2024-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 18,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "18.8.0"
+        }
+      ],
+      "mappingPackages": [
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+              "editionId": "ietf-rfc-9293-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "tcp",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 77613,
+            "contentSha256": "c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255",
+            "downloadBytes": 8434,
+            "downloadSha256": "f07de23a8c941c49e8ac91460927720de44a05457488bf65e6a25a943bf1c753",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz"
+          }
+        },
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+              "editionId": "3gpp-ts-24.501-17.12.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            },
+            {
+              "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+              "editionId": "3gpp-ts-24.501-18.8.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "nas-5gs",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 189083,
+            "contentSha256": "a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c",
+            "downloadBytes": 15053,
+            "downloadSha256": "06c3cd3c2f24d7514df255b7d1aa05ef4216f1f36ba7a10522f2db965673c564",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz"
+          }
+        }
+      ],
+      "minimumAppVersion": "2.0.0",
+      "protocolRoutes": [
+        {
+          "editionIds": [
+            "ietf-rfc-9293-en"
+          ],
+          "fieldPrefixes": [
+            "tcp."
+          ],
+          "mappingProtocol": "tcp",
+          "protocol": "tcp"
+        },
+        {
+          "editionIds": [
+            "3gpp-ts-24.501-17.12.0-en",
+            "3gpp-ts-24.501-18.8.0-en"
+          ],
+          "fieldPrefixes": [
+            "nas-5gs."
+          ],
+          "mappingProtocol": "nas-5gs",
+          "protocol": "nas-5gs"
+        }
+      ],
+      "publicKeys": [
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-1",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB"
+        },
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-2",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+        }
+      ],
+      "publishedAt": "2026-12-10T00:00:00Z",
+      "schemaVersion": 2,
+      "signature": {
+        "algorithm": "SHA256withRSA",
+        "keyId": "fixture-only-1",
+        "value": "n/DoJo2VyXbNEMMVss3RQQXnKvwb/Hw0jmQl7h7l2xVahIIYY39E7qFcKQpnujRVjSnmgwOx/u5j/Zl1UXPFstXjDymGor0qsXrDyXmA7y30bizqrO41cmyoJZkBjapR4/m2CUftwu6QCCu00HG2B0ceXVVdtbibWYe8RB/y4nO4LEZoX4igOk/7/GN+DQ+0DXazHme/p9//H0SsLiFgblI51xnLTygmO37PEnEZz7p7rI6M+So91Eblc91MxUCiJA4rEL/csZLIlf3N3KXgiz5miCLHm2ebnfDxpBpIYR1OQOJsth82ELFe6aR59pv5kOYzBwL8gFw7Wwrk073zuw=="
+      }
+    },
+    {
+      "build": {
+        "inputHashes": {},
+        "sourceMode": "fixture"
+      },
+      "catalogRevision": 1,
+      "documentArtifacts": [
+        {
+          "acquiredAt": "2026-12-10T08:56:44.468315+00:00",
+          "archiveMember": null,
+          "artifactId": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 263696,
+            "contentSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "downloadBytes": 263696,
+            "downloadSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/plain",
+            "resourceId": "official-6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.txt"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_txt",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:56:44.965857+00:00",
+          "archiveMember": null,
+          "artifactId": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": true,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 532829,
+            "contentSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "downloadBytes": 532829,
+            "downloadSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/html",
+            "resourceId": "official-0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 2159,
+            "contentSha256": "5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256",
+            "downloadBytes": 578,
+            "downloadSha256": "2af754a32fdd42fe3651fcb3c5623da6311765a90ed48bc928a9e8e60dbd30e7",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_html",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:03.306413+00:00",
+          "archiveMember": "24501-hc0.docx",
+          "artifactId": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4387127,
+            "contentSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "downloadBytes": 4272416,
+            "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip"
+          },
+          "editionId": "3gpp-ts-24.501-17.12.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2023-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 17,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "17.12.0"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:05.371701+00:00",
+          "archiveMember": "24501-i80.docx",
+          "artifactId": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4913656,
+            "contentSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "downloadBytes": 4784561,
+            "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip"
+          },
+          "editionId": "3gpp-ts-24.501-18.8.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2024-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 18,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "18.8.0"
+        }
+      ],
+      "mappingPackages": [
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+              "editionId": "ietf-rfc-9293-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "tcp",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 77613,
+            "contentSha256": "c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255",
+            "downloadBytes": 8434,
+            "downloadSha256": "f07de23a8c941c49e8ac91460927720de44a05457488bf65e6a25a943bf1c753",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz"
+          }
+        },
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+              "editionId": "3gpp-ts-24.501-17.12.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            },
+            {
+              "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+              "editionId": "3gpp-ts-24.501-18.8.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "nas-5gs",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 189083,
+            "contentSha256": "a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c",
+            "downloadBytes": 15053,
+            "downloadSha256": "06c3cd3c2f24d7514df255b7d1aa05ef4216f1f36ba7a10522f2db965673c564",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz"
+          }
+        }
+      ],
+      "minimumAppVersion": "2.0.0",
+      "protocolRoutes": [
+        {
+          "editionIds": [
+            "ietf-rfc-9293-en"
+          ],
+          "fieldPrefixes": [
+            "tcp."
+          ],
+          "mappingProtocol": "tcp",
+          "protocol": "tcp"
+        },
+        {
+          "editionIds": [
+            "3gpp-ts-24.501-17.12.0-en",
+            "3gpp-ts-24.501-18.8.0-en"
+          ],
+          "fieldPrefixes": [
+            "nas-5gs."
+          ],
+          "mappingProtocol": "nas-5gs",
+          "protocol": "nas-5gs"
+        }
+      ],
+      "publicKeys": [
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-1",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB"
+        },
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-2",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+        }
+      ],
+      "publishedAt": "2026-12-10T00:00:00Z",
+      "schemaVersion": 1,
+      "signature": {
+        "algorithm": "SHA256withRSA",
+        "keyId": "fixture-only-1",
+        "value": "MZ6rrGtEQkQZjF0qbmXgswNNr6E+2K/uRMNITTwckXk35hkdeHDXWuO62sLJG6HnvsLEJVIQ/eyjrGqa5tJ8/P6TbAUFqhJhOclkYYzBDUvaOMnmwQX8o/DDpVdzv/F72n+D8I4qCvASubpPLT0YkgW9nSMZKOH4f15/s7clpTJ7aNo/7GOPp3Aw3SlsL4Qm2fgzmpkB/MdJ5dQGxnKAzKbz5/QhaEdVdp6kn+XncuiCBfzidc6B1wHPOpPO129JynP+SA01szHwCaTu/UdTI1n3X7yhUwlnekU7izu89yWaNzujdX1n5wGj/p8VQ8OMQcZPh1Ii9M9dLQcZNQRwcA=="
+      },
+      "unknown": true
+    },
+    {
+      "build": {
+        "inputHashes": {},
+        "sourceMode": "fixture"
+      },
+      "catalogRevision": 1,
+      "documentArtifacts": [
+        {
+          "acquiredAt": "2026-12-10T08:56:44.468315+00:00",
+          "archiveMember": null,
+          "artifactId": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 263696,
+            "contentSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "downloadBytes": 263696,
+            "downloadSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/plain",
+            "resourceId": "official-6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.txt"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_txt",
+          "specificationId": "ietf-rfc-9293",
+          "status": "unknown",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:56:44.965857+00:00",
+          "archiveMember": null,
+          "artifactId": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": true,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 532829,
+            "contentSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "downloadBytes": 532829,
+            "downloadSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/html",
+            "resourceId": "official-0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 2159,
+            "contentSha256": "5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256",
+            "downloadBytes": 578,
+            "downloadSha256": "2af754a32fdd42fe3651fcb3c5623da6311765a90ed48bc928a9e8e60dbd30e7",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_html",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:03.306413+00:00",
+          "archiveMember": "24501-hc0.docx",
+          "artifactId": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4387127,
+            "contentSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "downloadBytes": 4272416,
+            "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip"
+          },
+          "editionId": "3gpp-ts-24.501-17.12.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2023-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 17,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "17.12.0"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:05.371701+00:00",
+          "archiveMember": "24501-i80.docx",
+          "artifactId": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4913656,
+            "contentSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "downloadBytes": 4784561,
+            "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip"
+          },
+          "editionId": "3gpp-ts-24.501-18.8.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2024-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 18,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "18.8.0"
+        }
+      ],
+      "mappingPackages": [
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+              "editionId": "ietf-rfc-9293-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "tcp",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 77613,
+            "contentSha256": "c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255",
+            "downloadBytes": 8434,
+            "downloadSha256": "f07de23a8c941c49e8ac91460927720de44a05457488bf65e6a25a943bf1c753",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz"
+          }
+        },
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+              "editionId": "3gpp-ts-24.501-17.12.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            },
+            {
+              "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+              "editionId": "3gpp-ts-24.501-18.8.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "nas-5gs",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 189083,
+            "contentSha256": "a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c",
+            "downloadBytes": 15053,
+            "downloadSha256": "06c3cd3c2f24d7514df255b7d1aa05ef4216f1f36ba7a10522f2db965673c564",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz"
+          }
+        }
+      ],
+      "minimumAppVersion": "2.0.0",
+      "protocolRoutes": [
+        {
+          "editionIds": [
+            "ietf-rfc-9293-en"
+          ],
+          "fieldPrefixes": [
+            "tcp."
+          ],
+          "mappingProtocol": "tcp",
+          "protocol": "tcp"
+        },
+        {
+          "editionIds": [
+            "3gpp-ts-24.501-17.12.0-en",
+            "3gpp-ts-24.501-18.8.0-en"
+          ],
+          "fieldPrefixes": [
+            "nas-5gs."
+          ],
+          "mappingProtocol": "nas-5gs",
+          "protocol": "nas-5gs"
+        }
+      ],
+      "publicKeys": [
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-1",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB"
+        },
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-2",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+        }
+      ],
+      "publishedAt": "2026-12-10T00:00:00Z",
+      "schemaVersion": 1,
+      "signature": {
+        "algorithm": "SHA256withRSA",
+        "keyId": "fixture-only-1",
+        "value": "kEfFlJ/VNKShIvjT7RqgZBpmN7qH2qM85vRitwcePTGXpmKMYsMFBtB1/EiNp73v8NOmn4jVd1XVKbQvknkhMEitf2A7Jyg1XmA67XYRveyM6OYwh/IsU65LpcP9l2ZemyWw1HaGsgoXLMctep4PZZG+1Yu6dCZ4hoNrMwfWu3pO5TURdpzchmnuxkYZaNbVu2VnDuT63wPfM2X5LGkKeR98fgOOqxSpNJx+czasu6lG3CmaAsHj4LvcbA4ED9pTgBEVpmO1CgdJP4qWnoMv7YTIoW0H7gBJKumDotEPEzY/U/qS5KLazDDVQwRY9UEabzjS3JwQ705198jXdRZLRw=="
+      }
+    },
+    {
+      "build": {
+        "inputHashes": {},
+        "sourceMode": "fixture"
+      },
+      "catalogRevision": 1,
+      "documentArtifacts": [
+        {
+          "acquiredAt": "2026-12-10T08:56:44.468315+00:00",
+          "archiveMember": null,
+          "artifactId": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "availability": "structure_only",
+          "bodyText": "forbidden",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 263696,
+            "contentSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "downloadBytes": 263696,
+            "downloadSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/plain",
+            "resourceId": "official-6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.txt"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_txt",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:56:44.965857+00:00",
+          "archiveMember": null,
+          "artifactId": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": true,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 532829,
+            "contentSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "downloadBytes": 532829,
+            "downloadSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/html",
+            "resourceId": "official-0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 2159,
+            "contentSha256": "5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256",
+            "downloadBytes": 578,
+            "downloadSha256": "2af754a32fdd42fe3651fcb3c5623da6311765a90ed48bc928a9e8e60dbd30e7",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_html",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:03.306413+00:00",
+          "archiveMember": "24501-hc0.docx",
+          "artifactId": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4387127,
+            "contentSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "downloadBytes": 4272416,
+            "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip"
+          },
+          "editionId": "3gpp-ts-24.501-17.12.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2023-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 17,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "17.12.0"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:05.371701+00:00",
+          "archiveMember": "24501-i80.docx",
+          "artifactId": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4913656,
+            "contentSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "downloadBytes": 4784561,
+            "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip"
+          },
+          "editionId": "3gpp-ts-24.501-18.8.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2024-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 18,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "18.8.0"
+        }
+      ],
+      "mappingPackages": [
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+              "editionId": "ietf-rfc-9293-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "tcp",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 77613,
+            "contentSha256": "c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255",
+            "downloadBytes": 8434,
+            "downloadSha256": "f07de23a8c941c49e8ac91460927720de44a05457488bf65e6a25a943bf1c753",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz"
+          }
+        },
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+              "editionId": "3gpp-ts-24.501-17.12.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            },
+            {
+              "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+              "editionId": "3gpp-ts-24.501-18.8.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "nas-5gs",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 189083,
+            "contentSha256": "a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c",
+            "downloadBytes": 15053,
+            "downloadSha256": "06c3cd3c2f24d7514df255b7d1aa05ef4216f1f36ba7a10522f2db965673c564",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz"
+          }
+        }
+      ],
+      "minimumAppVersion": "2.0.0",
+      "protocolRoutes": [
+        {
+          "editionIds": [
+            "ietf-rfc-9293-en"
+          ],
+          "fieldPrefixes": [
+            "tcp."
+          ],
+          "mappingProtocol": "tcp",
+          "protocol": "tcp"
+        },
+        {
+          "editionIds": [
+            "3gpp-ts-24.501-17.12.0-en",
+            "3gpp-ts-24.501-18.8.0-en"
+          ],
+          "fieldPrefixes": [
+            "nas-5gs."
+          ],
+          "mappingProtocol": "nas-5gs",
+          "protocol": "nas-5gs"
+        }
+      ],
+      "publicKeys": [
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-1",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB"
+        },
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-2",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+        }
+      ],
+      "publishedAt": "2026-12-10T00:00:00Z",
+      "schemaVersion": 1,
+      "signature": {
+        "algorithm": "SHA256withRSA",
+        "keyId": "fixture-only-1",
+        "value": "GHL6sDcKIwUl283aPg30zLAmnhVhd7KlWQ2USM7n/10V/9DIX41T9n571RF1LI3fNJbeQ31y3sNr7T6pgM3eyLhPmQKTPIz0+jO5ZAF1ua5scs0Hs9SAuvFKPtoxgQj1/XbkDe7PgISWOQ08Bm4mFZ9/ANC9DL794z1JIxjuqgDpcou+f5KLyUkn5raQfVSlwu2pnMPTkFkzTy8Kkab4117bOThd2mYJIh8yiXI5S+VkAQrVfsoqwrbj3Bo//XNFBBRXKOqJSDn8LpXgwp1WHwxQsRSclPFhueHZ4ZosI1mhQygqrxICQKa0UY0ubms26BRfGf8+TKoiT5wJY9wbaQ=="
+      }
+    },
+    {
+      "build": {
+        "inputHashes": {},
+        "sourceMode": "fixture"
+      },
+      "catalogRevision": 1,
+      "documentArtifacts": [
+        {
+          "acquiredAt": "2026-12-10T08:56:44.468315+00:00",
+          "archiveMember": null,
+          "artifactId": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 263696,
+            "contentSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "downloadBytes": 263696,
+            "downloadSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/plain",
+            "resourceId": "official-6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.txt"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_txt",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:56:44.965857+00:00",
+          "archiveMember": null,
+          "artifactId": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": true,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 532829,
+            "contentSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "downloadBytes": 532829,
+            "downloadSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/html",
+            "resourceId": "official-0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 2159,
+            "contentSha256": "5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256",
+            "downloadBytes": 578,
+            "downloadSha256": "2af754a32fdd42fe3651fcb3c5623da6311765a90ed48bc928a9e8e60dbd30e7",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_html",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:03.306413+00:00",
+          "archiveMember": "24501-hc0.docx",
+          "artifactId": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4387127,
+            "contentSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "downloadBytes": 4272416,
+            "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip"
+          },
+          "editionId": "3gpp-ts-24.501-17.12.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2023-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 17,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "17.12.0"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:05.371701+00:00",
+          "archiveMember": "24501-i80.docx",
+          "artifactId": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4913656,
+            "contentSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "downloadBytes": 4784561,
+            "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip"
+          },
+          "editionId": "3gpp-ts-24.501-18.8.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2024-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 18,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "18.8.0"
+        }
+      ],
+      "mappingPackages": [
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+              "editionId": "ietf-rfc-9293-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "tcp",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 77613,
+            "contentSha256": "c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255",
+            "downloadBytes": 8434,
+            "downloadSha256": "f07de23a8c941c49e8ac91460927720de44a05457488bf65e6a25a943bf1c753",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz"
+          }
+        },
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+              "editionId": "3gpp-ts-24.501-17.12.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            },
+            {
+              "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+              "editionId": "3gpp-ts-24.501-18.8.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "nas-5gs",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 189083,
+            "contentSha256": "a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c",
+            "downloadBytes": 15053,
+            "downloadSha256": "06c3cd3c2f24d7514df255b7d1aa05ef4216f1f36ba7a10522f2db965673c564",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz"
+          }
+        }
+      ],
+      "minimumAppVersion": "2.0.0",
+      "protocolRoutes": [
+        {
+          "editionIds": [
+            "ietf-rfc-9293-en"
+          ],
+          "fieldPrefixes": [
+            "tcp."
+          ],
+          "mappingProtocol": "tcp",
+          "protocol": "tcp"
+        },
+        {
+          "editionIds": [
+            "3gpp-ts-24.501-17.12.0-en",
+            "3gpp-ts-24.501-18.8.0-en"
+          ],
+          "fieldPrefixes": [
+            "nas-5gs."
+          ],
+          "mappingProtocol": "nas-5gs",
+          "protocol": "nas-5gs"
+        }
+      ],
+      "publicKeys": [
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-1",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB"
+        },
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-2",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+        }
+      ],
+      "publishedAt": "2026-12-10T00:00:00Z",
+      "schemaVersion": 1,
+      "signature": {
+        "algorithm": "SHA256withRSA",
+        "keyId": "fixture-only-1",
+        "value": "CBJgjZOsZqH40QV4zBkbCd63hcfhH4Af70crEYVdukIS8w5UFq1PcjTC/tNIhyE2ufXyxS0AkSRP8YM6IweQnz2+nCRZkQBaobHDR4jPV+kHEtzWXGpEU8YcJhsHyO4F7CuxFUA4/O0+/nSXKwpzJWk9x9NlK+yTnAe3cXFfZykw16FW7Pspq//BShLPTccJqmLIOExPSb/7SCTFyuQGhgCpSEh8KKDRWEMQuTia34HBE3GZEL+PfUrCyMNN9HsIvMCwF755Lwi1MKG5J1uE6zC49938OkMfIhrB5AHS72fCcHPdcLrMKUEHJ/yLy+um7AHaE1PZOUN4XZdti0yxkQ=="
+      }
+    },
+    {
+      "build": {
+        "inputHashes": {},
+        "sourceMode": "fixture"
+      },
+      "catalogRevision": 1,
+      "documentArtifacts": [
+        {
+          "acquiredAt": "2026-12-10T08:56:44.468315+00:00",
+          "archiveMember": null,
+          "artifactId": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 263696,
+            "contentSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "downloadBytes": 263696,
+            "downloadSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/plain",
+            "resourceId": "official-6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.txt"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 393,
+            "contentSha256": "5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec",
+            "downloadBytes": 243,
+            "downloadSha256": "4e7958cbb8dd4e281011b5a1692be9922c03663563c343bc70288a98d71790a8",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5e2ecec2b7c8e34c516c2065931f4b6a7718c1cdc30ed8770f79e856ea27a6ec.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_txt",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:56:44.965857+00:00",
+          "archiveMember": null,
+          "artifactId": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": true,
+            "bodyIncluded": false,
+            "htmlRead": true,
+            "rightsReviewRequired": false,
+            "structure": true,
+            "textSearch": true
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "none",
+            "contentBytes": 532829,
+            "contentSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "downloadBytes": 532829,
+            "downloadSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "text/html",
+            "resourceId": "official-0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+            "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+          },
+          "editionId": "ietf-rfc-9293-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "RFC 9293",
+          "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+          "publishedAt": "2022-08",
+          "publisher": "RFC Editor / IETF",
+          "relationships": {
+            "errata": "https://www.rfc-editor.org/errata/rfc9293",
+            "obsoletes": [
+              "ietf-rfc-793",
+              "ietf-rfc-879",
+              "ietf-rfc-2873",
+              "ietf-rfc-6093",
+              "ietf-rfc-6429",
+              "ietf-rfc-6528",
+              "ietf-rfc-6691"
+            ],
+            "updates": [
+              "ietf-rfc-1011",
+              "ietf-rfc-1122",
+              "ietf-rfc-5961"
+            ]
+          },
+          "release": null,
+          "skeleton": {
+            "compression": "gzip",
+            "contentBytes": 2159,
+            "contentSha256": "5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256",
+            "downloadBytes": 578,
+            "downloadSha256": "2af754a32fdd42fe3651fcb3c5623da6311765a90ed48bc928a9e8e60dbd30e7",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz",
+            "url": "https://example.invalid/releases/r1/skeleton-r1-5441286ae5b0db58c1461ee77fe4ae1f9a90ee084402ec0938ce797c2c44a256.json.gz"
+          },
+          "sourceArchiveFormat": "rfc_html",
+          "specificationId": "ietf-rfc-9293",
+          "status": "document_available",
+          "title": "Transmission Control Protocol (TCP)",
+          "version": "9293"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:03.306413+00:00",
+          "archiveMember": "24501-hc0.docx",
+          "artifactId": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4387127,
+            "contentSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "downloadBytes": 4272416,
+            "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip"
+          },
+          "editionId": "3gpp-ts-24.501-17.12.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2023-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 17,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "17.12.0"
+        },
+        {
+          "acquiredAt": "2026-12-10T08:58:05.371701+00:00",
+          "archiveMember": "24501-i80.docx",
+          "artifactId": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "availability": "structure_only",
+          "capabilities": {
+            "aiContext": false,
+            "bodyIncluded": false,
+            "htmlRead": false,
+            "rightsReviewRequired": true,
+            "structure": false,
+            "textSearch": false
+          },
+          "contentMode": "official_direct_download",
+          "download": {
+            "compression": "zip",
+            "contentBytes": 4913656,
+            "contentSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "downloadBytes": 4784561,
+            "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+            "maximumContentBytes": 134217728,
+            "maximumDownloadBytes": 33554432,
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "resourceId": "official-c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+            "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip"
+          },
+          "editionId": "3gpp-ts-24.501-18.8.0-en",
+          "indexRevision": 1,
+          "language": "en",
+          "localIndexRequired": true,
+          "number": "TS 24.501",
+          "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+          "publishedAt": "2024-09",
+          "publisher": "3GPP",
+          "relationships": {
+            "errata": null,
+            "obsoletes": [],
+            "updates": []
+          },
+          "release": 18,
+          "skeleton": null,
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "specificationId": "3gpp-ts-24.501",
+          "status": "document_available",
+          "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+          "version": "18.8.0"
+        }
+      ],
+      "mappingPackages": [
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+              "editionId": "ietf-rfc-9293-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "tcp",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 77613,
+            "contentSha256": "c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255",
+            "downloadBytes": 8434,
+            "downloadSha256": "f07de23a8c941c49e8ac91460927720de44a05457488bf65e6a25a943bf1c753",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-tcp-r1-c6466cddf048b5df966c9a5dc088760e2b0d14368d11e433455b6fa285fc6255.json.gz",
+            "url": "http://example.invalid/no"
+          }
+        },
+        {
+          "dependencies": [
+            {
+              "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+              "editionId": "3gpp-ts-24.501-17.12.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            },
+            {
+              "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+              "editionId": "3gpp-ts-24.501-18.8.0-en",
+              "indexRevision": 1,
+              "requiresLocalIndex": true
+            }
+          ],
+          "mappingRevision": 1,
+          "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+          "nativeVersion": "5.0.0",
+          "protocolFamily": "nas-5gs",
+          "resource": {
+            "compression": "gzip",
+            "contentBytes": 189083,
+            "contentSha256": "a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c",
+            "downloadBytes": 15053,
+            "downloadSha256": "06c3cd3c2f24d7514df255b7d1aa05ef4216f1f36ba7a10522f2db965673c564",
+            "maximumContentBytes": 67108864,
+            "maximumDownloadBytes": 16777216,
+            "mediaType": "application/json",
+            "resourceId": "mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz",
+            "url": "https://example.invalid/releases/r1/mapping-nas-5gs-r1-a25f0537e6764001a94e5dee29d921923d188f9ec1de5b361aafe363df42f17c.json.gz"
+          }
+        }
+      ],
+      "minimumAppVersion": "2.0.0",
+      "protocolRoutes": [
+        {
+          "editionIds": [
+            "ietf-rfc-9293-en"
+          ],
+          "fieldPrefixes": [
+            "tcp."
+          ],
+          "mappingProtocol": "tcp",
+          "protocol": "tcp"
+        },
+        {
+          "editionIds": [
+            "3gpp-ts-24.501-17.12.0-en",
+            "3gpp-ts-24.501-18.8.0-en"
+          ],
+          "fieldPrefixes": [
+            "nas-5gs."
+          ],
+          "mappingProtocol": "nas-5gs",
+          "protocol": "nas-5gs"
+        }
+      ],
+      "publicKeys": [
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-1",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB"
+        },
+        {
+          "algorithm": "SHA256withRSA",
+          "keyId": "fixture-only-2",
+          "spkiBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+        }
+      ],
+      "publishedAt": "2026-12-10T00:00:00Z",
+      "schemaVersion": 1,
+      "signature": {
+        "algorithm": "SHA256withRSA",
+        "keyId": "fixture-only-1",
+        "value": "EwDn/jKu4PX5quNUVCfoCdIf4Oo3DJmS5aEtI3z5JmZD6MwsbpHUYi81gYlQCj2jOS2/h9GT//MKs8sEGBdfOUn/hbT/aFviKptgPM9wxPdllWQyZSaaoo/CJ0kdMZgXZwnS6ylpgtBwXTj8e/FMCmnQPyD3HJRgsBmAQwJhigmy38HYFrxtsYczMn2/y74E21Do4sbx68753l9W6D0dlOtuGgyLZzEPO0fzebZWmBocCMNW+Un9NixwdSz56nrkfwVUUMobD+aq39Zd6RQui20ejXe+yngYv3LLUUpFC95Iwz2sAkUyfW3uyFJLGsgA2Yv9FgrgknASI+rernOgHA=="
+      }
+    }
+  ],
+  "invalidJson": [
+    "{\"x\":1,\"x\":2}",
+    "1.0",
+    "1e0",
+    "9007199254740992",
+    "-9007199254740992",
+    "\"\\ud800\"",
+    "{\"\\udfff\":1}",
+    "NaN",
+    "[01]",
+    "[1,]",
+    "{\"x\":1} trailing",
+    "﻿{}"
+  ],
+  "purpose": "S3 packaging/signing mechanics; no protocol review or production trust",
+  "trustedKeys": {
+    "fixture-only-1": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq/1NSZd0BRAp435o1iKju2eyd3UShGvQtvSfmg1KL4YX8jnE6wD8PHjCW63vXNvNXwP4PZX1Eh3EvbUQ2bvMG25GcxS4plUVuS7S8nQ3lAMUAyJ2zwu9bh3fyzaFUeAEOyRqXZ4Y70odXGB7EKNoVcZVms5SDVnV6LOdgTW0TZi11rOJeTBG8KmL8ypRvHuavWg/RthPPc9dun8K3BQp6snh4dwqjmmvsF0xZv1aKIl4bhnQze5zXyK1ybTeTcjeI74SLOJ+rSoNMdZeh/8xRB59YK+DlDNcwuZ/XDXznTu8D5+wMup+4TqlR1pCcnPUQcSs60GjjpNLi1Je8vhcpQIDAQAB",
+    "fixture-only-2": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAys3Ue9kqlLq4sinRyPh1xJTqCXUsbvaGGKNbZwI8Iqazz6pcnpCtO47ZkbCCQp4NHnTcWdVUL8iimNo924rLg0Q/VUzBDyoV8adY+9KH5gxruwXYhI0cLMquNYj3MuwZW/BTS4BRSwKls9zdWFE6xUH/d84X2Var2GHDRRC0+/ClSGJdlr7fFEYFwtYo/q5rRrYcSEYZPDxFh2Pa06vvA+8xuBdYpuLkLwev0rhYR3q7kPsGX81amiFvTJnxiMf608YZ9uIywmQXqYWyGcPi7q3LRfT+oYxPfX5EoTg20p5OgxgY5P27Rd3oJA93Y+rf31C0jnINQYPbD3wZlSqEBwIDAQAB"
+  }
+}

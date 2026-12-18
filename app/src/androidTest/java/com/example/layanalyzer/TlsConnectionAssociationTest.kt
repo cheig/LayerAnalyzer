@@ -93,7 +93,7 @@ class TlsConnectionAssociationTest {
                     downstreamClientRandom = first.clientRandom
                 )
                 val journalFile = repository.connectionEventsFile(captureId)
-                val journal = TlsConnectionJournal(journalFile)
+                val journal = TlsConnectionJournal(journalFile, privateRoot = File(context.filesDir, "captures"))
                 val history = TlsConnectionStore(captureId, journal = journal).use { store ->
                     assertTrue(store.append(event))
                     assertFalse(store.append(event))

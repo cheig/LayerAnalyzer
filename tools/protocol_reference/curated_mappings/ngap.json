@@ -1,0 +1,676 @@
+{
+  "bundleRevision": 1,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "NG SETUP REQUEST procedure code",
+      "conceptId": "ngap.procedurecode.8.definition",
+      "description": "Procedure 21 and the initiatingMessage_element branch identify the applicable message layout.",
+      "protocolFamily": "ngap",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 38.413"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "NG SETUP RESPONSE procedure code",
+      "conceptId": "ngap.procedurecode.9.definition",
+      "description": "Procedure 21 and the successfulOutcome_element branch identify the applicable message layout.",
+      "protocolFamily": "ngap",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 38.413"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "NG SETUP FAILURE procedure code",
+      "conceptId": "ngap.procedurecode.10.definition",
+      "description": "Procedure 21 and the unsuccessfulOutcome_element branch identify the applicable message layout.",
+      "protocolFamily": "ngap",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 38.413"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "DOWNLINK NAS TRANSPORT procedure code",
+      "conceptId": "ngap.procedurecode.11.definition",
+      "description": "Procedure 4 and the initiatingMessage_element branch identify the applicable message layout.",
+      "protocolFamily": "ngap",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 38.413"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Cause choice",
+      "conceptId": "ngap.cause.10.definition",
+      "description": "Procedure 21 and the unsuccessfulOutcome_element branch identify the applicable setup failure Cause IE.",
+      "protocolFamily": "ngap",
+      "schemaVersion": 1,
+      "semanticKind": "information_element",
+      "standardSeries": "3GPP TS 38.413"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:53:00.289533+00:00",
+  "mappings": [
+    {
+      "conceptId": "ngap.procedurecode.8.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ngap.c",
+          "fileSha256": "c316bc1e95a64626a1a77648679b30a87b3a8a5c88be2867f8db13afeed01e95",
+          "parseCallSites": [
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 6187
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28498
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28528
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28570
+            }
+          ],
+          "registrationLine": 38460,
+          "registrationSymbol": "hf_ngap_procedureCode"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other procedures, outcomes and embedded NAS fields",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 8,
+            "inputId": "ngap",
+            "occurrencePath": "0.2.2.0.0"
+          }
+        ],
+        "selectionRationale": "Procedure 21 and the initiatingMessage_element branch identify the applicable message layout.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ngap.procedureCode",
+          "fieldBlurb": null,
+          "fieldName": "procedureCode",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "ngap.pilot.ngap.procedurecode.8",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 38.413 section 9.2.6.1 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 38.413 section 9.2.6.1 digest. NG Setup code 21 is branch-specific. Downlink NAS Transport code 4 is separate from the embedded NAS payload.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ngap.procedureCode",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "ngap.procedureCode==0x15"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ngap",
+        "semanticParentPath": [
+          "ngap",
+          "ngap.NGAP_PDU",
+          "ngap.initiatingMessage_element"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "168abf2941f0aec68bc840ab037ed9d38f83f4972bfca02f67c7ff722250364e",
+            "bitRange": null,
+            "editionId": "3gpp-ts-38.413-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts38.413-ngap.procedurecode.8",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "004977774c6240a27e86cf672a5e036c3da8d1f1c560bbe4bda7af8fb5cc0bd7",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.2.6.1",
+            "sectionTitle": "NG SETUP REQUEST",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ngap.procedurecode.9.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ngap.c",
+          "fileSha256": "c316bc1e95a64626a1a77648679b30a87b3a8a5c88be2867f8db13afeed01e95",
+          "parseCallSites": [
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 6187
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28498
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28528
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28570
+            }
+          ],
+          "registrationLine": 38460,
+          "registrationSymbol": "hf_ngap_procedureCode"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other procedures, outcomes and embedded NAS fields",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 9,
+            "inputId": "ngap",
+            "occurrencePath": "0.2.2.0.0"
+          }
+        ],
+        "selectionRationale": "Procedure 21 and the successfulOutcome_element branch identify the applicable message layout.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ngap.procedureCode",
+          "fieldBlurb": null,
+          "fieldName": "procedureCode",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "ngap.pilot.ngap.procedurecode.9",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 38.413 section 9.2.6.2 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 38.413 section 9.2.6.2 digest. NG Setup code 21 is branch-specific. Downlink NAS Transport code 4 is separate from the embedded NAS payload.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ngap.procedureCode",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "ngap.procedureCode==0x15"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ngap",
+        "semanticParentPath": [
+          "ngap",
+          "ngap.NGAP_PDU",
+          "ngap.successfulOutcome_element"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "168abf2941f0aec68bc840ab037ed9d38f83f4972bfca02f67c7ff722250364e",
+            "bitRange": null,
+            "editionId": "3gpp-ts-38.413-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts38.413-ngap.procedurecode.9",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "45952b0575d3ee4fff7ecafe68b796b1b1398a7e71ac8c7af1cf60a5b627d635",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.2.6.2",
+            "sectionTitle": "NG SETUP RESPONSE",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ngap.procedurecode.10.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ngap.c",
+          "fileSha256": "c316bc1e95a64626a1a77648679b30a87b3a8a5c88be2867f8db13afeed01e95",
+          "parseCallSites": [
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 6187
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28498
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28528
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28570
+            }
+          ],
+          "registrationLine": 38460,
+          "registrationSymbol": "hf_ngap_procedureCode"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other procedures, outcomes and embedded NAS fields",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 10,
+            "inputId": "ngap",
+            "occurrencePath": "0.2.2.0.0"
+          }
+        ],
+        "selectionRationale": "Procedure 21 and the unsuccessfulOutcome_element branch identify the applicable message layout.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ngap.procedureCode",
+          "fieldBlurb": null,
+          "fieldName": "procedureCode",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "ngap.pilot.ngap.procedurecode.10",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 38.413 section 9.2.6.3 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 38.413 section 9.2.6.3 digest. NG Setup code 21 is branch-specific. Downlink NAS Transport code 4 is separate from the embedded NAS payload.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ngap.procedureCode",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "ngap.procedureCode==0x15"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ngap",
+        "semanticParentPath": [
+          "ngap",
+          "ngap.NGAP_PDU",
+          "ngap.unsuccessfulOutcome_element"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "168abf2941f0aec68bc840ab037ed9d38f83f4972bfca02f67c7ff722250364e",
+            "bitRange": null,
+            "editionId": "3gpp-ts-38.413-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts38.413-ngap.procedurecode.10",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "7e1261a1ca2daa0afed7c2a1c73ae535da3da688b84099c588a19dbcb857becb",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.2.6.3",
+            "sectionTitle": "NG SETUP FAILURE",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ngap.procedurecode.11.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ngap.c",
+          "fileSha256": "c316bc1e95a64626a1a77648679b30a87b3a8a5c88be2867f8db13afeed01e95",
+          "parseCallSites": [
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 6187
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28498
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28528
+            },
+            {
+              "function": "dissect_ngap_ProcedureCode",
+              "line": 28570
+            }
+          ],
+          "registrationLine": 38460,
+          "registrationSymbol": "hf_ngap_procedureCode"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other procedures, outcomes and embedded NAS fields",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 11,
+            "inputId": "ngap",
+            "occurrencePath": "0.2.2.0.0"
+          }
+        ],
+        "selectionRationale": "Procedure 4 and the initiatingMessage_element branch identify the applicable message layout.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ngap.procedureCode",
+          "fieldBlurb": null,
+          "fieldName": "procedureCode",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "ngap.pilot.ngap.procedurecode.11",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 38.413 section 9.2.5.2 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 38.413 section 9.2.5.2 digest. NG Setup code 21 is branch-specific. Downlink NAS Transport code 4 is separate from the embedded NAS payload.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ngap.procedureCode",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "ngap.procedureCode==0x04"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ngap",
+        "semanticParentPath": [
+          "ngap",
+          "ngap.NGAP_PDU",
+          "ngap.initiatingMessage_element"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "168abf2941f0aec68bc840ab037ed9d38f83f4972bfca02f67c7ff722250364e",
+            "bitRange": null,
+            "editionId": "3gpp-ts-38.413-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts38.413-ngap.procedurecode.11",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "225cef8cb3fab9fa34eff25bbebaf62d570337b39bcfb5274f611a577796913b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.2.5.2",
+            "sectionTitle": "DOWNLINK NAS TRANSPORT",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "ngap.cause.10.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-ngap.c",
+          "fileSha256": "c316bc1e95a64626a1a77648679b30a87b3a8a5c88be2867f8db13afeed01e95",
+          "parseCallSites": [
+            {
+              "function": "dissect_Cause_PDU",
+              "line": 28950
+            }
+          ],
+          "registrationLine": 35236,
+          "registrationSymbol": "hf_ngap_Cause_PDU"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other procedures, outcomes and embedded NAS fields",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 10,
+            "inputId": "ngap",
+            "occurrencePath": "0.2.2.0.4.0.2.0.0.4.1"
+          }
+        ],
+        "selectionRationale": "Procedure 21 and the unsuccessfulOutcome_element branch identify the applicable setup failure Cause IE.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "ngap.Cause",
+          "fieldBlurb": null,
+          "fieldName": "Cause",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "ngap.pilot.ngap.cause.10",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 38.413 section 9.3.1.2 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 38.413 section 9.3.1.2 digest. NG Setup code 21 is branch-specific. Downlink NAS Transport code 4 is separate from the embedded NAS payload.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "ngap.Cause",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "ngap.procedureCode==0x15"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "ngap",
+        "semanticParentPath": [
+          "ngap",
+          "ngap.NGAP_PDU",
+          "ngap.unsuccessfulOutcome_element",
+          "ngap.unsuccessfulOutcome_value_element",
+          "ngap.NGSetupFailure_element",
+          "ngap.protocolIEs",
+          "ngap.ProtocolIE_Field_element",
+          "ngap.ie_field_value_element"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "168abf2941f0aec68bc840ab037ed9d38f83f4972bfca02f67c7ff722250364e",
+            "bitRange": null,
+            "editionId": "3gpp-ts-38.413-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts38.413-ngap.cause.10",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "91e4bf64607b62f1e8f3f2eac006d2c7b512a6ca17b8bda1f65e6022b011b9ea",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.3.1.2",
+            "sectionTitle": "Cause",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "ngap",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

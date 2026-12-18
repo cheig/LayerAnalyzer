@@ -10,6 +10,107 @@
 #include "layanalyzer/projection/ProtocolProjection.h"
 #include "layanalyzer/projection/TextEncoding.h"
 #include "layanalyzer/projection/TreeFieldReader.h"
+#include "layanalyzer/analysis/SctpAssociation.h"
+#include <cmath>
+#include <limits>
+
+namespace {
+using layanalyzer::sctp::Association;
+using layanalyzer::sctp::Budget;
+
+const char *sctp_chunk_name(uint64_t chunk) {
+  switch (chunk) {
+    case 0: return "DATA";
+    case 1: return "INIT";
+    case 2: return "INIT_ACK";
+    case 3: return "SACK";
+    case 4: return "HEARTBEAT";
+    case 5: return "HEARTBEAT_ACK";
+    case 6: return "ABORT";
+    case 7: return "SHUTDOWN";
+    case 8: return "SHUTDOWN_ACK";
+    case 9: return "ERROR";
+    case 10: return "COOKIE_ECHO";
+    case 11: return "COOKIE_ACK";
+    case 12: return "ECNE";
+    case 13: return "CWR";
+    case 14: return "SHUTDOWN_COMPLETE";
+    case 15: return "AUTH";
+    case 64: return "I_DATA";
+    case 130: return "RE_CONFIG";
+    case 192: return "FORWARD_TSN";
+    case 194: return "I_FORWARD_TSN";
+    default: return nullptr;
+  }
+}
+
+const std::vector<field_info *> &sctp_fields(const FieldIndex &fields, const char *name) {
+  static const std::vector<field_info *> empty;
+  auto it = fields.values.find(name);
+  return it == fields.values.end() ? empty : it->second;
+}
+
+void observe_sctp(Association &assoc, Budget &budget, const FieldIndex &fields,
+                  packet_info *info, int frame, double time) {
+  if (!assoc.first_frame) assoc.first_frame = frame;
+  const auto &tags = sctp_fields(fields, "sctp.verification_tag");
+  const uint32_t tag = tags.empty() ? 0 : fvalue_get_uinteger(tags.front()->value);
+  const auto &types = sctp_fields(fields, "sctp.chunk_type");
+  const auto &tokens = sctp_fields(fields, "sctp.parameter_heartbeat_information");
+  size_t heartbeat_count = 0;
+  bool init = false;
+  for (const auto *field : types) {
+    const auto type = fvalue_get_uinteger(field->value);
+    const char *name = sctp_chunk_name(type);
+    ++assoc.chunks[name ? std::string(name) : std::to_string(type)];
+    if (type == 1 || type == 2) init = true;
+    if (type == 4 || type == 5) ++heartbeat_count;
+    if (type == 6) {
+      if (!assoc.first_abort) assoc.first_abort = frame;
+      assoc.anomaly(frame, budget);
+    }
+  }
+  const int side = assoc.direction(fields.integer({"sctp.srcport"}, info->srcport),
+      fields.integer({"sctp.dstport"}, info->destport), tag,
+      address_text(&info->net_src, false), address_text(&info->net_dst, false), budget);
+  if (side < 0) return;
+  auto &sender = assoc.endpoints[side];
+  if (init) {
+    sender.inbound = fields.integer({"sctp.init_nr_in_streams", "sctp.initack_nr_in_streams"}, sender.inbound);
+    sender.outbound = fields.integer({"sctp.init_nr_out_streams", "sctp.initack_nr_out_streams"}, sender.outbound);
+    sender.tag = fields.uint64({"sctp.init_initiate_tag", "sctp.initack_initiate_tag"}, sender.tag);
+    std::vector<std::string> advertised;
+    fields.collect({"sctp.parameter_ipv4_address", "sctp.parameter_ipv6_address"}, advertised, 33);
+    for (const auto &address : advertised) sender.address(address, budget);
+  }
+  for (const auto *field : sctp_fields(fields, "sctp.data_sid")) {
+    auto sid = fvalue_get_uinteger(field->value);
+    if (sender.streams.count(sid)) continue;
+    if (!budget.streams) { budget.truncated = true; break; }
+    --budget.streams;
+    sender.streams.insert(sid);
+  }
+  // Count a retransmission at most once per DATA chunk, even if Wireshark also flagged it.
+  const auto &tsns = sctp_fields(fields, "sctp.data_tsn_raw");
+  const auto before = assoc.retransmissions;
+  for (const auto *field : tsns) assoc.data(side, fvalue_get_uinteger(field->value), frame, budget);
+  const auto flagged = std::min(tsns.size(), sctp_fields(fields, "sctp.retransmission").size());
+  while (assoc.retransmissions - before < static_cast<int64_t>(flagged)) assoc.retransmit(frame, budget);
+  if (!heartbeat_count) return;
+  if (tokens.size() != heartbeat_count || !std::isfinite(time)) { budget.truncated = true; return; }
+  size_t pos = 0;
+  for (const auto *field : types) {
+    const auto type = fvalue_get_uinteger(field->value);
+    if (type != 4 && type != 5) continue;
+    auto *value = tokens[pos++]->value;
+    const auto length = fvalue_get_bytes_size(value);
+    if (length == 0 || length > 128) { budget.truncated = true; continue; }
+    const auto *data = static_cast<const char *>(fvalue_get_bytes_data(value));
+    if (data) assoc.heartbeat(side, type == 5, std::string(data, length), time, frame, budget);
+  }
+}
+
+}  // namespace
 
 // Authentication values are intentionally never projected. These are the only
 // schemes useful to the local analysis facts, so unknown header text is dropped.
@@ -59,6 +160,9 @@ Java_com_example_layanalyzer_NativeEngine_buildCommunicationAnalysis(
                {"rtpPackets", json::array()},
                {"rtcpPackets", json::array()},
                {"coreMessages", json::array()},
+               {"sctpAssociations", json::array()},
+               {"sctpTotal", 0},
+               {"sctpTruncated", false},
                {"sipTotal", 0},
                {"rtpTotal", 0},
                {"rtcpTotal", 0},
@@ -210,6 +314,9 @@ Java_com_example_layanalyzer_NativeEngine_buildCommunicationAnalysis(
       "nas-5gs.mm.cause", "nas-5gs.sm.cause"};
   const uint64_t cancel_generation = current_cancel_generation();
   const std::vector<int> visible_frames = snapshot_visible_frames(session);
+  std::map<int, Association> associations;
+  Budget budget;
+  double end_time = -std::numeric_limits<double>::infinity();
   for (int frame_idx : visible_frames) {
     if (long_operation_cancelled(cancel_generation)) {
       root["cancelled"] = true;
@@ -223,6 +330,21 @@ Java_com_example_layanalyzer_NativeEngine_buildCommunicationAnalysis(
     packet_info *pinfo = &frame.edt->pi;
     std::string protocol = uppercase_copy(resolve_protocol_label(
         pinfo, safe_col_text(&frame.cinfo, COL_PROTOCOL), frame.edt->tree));
+    const double time = frame.rec.presence_flags & WTAP_HAS_TS
+        ? frame.rec.ts.secs + frame.rec.ts.nsecs / 1e9 : -std::numeric_limits<double>::infinity();
+    end_time = std::max(end_time, time);
+    const auto &indexes = sctp_fields(field_index, "sctp.assoc_index");
+    if (!indexes.empty() || field_index.values.count("sctp.chunk_type")) {
+      root["sctpTotal"] = root["sctpTotal"].get<int>() + 1;
+      if (indexes.size() != 1) {
+        budget.truncated = true;  // Nested associations cannot share a flattened field index.
+      } else {
+        const int index = fvalue_get_uinteger(indexes.front()->value);
+        if (associations.size() < 4096 || associations.count(index)) {
+          observe_sctp(associations[index], budget, field_index, pinfo, frame_idx + 1, time);
+        } else budget.truncated = true;
+      }
+    }
     // P2-1: same GBK hazard as the packet list column -- this text ends up in
     // the analysis snapshot / exported report, so decode it for display.
     std::string info = layanalyzer::projection::column_to_display_utf8(
@@ -656,7 +778,26 @@ Java_com_example_layanalyzer_NativeEngine_buildCommunicationAnalysis(
   root["rtpTruncated"] = root["rtpTotal"].get<int>() > static_cast<int>(root["rtpPackets"].size());
   root["rtcpTruncated"] = root["rtcpTotal"].get<int>() > static_cast<int>(root["rtcpPackets"].size());
   root["coreTruncated"] = root["coreTotal"].get<int>() > static_cast<int>(root["coreMessages"].size());
-  root["truncated"] = root["sipTruncated"].get<bool>() || root["rtpTruncated"].get<bool>() ||
+  for (auto &[index, assoc] : associations) {
+    if (long_operation_cancelled(cancel_generation)) { root["cancelled"] = true; break; }
+    assoc.finish(end_time, budget);
+    json endpoints = json::array();
+    for (const auto &side : assoc.endpoints) {
+      endpoints.push_back({{"addresses", side.addresses}, {"port", side.port},
+                           {"inbound", side.inbound}, {"outbound", side.outbound},
+                           {"observedStreams", side.streams.size()}});
+    }
+    root["sctpAssociations"].push_back({
+        {"index", index}, {"firstFrame", assoc.first_frame}, {"endpoints", endpoints},
+        {"firstAbortFrame", assoc.first_abort ? json(assoc.first_abort) : json(nullptr)},
+        {"firstRetransmissionFrame", assoc.first_retransmission ? json(assoc.first_retransmission) : json(nullptr)},
+        {"verificationTags", assoc.tags}, {"chunks", assoc.chunks}, {"heartbeatTimeouts", assoc.timeouts},
+        {"dataRetransmissions", assoc.retransmissions}, {"tsnGapEvents", assoc.gap_events},
+        {"missingTsnEstimate", assoc.endpoints[0].missing() + assoc.endpoints[1].missing()},
+        {"anomalyFrames", assoc.anomalies}});
+  }
+  root["sctpTruncated"] = budget.truncated;
+  root["truncated"] = budget.truncated || root["sipTruncated"].get<bool>() || root["rtpTruncated"].get<bool>() ||
                       root["rtcpTruncated"].get<bool>() || root["coreTruncated"].get<bool>();
   return new_java_string(env, dump_json(root));
 }

@@ -7,8 +7,10 @@
 #include "layanalyzer/internal/Common.h"
 #include "layanalyzer/internal/EngineState.h"
 #include "layanalyzer/session/WiresharkSession.h"
+#include <epan/color_filters.h>
 #include "layanalyzer/projection/ProtocolProjection.h"
 #include "layanalyzer/tls/TlsDecryptionConfig.h"
+#include <epan/secrets.h>
 
 namespace {
 std::atomic<bool> session_file_scope_in_use{false};
@@ -71,7 +73,7 @@ void clear_http_objects(WiresharkSession *session) {
 size_t summary_cache_cost(const CachedPacketSummary &summary) {
   return sizeof(CachedPacketSummary) + summary.source.size() +
          summary.destination.size() + summary.protocol.size() +
-         summary.info.size() + summary.interface_name.size();
+         summary.info.size() + summary.interface_name.size() + summary.columns.size();
 }
 
 void invalidate_summary_cache(WiresharkSession *session) {
@@ -151,6 +153,19 @@ bool reset_dissection_state() {
         LOGE("reset_dissection_state: epan_new failed after epan_free");
       }
       rebuilt = session->epan != nullptr;
+      if (rebuilt && session->allow_embedded_tls && session->wth) {
+        unsigned remaining = 8U << 20;
+        for (unsigned i = 0; i < wtap_file_get_num_dsbs(session->wth); ++i) {
+          auto block = wtap_file_get_dsb(session->wth, i);
+          if (!block) continue;
+          auto *dsb = static_cast<wtapng_dsb_mandatory_t *>(wtap_block_get_mandatory_data(block));
+          if (dsb && dsb->secrets_type == 0x544c534b && dsb->secrets_data &&
+              dsb->secrets_len && dsb->secrets_len <= remaining) {
+            remaining -= dsb->secrets_len;
+            secrets_wtap_callback(dsb->secrets_type, dsb->secrets_data, dsb->secrets_len);
+          }
+        }
+      }
     }
   }
 
@@ -559,9 +574,14 @@ static bool dissect_frame_internal(WiresharkSession *session, int frameIdx,
   out.fd->visited = session->dissected_frames[frameIdx] ? 1 : 0;
   const bool upperPduSummary = setupColumns &&
       out.rec.rec_header.packet_header.pkt_encap == WTAP_ENCAP_WIRESHARK_UPPER_PDU;
+  if (out.page_row && (session->color_rules || !session->columns.empty())) createTree = true;
   out.edt = epan_dissect_new(session->epan, createTree || upperPduSummary, treeVisible);
   if (!out.edt) {
     return false;
+  }
+  if (out.page_row && session->color_rules) color_filters_prime_edt(out.edt);
+  if (out.page_row) {
+    for (const auto& column : session->columns) epan_dissect_prime_with_hfid(out.edt, column.second);
   }
   if (primeFilter) {
     epan_dissect_prime_with_dfilter(out.edt, primeFilter);

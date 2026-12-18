@@ -1,0 +1,503 @@
+{
+  "bundleRevision": 1,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Message Type",
+      "conceptId": "gtpv2.message_type.1.definition",
+      "description": "Echo Request without TEID. Use the control plane message type assignment.",
+      "protocolFamily": "gtpv2",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 29.274"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Message Type",
+      "conceptId": "gtpv2.message_type.2.definition",
+      "description": "Modify Bearer Response with TEID. Use the control plane message type assignment.",
+      "protocolFamily": "gtpv2",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 29.274"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Tunnel Endpoint Identifier",
+      "conceptId": "gtpv2.teid.2.definition",
+      "description": "Modify Bearer Response with TEID. Use the T=1 header identifier.",
+      "protocolFamily": "gtpv2",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "3GPP TS 29.274"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Cause",
+      "conceptId": "gtpv2.cause.2.definition",
+      "description": "Modify Bearer Response with TEID. Both the outer Cause and the two grouped bearer causes use this IE format.",
+      "protocolFamily": "gtpv2",
+      "schemaVersion": 1,
+      "semanticKind": "cause_value",
+      "standardSeries": "3GPP TS 29.274"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:53:00.289533+00:00",
+  "mappings": [
+    {
+      "conceptId": "gtpv2.message_type.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-gtpv2.c",
+          "fileSha256": "0992d71a9d660288f0d1bdd234fcd441a49f4974b5d5257006e9a38352763247",
+          "parseCallSites": [
+            {
+              "function": "dissect_gtpv2",
+              "line": 9729
+            }
+          ],
+          "registrationLine": 9890,
+          "registrationSymbol": "hf_gtpv2_message_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other messages or incomplete parent paths",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "gtpv2",
+            "occurrencePath": "0.4.1"
+          }
+        ],
+        "selectionRationale": "Echo Request without TEID. Use the control plane message type assignment.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "gtpv2.message_type",
+          "fieldBlurb": null,
+          "fieldName": "Message Type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "gtpv2.pilot.gtpv2.message_type.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.274 section 6.1.0 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.274 section 6.1.0 digest. The echo and bearer response headers have different T flags. All three Cause instances use the same IE definition.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "gtpv2.message_type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "gtpv2.message_type==0x01"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "gtpv2",
+        "semanticParentPath": [
+          "gtpv2"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "13c30fb3d96e096da996c05a15879448c6700416719c87ae0ea3471e3c550480",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.274-18.8.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.274-gtpv2.message_type.1",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "503704016ccad439a62ee3d0aef5a5167c58e887b1a12dfb34e6e80e4cef2ce6",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.1.0",
+            "sectionTitle": "Message Type",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "gtpv2.message_type.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-gtpv2.c",
+          "fileSha256": "0992d71a9d660288f0d1bdd234fcd441a49f4974b5d5257006e9a38352763247",
+          "parseCallSites": [
+            {
+              "function": "dissect_gtpv2",
+              "line": 9729
+            }
+          ],
+          "registrationLine": 9890,
+          "registrationSymbol": "hf_gtpv2_message_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other messages or incomplete parent paths",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "gtpv2",
+            "occurrencePath": "0.4.1"
+          }
+        ],
+        "selectionRationale": "Modify Bearer Response with TEID. Use the control plane message type assignment.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "gtpv2.message_type",
+          "fieldBlurb": null,
+          "fieldName": "Message Type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "gtpv2.pilot.gtpv2.message_type.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.274 section 6.1.0 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.274 section 6.1.0 digest. The echo and bearer response headers have different T flags. All three Cause instances use the same IE definition.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "gtpv2.message_type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "gtpv2.message_type==0x23"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "gtpv2",
+        "semanticParentPath": [
+          "gtpv2"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "13c30fb3d96e096da996c05a15879448c6700416719c87ae0ea3471e3c550480",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.274-18.8.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.274-gtpv2.message_type.2",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "503704016ccad439a62ee3d0aef5a5167c58e887b1a12dfb34e6e80e4cef2ce6",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.1.0",
+            "sectionTitle": "Message Type",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "gtpv2.teid.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-gtpv2.c",
+          "fileSha256": "0992d71a9d660288f0d1bdd234fcd441a49f4974b5d5257006e9a38352763247",
+          "parseCallSites": [
+            {
+              "function": "dissect_gtpv2",
+              "line": 9739
+            }
+          ],
+          "registrationLine": 9900,
+          "registrationSymbol": "hf_gtpv2_teid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other messages or incomplete parent paths",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "gtpv2",
+            "occurrencePath": "0.4.3"
+          }
+        ],
+        "selectionRationale": "Modify Bearer Response with TEID. Use the T=1 header identifier.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "gtpv2.teid",
+          "fieldBlurb": "TEID",
+          "fieldName": "Tunnel Endpoint Identifier",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "gtpv2.pilot.gtpv2.teid.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.274 section 5.4 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.274 section 5.4 digest. The echo and bearer response headers have different T flags. All three Cause instances use the same IE definition.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "gtpv2.teid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "gtpv2.message_type==0x23"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "gtpv2",
+        "semanticParentPath": [
+          "gtpv2"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "13c30fb3d96e096da996c05a15879448c6700416719c87ae0ea3471e3c550480",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.274-18.8.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.274-gtpv2.teid.2",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "e0681e5f726d04d322c9183a9b51545528f882afefd2843a9bcc79cfaaa62b71",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.4",
+            "sectionTitle": "EPC specific GTP-C header",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "gtpv2.cause.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-gtpv2.c",
+          "fileSha256": "0992d71a9d660288f0d1bdd234fcd441a49f4974b5d5257006e9a38352763247",
+          "parseCallSites": [
+            {
+              "function": "dissect_gtpv2_cause",
+              "line": 2149
+            }
+          ],
+          "registrationLine": 9950,
+          "registrationSymbol": "hf_gtpv2_cause"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other messages or incomplete parent paths",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "gtpv2",
+            "occurrencePath": "0.4.6.4"
+          },
+          {
+            "frame": 2,
+            "inputId": "gtpv2",
+            "occurrencePath": "0.4.7.5.4"
+          },
+          {
+            "frame": 2,
+            "inputId": "gtpv2",
+            "occurrencePath": "0.4.8.5.4"
+          }
+        ],
+        "selectionRationale": "Modify Bearer Response with TEID. Both the outer Cause and the two grouped bearer causes use this IE format.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "gtpv2.cause",
+          "fieldBlurb": null,
+          "fieldName": "Cause",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "gtpv2.pilot.gtpv2.cause.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.274 section 8.4 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.274 section 8.4 digest. The echo and bearer response headers have different T flags. All three Cause instances use the same IE definition.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "gtpv2.cause",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "gtpv2.message_type==0x23"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "gtpv2",
+        "semanticParentPath": [
+          "gtpv2"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "13c30fb3d96e096da996c05a15879448c6700416719c87ae0ea3471e3c550480",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.274-18.8.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.274-gtpv2.cause.2",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "131b572fd14e8bfaee65c47b7ff4620f204c283e271947b91b5ed0d92fb25d26",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "8.4",
+            "sectionTitle": "Cause",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "gtpv2",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

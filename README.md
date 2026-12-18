@@ -10,12 +10,13 @@ LayerAnalyzer 是一个基于 Wireshark 5.0.0 的 Android 网络抓包与分析�
 
 ## 功能
 
-- 打开 PCAP/PCAPNG，分页浏览数据包、协议树、字节数据和 Wireshark 显示过滤结果。
-- 查看协议统计、通信关系、TCP/UDP 流，提取 HTTP 对象。
+- 打开 PCAP/PCAPNG，分页浏览数据包、协议树、字节数据和 Wireshark 显示过滤结果；支持显示过滤器自动补全 / 增量构造（Prepare as Filter）、可编辑着色规则、时间参考与时间位移、自定义列、分析配置档（Profiles）以及协议开关与受保护 UAT 解密表。
+- 查看协议统计、通信关系、TCP/UDP 流、通用多协议时序图、TCP 流质量图与 SRT、SCTP 关联分析，提取 HTTP 对象；在“HTTP 对象 → HTTP / WebSocket”视图中查看 HTTP/1.1、HTTP/2 子流与 WebSocket 请求-响应（支持 gzip/deflate/br 解压及 JSON/XML/图片预览），并受敏感导出确认保护地导出 HAR 或复制 cURL。
+- 支持多文件合并（PCAP/PCAPNG）与多配方 A/B 对比，并覆盖 23 个协议族、265 个映射目标的按需离线协议规范阅读与跨版本对比。
 - 通过 Android VPN 接口采集设备流量；启用时需要用户授予 VPN 权限。
 - [TLS 解密](docs/vpn_tls_decryption_usage.md)：为抓包导入匹配的 NSS 密钥日志，或手动开启本地 VPN 代理，分析获授权应用的 TLS 1.2/1.3 over TCP 流量；支持本地 CA 证书的加密 PKCS#12（`.p12`）备份与恢复。
 - 分析 SIP、RTP 和 RTCP，查看流统计与通话关系，播放或导出支持的音频与视频。
-- 蜂窝信令分析与采集：离线导入并分析 LTE/NR RRC、NAS、IMS/SIP 会话与多格式导出；支持在已 root 的 ARM64 设备上由用户手动发起实时蜂窝信令采集，并在统一历史中筛选、排序与管理会话。
+- 蜂窝信令分析与采集：离线导入并分析 LTE/NR RRC、NAS、IMS/SIP 会话与多格式导出，查看蜂窝 RRC 测量曲线；支持在已 root 的 ARM64 设备上由用户手动发起实时蜂窝信令采集，并在统一历史中筛选、排序与管理会话。
 - 可选的 AI 辅助分析：配置自己的服务和 API 密钥，通过隐私模式控制发送给模型的数据；结论包含可核查的数据包证据。
 
 Android 8.0（API 26）及以上。正式安装包面向 ARM64；开发构建同时支持 x86_64 模拟器。

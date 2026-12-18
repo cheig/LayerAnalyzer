@@ -20,5 +20,10 @@ data class PacketSummary(
     /** Zero-based PCAPNG interface ID, or -1 when the source has no interface ID. */
     val interfaceId: Int = -1,
     /** Source interface name from the PCAPNG Interface Description Block, if present. */
-    val interfaceName: String = ""
+    val interfaceName: String = "",
+    val ruleId: Int = -1,
+    val displayNanos: Long = 0,
+    val referenceNanos: Long = 0,
+    val timeReference: Boolean = false,
+    val columnText: String = ""
 )

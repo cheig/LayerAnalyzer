@@ -35,7 +35,7 @@ class TlsCaptureSafTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
     private val resolver get() = context.contentResolver
-    private val authority = "com.layeranalyzer.tls311.test.documents"
+    private val authority get() = "${instrumentation.context.packageName}.tls311.documents"
     private val provider get() = Uri.parse("content://$authority")
     private fun doc(id: String) = DocumentsContract.buildDocumentUri(authority, id)
     private fun call(method: String) = resolver.call(provider, "tls311-$method", null, null)!!
@@ -158,6 +158,7 @@ class TlsCaptureSafTest {
             other.assertBody(handle, false)
             NativeEngine.resetDecodeAs(handle, "tcp.port", other.port)
             main { model.closeFile() }
+            await("file closed") { packets.currentSessionHandle() == 0L }
             assertEquals(0L, packets.currentSessionHandle())
             // No active analysis lease is left after the final file switch.
             assertTrue(File(context.noBackupFilesDir, "tls-analysis-leases").listFiles().orEmpty().isEmpty())

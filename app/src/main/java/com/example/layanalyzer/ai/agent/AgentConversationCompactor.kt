@@ -67,9 +67,11 @@ internal object AgentConversationCompactor {
         val firstUserIndex = messages.indexOfFirst {
             it.role == AgentModelMessageRole.User && !isDiscoveryNote(it)
         }
+        val currentQuestionIndex = messages.indexOfLast { PromptAssembler.isAnalysisQuestion(it) }
         val prefixIndexes = messages.indices.filter { index ->
             messages[index].role == AgentModelMessageRole.System ||
                 index == firstUserIndex ||
+                index == currentQuestionIndex ||
                 isDiscoveryNote(messages[index])
         }.toSet()
         val turns = mutableListOf<MutableList<Int>>()

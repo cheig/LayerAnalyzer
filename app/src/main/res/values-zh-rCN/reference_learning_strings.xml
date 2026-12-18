@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reference_learning_default_question">%1$s 表示什么，如何使用？</string>
+    <string name="reference_learning_question">围绕此字段提问</string>
+    <string name="reference_learning_ask">提问</string>
+    <string name="reference_learning_with_packet">结合此报文解释</string>
+    <string name="reference_learning_stop">停止</string>
+    <string name="reference_learning_clear">清除对话</string>
+    <string name="reference_learning_clear_detail">删除这台设备上此字段的问题与回答？</string>
+    <string name="reference_learning_consent">已配置的模型会收到问题、字段元数据和允许使用的原文摘录。选择结合报文解释时，字段观察会按当前隐私设置处理。</string>
+    <string name="reference_learning_continue">继续</string>
+    <string name="reference_learning_version">切换参考版本</string>
+    <string name="reference_learning_download">下载规范</string>
+    <string name="reference_learning_local_sources">依据选定版本的本地原文片段</string>
+    <string name="reference_learning_no_document">此字段没有可用规范。解释依据字段元数据与通用知识。</string>
+    <string name="reference_learning_no_body">当前未加载原文。解释依据字段元数据与通用知识，下载规范后可获得原文引用。</string>
+    <string name="reference_learning_source_restricted">来源使用条件限制模型取材。解释依据字段元数据与通用知识。</string>
+    <string name="reference_learning_no_excerpt">未检索到可用片段。解释依据字段元数据与通用知识。</string>
+    <string name="reference_learning_packet_scope">包含选定的报文字段观察</string>
+    <string name="reference_learning_document_scope">仅使用字段与规范资料</string>
+    <string name="reference_learning_citations_rejected">部分引用或原文摘录无法核验。</string>
+    <string name="reference_learning_history_error">无法访问学习历史。</string>
+    <string name="reference_learning_model_settings">请在 AI 设置中选择 OpenAI 兼容、OpenAI Responses 或 Anthropic 供应商。</string>
+    <string name="reference_learning_local_only">仅本地隐私模式下无法调用当前模型。</string>
+    <string name="reference_learning_cancelled">请求已停止。</string>
+    <string name="reference_learning_truncated">模型未能完成回答，请尝试更短的问题。</string>
+    <string name="reference_learning_input_limit">模型上下文空间不足，无法处理这个问题。</string>
+    <string name="reference_learning_timeout">模型响应超时。</string>
+    <string name="reference_learning_failed">模型未能完成本次请求。</string>
+</resources>

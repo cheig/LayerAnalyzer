@@ -20,7 +20,8 @@ data class ProtocolNode(
     val children: List<ProtocolNode> = emptyList(),
     val fieldType: String? = null,
     val dataSourceId: String? = null,
-    val offsetValid: Boolean = false
+    val offsetValid: Boolean = false,
+    val fieldName: String? = null
 ) {
     /** A source-relative range, never inferred from the protocol name or offset alone. */
     fun byteRange(sourceId: String, availableLength: Int): IntRange? =

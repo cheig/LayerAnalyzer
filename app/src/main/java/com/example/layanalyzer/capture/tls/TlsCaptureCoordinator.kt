@@ -406,6 +406,8 @@ internal class TlsCaptureCoordinator(
     private val eventLock = ReentrantLock()
 
     /** Poll/apply is ordered with teardown; the capture loop never waits for a stop. */
+    internal fun snapshotSink() = sink
+
     fun pump() {
         if (!eventLock.tryLock()) return
         try {

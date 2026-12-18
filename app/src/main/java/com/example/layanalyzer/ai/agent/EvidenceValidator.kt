@@ -252,13 +252,17 @@ class EvidenceValidator(
             finding.conclusion
         }
 
+        val verified = com.example.layanalyzer.ai.reference.validateFindingReferences(
+            conclusion, if (surviving.any { it.frameNumber != null }) trace.ledger.referenceSources() else emptyList()
+        )
         return finding.copy(
+            references = verified.second,
             evidence = surviving,
             timeline = finding.timeline.filter { event ->
                 event.frameNumber == null || surviving.any { it.frameNumber == event.frameNumber }
             },
             confidence = confidence,
-            conclusion = conclusion,
+            conclusion = verified.first,
             severity = if (downgradeToHypothesis) AgentFindingSeverity.Notice else finding.severity
         )
     }
@@ -283,6 +287,9 @@ class EvidenceValidator(
                 "a citation referenced tool call \"$toolCallId\", which did not run in this analysis"
             )
 
+        if (entry.toolName == com.example.layanalyzer.ai.tools.ProtocolReferenceTool.NAME) {
+            return reject("reference_only", "A standard cannot establish a capture observation.")
+        }
         if (!entry.success) {
             return reject(
                 "failed_source",

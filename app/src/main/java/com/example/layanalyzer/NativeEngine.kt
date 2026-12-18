@@ -40,6 +40,28 @@ object NativeEngine {
      */
     external fun getVersion(): String
 
+    /** S0 mapping build identity when the packaged ABI and runtime version match the pins. */
+    external fun getNativeBuildId(): String?
+
+    /** On-demand registry JSON. Missing or ambiguous fields, or an unready engine, return null. */
+    external fun getFieldMeta(abbrev: String): String?
+
+    external fun setDisplayClock(sessionPtr: Long, refs: IntArray, offset: Long, first: Int,
+                                 start: Long, last: Int, end: Long, exportShift: Boolean): Boolean
+
+    external fun protocolCatalog(): String
+
+    external fun setProtocolSettings(sessionPtr: Long, flags: String, relative: Boolean,
+                                     checksum: Boolean, desegment: Boolean, protoDirectory: String): Boolean
+
+    external fun setProtocolKeys(sessionPtr: Long, records: String): Boolean
+
+    external fun setColumns(sessionPtr: Long, fields: Array<String>): Boolean
+
+    external fun setColorRules(sessionPtr: Long, encoded: String): Boolean
+
+    external fun suggestDisplayFilterFields(prefix: String, limit: Int, values: Boolean): String
+
     /** Does not load the Go library or start an engine. */
     external fun getTlsProxyCapabilities(): String
     external fun startTlsProxy(
@@ -298,9 +320,60 @@ object NativeEngine {
     /** Builds SIP call-chain and RTP packet metrics for the visible scope. */
     external fun buildCommunicationAnalysis(sessionPtr: Long): String
 
+    external fun registerFlowGraph(sessionPtr: Long, filter: String): Long
+    external fun cancelFlowGraph(sessionPtr: Long, id: Long)
+    external fun finishFlowGraph(sessionPtr: Long, id: Long)
+    external fun buildFlowGraph(
+        sessionPtr: Long, mode: String, maxNodes: Int = 12, maxEvents: Int = 2000,
+        selection: String = "", id: Long = 0
+    ): String
+
+    external fun registerTcpStreamGraph(sessionPtr: Long, filter: String): Long
+    external fun cancelTcpStreamGraph(sessionPtr: Long, id: Long)
+    external fun finishTcpStreamGraph(sessionPtr: Long, id: Long)
+    external fun buildTcpStreamGraph(
+        sessionPtr: Long,
+        streamIndex: Int,
+        direction: Int = 0,
+        maxPoints: Int = 800,
+        selection: String = "",
+        id: Long = 0
+    ): String
+
+    external fun registerSrt(sessionPtr: Long, filter: String): Long
+    external fun cancelSrt(sessionPtr: Long, id: Long)
+    external fun finishSrt(sessionPtr: Long, id: Long)
+    external fun buildServiceResponseTime(sessionPtr: Long, id: Long = 0): String
+
+    external fun registerCellularRrc(sessionPtr: Long, filter: String): Long
+    external fun cancelCellularRrc(sessionPtr: Long, id: Long)
+    external fun finishCellularRrc(sessionPtr: Long, id: Long)
+    external fun buildCellularRrcMetrics(
+        sessionPtr: Long,
+        maxSamples: Int = 1200,
+        maxEvents: Int = 500,
+        id: Long = 0
+    ): String
+
     /** Exports visible frames and their reassembly dependencies in capture order. */
     external fun exportVisibleCapture(sessionPtr: Long, outputPath: String): String
     external fun timelineExportIndices(sessionPtr: Long, maxFrames: Int): IntArray?
+
+    fun interface MergeProgressCallback {
+        fun onProgress(packetsMerged: Int, totalFiles: Int): Boolean
+    }
+
+    external fun inspectCapturesForMerge(inputPaths: Array<String>): String
+
+    external fun mergeCaptures(
+        inputPaths: Array<String>,
+        outputPath: String,
+        appendMode: Boolean,
+        stripSecrets: Boolean,
+        progressCallback: MergeProgressCallback?
+    ): String
+
+    external fun buildRecipeMetrics(sessionPtr: Long, recipeId: String): String
 
     external fun followStream(sessionPtr: Long, packetIndex: Int, protocol: String): String
 

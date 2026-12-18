@@ -1,0 +1,144 @@
+[
+  {
+    "text": "Table of Contents\n1. Basics\n2. End .... 8\n\n1. Basics\n\nExample \uff21\n1. first item\n2. second item\n\f\nRFC 9999    Demo      April 2026\n\n1.1 Details\n\nMore\n\n2.  End\nLast\n",
+    "sections": [
+      {
+        "sectionId": "1",
+        "title": "Basics",
+        "characterOffset": 43,
+        "characterEnd": 129,
+        "normalizedTextHash": "e53383a017337340f926edcf91b8983c508877c1a44b1fab76cb5cd1e8ae6801",
+        "parentSectionId": null,
+        "level": 1
+      },
+      {
+        "sectionId": "1.1",
+        "title": "Details",
+        "characterOffset": 129,
+        "characterEnd": 148,
+        "normalizedTextHash": "13540b4ea75bf90dfd2672febffc77ab3f96815b722085265345458591604abb",
+        "parentSectionId": "1",
+        "level": 2
+      },
+      {
+        "sectionId": "2",
+        "title": "End",
+        "characterOffset": 148,
+        "characterEnd": 161,
+        "normalizedTextHash": "e53fb833b4714c468f1d9f18388877093dedbedb021324217648baa80cb5245c",
+        "parentSectionId": null,
+        "level": 1
+      }
+    ],
+    "ambiguousSectionIds": []
+  },
+  {
+    "text": "1.  Start\nIntro\n\n2. Repeat\n\nExample\n\n2. Repeat\n\nAnother\n\nAppendix A.  Notes\nDone\n",
+    "sections": [
+      {
+        "sectionId": "1",
+        "title": "Start",
+        "characterOffset": 0,
+        "characterEnd": 17,
+        "normalizedTextHash": "6da0065c1f7f6e4ab06da1ac668ae006e73c8184286ba698b214828760eab039",
+        "parentSectionId": null,
+        "level": 1
+      },
+      {
+        "sectionId": "2",
+        "title": "Repeat",
+        "characterOffset": 17,
+        "characterEnd": 37,
+        "normalizedTextHash": "675cfd9298d171377ac419965c81dcfa88aab428f24b5fd4a7208a602691041f",
+        "parentSectionId": null,
+        "level": 1
+      },
+      {
+        "sectionId": "2",
+        "title": "Repeat",
+        "characterOffset": 37,
+        "characterEnd": 57,
+        "normalizedTextHash": "44714c2d6f64333760c4deacdb63cf46cba5b8b165673d587c1b0af19a71bef2",
+        "parentSectionId": null,
+        "level": 1
+      },
+      {
+        "sectionId": "A",
+        "title": "Notes",
+        "characterOffset": 57,
+        "characterEnd": 81,
+        "normalizedTextHash": "573414920c3b8e67af089661a83ac03638a01b75ab6dede38eee80feebac192c",
+        "parentSectionId": null,
+        "level": 1
+      }
+    ],
+    "ambiguousSectionIds": [
+      "2"
+    ]
+  },
+  {
+    "text": "RFC 768    Example\n\nFields\n------\n\nOne\n[page 1]\n\f\nExample     RFC 768\nFields\n\nTwo\n\nUser Interface\n--------------\nMore\n",
+    "sections": [
+      {
+        "sectionId": "rfc768-fields",
+        "title": "Fields",
+        "characterOffset": 20,
+        "characterEnd": 83,
+        "normalizedTextHash": "6bf35d1c3709499f536883457e56d5fb007ff4810dd02cba7f40d4fe364ccb73",
+        "parentSectionId": null,
+        "level": 1
+      },
+      {
+        "sectionId": "rfc768-user-interface",
+        "title": "User Interface",
+        "characterOffset": 83,
+        "characterEnd": 118,
+        "normalizedTextHash": "0c071c2604350207c5a9b34adcf6dd7582f6ebaf626ad27af38811cb56ba57ec",
+        "parentSectionId": null,
+        "level": 1
+      }
+    ],
+    "ambiguousSectionIds": []
+  },
+  {
+    "text": "RFC 768\n\nFields\n------\nOne\nFields\n------\nTwo\n",
+    "sections": [
+      {
+        "sectionId": "rfc768-fields",
+        "title": "Fields",
+        "characterOffset": 9,
+        "characterEnd": 27,
+        "normalizedTextHash": "5efbea2fa6fddc046ec86e18a1b1163931c4315a30e542f600979621727f599a",
+        "parentSectionId": null,
+        "level": 1
+      },
+      {
+        "sectionId": "rfc768-fields",
+        "title": "Fields",
+        "characterOffset": 27,
+        "characterEnd": 45,
+        "normalizedTextHash": "727b2b03ab87b2351716a1445ecded72705fd40ffbdae6bca5ef16e25feb2145",
+        "parentSectionId": null,
+        "level": 1
+      }
+    ],
+    "ambiguousSectionIds": [
+      "rfc768-fields"
+    ]
+  },
+  {
+    "text": "RFC 9000\n\nFields\n------\n\n1.  Other\nMore\n",
+    "sections": [
+      {
+        "sectionId": "1",
+        "title": "Other",
+        "characterOffset": 25,
+        "characterEnd": 40,
+        "normalizedTextHash": "1b6ab37a1e83e2665ae0f70728baf1a4a2f6e193189e0b98ae6e1bcacfba1092",
+        "parentSectionId": null,
+        "level": 1
+      }
+    ],
+    "ambiguousSectionIds": []
+  }
+]

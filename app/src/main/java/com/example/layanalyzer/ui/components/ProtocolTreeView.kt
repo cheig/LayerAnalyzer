@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.layanalyzer.R
 import com.example.layanalyzer.model.ProtocolNode
+import com.example.layanalyzer.model.ProtocolFieldOccurrence
 import com.example.layanalyzer.model.PacketReassembly
 
 @Immutable
@@ -70,11 +72,16 @@ fun ProtocolTreeView(
     defaultExpansionDepth: Int = 1,
     onFieldSelected: (ProtocolNode) -> Unit,
     onApplyFieldAsFilter: (String) -> Unit,
+    onColumn: ((String) -> Unit)? = null,
+    draftFilter: String = "",
+    onPrepareFilter: ((String) -> Unit)? = null,
     onShowPacketBytes: (ProtocolNode) -> Unit = {},
     onGoToFrame: (Long) -> Unit = {},
     onSetReassemblyHighlighted: (PacketReassembly, Boolean) -> Unit = { _, _ -> },
     isResolvingReassembly: Boolean = false,
-    showAnalysisActions: Boolean = true
+    showAnalysisActions: Boolean = true,
+    onOpenFieldReference: ((ProtocolFieldOccurrence) -> Unit)? = null,
+    onExplainField: ((ProtocolFieldOccurrence) -> Unit)? = null
 ) {
     val reassemblyActions = remember(root) { PacketReassembly.actions(root) }
     val expanded = remember(root, defaultExpansionDepth) {
@@ -108,6 +115,10 @@ fun ProtocolTreeView(
 
     LazyColumn(modifier = modifier.fillMaxSize()) {
         items(visibleNodes, key = { it.id }, contentType = { "protocol-node" }) { visible ->
+            fun referenceAction(callback: ((ProtocolFieldOccurrence) -> Unit)?): (() -> Unit)? {
+                if (callback == null || visible.node.filter.isNullOrBlank() || visible.node.filter == "text") return null
+                return { ProtocolFieldOccurrence.from(root, visible.id, visible.node)?.let(callback) }
+            }
             ProtocolTreeRow(
                 item = visible,
                 expanded = expanded[visible.id] == true,
@@ -119,12 +130,17 @@ fun ProtocolTreeView(
                 },
                 onSelect = { onFieldSelected(visible.node) },
                 onApplyFieldAsFilter = onApplyFieldAsFilter,
+                onColumn = onColumn,
+                draftFilter = draftFilter,
+                onPrepareFilter = onPrepareFilter,
                 onShowPacketBytes = onShowPacketBytes,
                 onGoToFrame = onGoToFrame,
                 reassembly = reassemblyActions[visible.id],
                 onSetReassemblyHighlighted = onSetReassemblyHighlighted,
                 isResolvingReassembly = isResolvingReassembly,
-                showAnalysisActions = showAnalysisActions
+                showAnalysisActions = showAnalysisActions,
+                onOpenFieldReference = referenceAction(onOpenFieldReference),
+                onExplainField = referenceAction(onExplainField)
             )
         }
     }
@@ -139,12 +155,17 @@ private fun ProtocolTreeRow(
     onToggle: () -> Unit,
     onSelect: () -> Unit,
     onApplyFieldAsFilter: (String) -> Unit,
+    onColumn: ((String) -> Unit)? = null,
+    draftFilter: String,
+    onPrepareFilter: ((String) -> Unit)?,
     onShowPacketBytes: (ProtocolNode) -> Unit,
     onGoToFrame: (Long) -> Unit,
     reassembly: PacketReassembly?,
     onSetReassemblyHighlighted: (PacketReassembly, Boolean) -> Unit,
     isResolvingReassembly: Boolean,
-    showAnalysisActions: Boolean
+    showAnalysisActions: Boolean,
+    onOpenFieldReference: (() -> Unit)?,
+    onExplainField: (() -> Unit)?
 ) {
     val node = item.node
     val isExceptional = node.severity.equals("error", true) || node.severity.equals("warn", true)
@@ -154,6 +175,7 @@ private fun ProtocolTreeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("protocol-tree:${item.id}")
                 .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                 .combinedClickable(
                     onClick = {
@@ -263,6 +285,12 @@ private fun ProtocolTreeRow(
                         }
                     )
                 }
+                if (showAnalysisActions && onColumn != null && !node.filter.isNullOrBlank()) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.apply_column)) }, onClick = {
+                        contextMenuExpanded = false
+                        onColumn(node.filter)
+                    })
+                }
                 if (showAnalysisActions) DropdownMenuItem(
                     text = { Text(stringResource(R.string.apply_as_filter)) },
                     leadingIcon = { Icon(Icons.Default.FilterAlt, contentDescription = null) },
@@ -272,6 +300,11 @@ private fun ProtocolTreeRow(
                         filterExpression?.let(onApplyFieldAsFilter)
                     }
                 )
+                if (showAnalysisActions && filterExpression != null && onPrepareFilter != null) {
+                    FilterActions(draftFilter, filterExpression, onApplyFieldAsFilter, onPrepareFilter) {
+                        contextMenuExpanded = false
+                    }
+                }
                 if (showAnalysisActions) DropdownMenuItem(
                     text = { Text(stringResource(R.string.view_packet_bytes)) },
                     leadingIcon = { Icon(Icons.Default.DataArray, contentDescription = null) },
@@ -279,6 +312,20 @@ private fun ProtocolTreeRow(
                     onClick = {
                         contextMenuExpanded = false
                         onShowPacketBytes(node)
+                    }
+                )
+                if (onOpenFieldReference != null) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reference_view_specification)) },
+                    onClick = {
+                        contextMenuExpanded = false
+                        onOpenFieldReference()
+                    }
+                )
+                if (onExplainField != null) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reference_explain_field)) },
+                    onClick = {
+                        contextMenuExpanded = false
+                        onExplainField()
                     }
                 )
                 DropdownMenuItem(
@@ -314,16 +361,16 @@ private fun severityColor(severity: String): Color = when (severity.lowercase())
 fun ProtocolNode.asDisplayFilter(): String? {
     val field = filter?.trim()?.takeIf { it.isNotBlank() } ?: return null
     filterValue?.trim()?.takeIf { it.isNotBlank() }?.let { return "$field == $it" }
-    val normalizedValue = label.substringAfterLast(":", missingDelimiterValue = "")
+    val normalizedValue = label.substringAfter(":", missingDelimiterValue = "")
         .trim()
         .takeIf { it.isNotBlank() }
         ?.takeUnless { it.equals("true", true) || it.equals("false", true) }
         ?: return field
-    return "$field == ${normalizedValue.asFilterValue()}"
+    return "$field == ${normalizedValue.asFilterValue(fieldType?.startsWith("FT_STRING") == true)}"
 }
 
-private fun String.asFilterValue(): String {
-    if (matches(Regex("-?\\d+(\\.\\d+)?")) || matches(Regex("0x[0-9a-fA-F]+"))) return this
-    if (contains(":") && matches(Regex("[0-9a-fA-F:.]+"))) return this
-    return "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
+private fun String.asFilterValue(forceString: Boolean): String {
+    if (!forceString && (matches(Regex("-?\\d+(\\.\\d+)?|0[xX][0-9a-fA-F]+")) ||
+            (contains(":") || count { it == '.' } == 3) && matches(Regex("[0-9a-fA-F:.]+")))) return this
+    return org.json.JSONObject.quote(this)
 }

@@ -9,6 +9,7 @@
 #include "layanalyzer/projection/TextEncoding.h"
 #include "layanalyzer/projection/TreeFieldReader.h"
 #include "layanalyzer/projection/ProtocolProjection.h"
+#include <epan/color_filters.h>
 
 static std::string protocol_display_name_from_token(const std::string &token) {
   std::string trimmed = trim_copy(token);
@@ -141,6 +142,7 @@ bool populate_packet_summary(WiresharkSession *session, int frameIdx,
   }
 
   summary = CachedPacketSummary();
+  summary.decorated = frame.page_row;
   if (frame.rec.presence_flags & WTAP_HAS_TS) {
     summary.timestamp = frame.rec.ts.secs + frame.rec.ts.nsecs / 1e9;
   }
@@ -208,6 +210,19 @@ bool populate_packet_summary(WiresharkSession *session, int frameIdx,
       summary.protocol = inferredProto;
     }
   }
+  if (frame.page_row && !session->columns.empty() && frame.edt->tree) {
+    FieldIndex index(frame.edt->tree);
+    for (const auto& column : session->columns) {
+      std::string value;
+      if (!index.find({column.first}, value)) continue;
+      if (!summary.columns.empty()) summary.columns += "  ·  ";
+      summary.columns += column.first + "=" + value.substr(0, 128);
+    }
+  }
+  if (frame.page_row && session->color_rules) {
+    const auto* hit = color_filters_colorize_packet_all(frame.edt, nullptr, nullptr, false);
+    if (hit) summary.rule_id = std::atoi(hit->filter_name);
+  }
   summary.valid = true;
   return true;
 }
@@ -216,6 +231,7 @@ static bool build_packet_summary(WiresharkSession *session, int frameIdx,
                                  CachedPacketSummary &summary) {
   {
     DissectedFrame frame;
+    frame.page_row = summary.decorated;
     if (!dissect_frame(session, frameIdx, FALSE, TRUE, nullptr, frame)) return false;
     const bool needsTree = !frame.edt->tree && has_cellular_envelope(&frame.edt->pi);
     if (!needsTree) return populate_packet_summary(session, frameIdx, frame, summary);
@@ -229,15 +245,17 @@ static bool build_packet_summary(WiresharkSession *session, int frameIdx,
 }
 
 CachedPacketSummary get_or_build_packet_summary(
-    WiresharkSession *session, int frameIdx) {
+    WiresharkSession *session, int frameIdx, bool page) {
+  const bool decorate = page && (session->color_rules || !session->columns.empty());
   CachedPacketSummary summary;
-  if (load_cached_packet_summary(session, frameIdx, summary)) return summary;
+  if (load_cached_packet_summary(session, frameIdx, summary) && (!decorate || summary.decorated)) return summary;
 
   {
     std::unique_lock<std::mutex> dissect_lock(session->dissect_mutex);
     // Another page may have filled this entry while this call waited for the
     // Wireshark executor. Recheck to avoid duplicate seek + dissection.
-    if (load_cached_packet_summary(session, frameIdx, summary, false)) return summary;
+    if (load_cached_packet_summary(session, frameIdx, summary, false) && (!decorate || summary.decorated)) return summary;
+    summary.decorated = decorate;
     if (!build_packet_summary(session, frameIdx, summary)) {
       summary = CachedPacketSummary();
       summary.valid = true;

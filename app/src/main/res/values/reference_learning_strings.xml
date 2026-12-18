@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reference_learning_default_question">What does %1$s mean and how is it used?</string>
+    <string name="reference_learning_question">Question about this field</string>
+    <string name="reference_learning_ask">Ask</string>
+    <string name="reference_learning_with_packet">Explain with this packet</string>
+    <string name="reference_learning_stop">Stop</string>
+    <string name="reference_learning_clear">Clear conversation</string>
+    <string name="reference_learning_clear_detail">Remove saved questions and answers for this field from this device?</string>
+    <string name="reference_learning_consent">The configured model receives your question, field metadata and eligible reference excerpts. Selecting packet explanation includes a field observation under your privacy settings.</string>
+    <string name="reference_learning_continue">Continue</string>
+    <string name="reference_learning_version">Change reference version</string>
+    <string name="reference_learning_download">Download reference</string>
+    <string name="reference_learning_local_sources">Based on excerpts from the selected local reference</string>
+    <string name="reference_learning_no_document">No reference is available for this field. The explanation uses field metadata and general knowledge.</string>
+    <string name="reference_learning_no_body">Reference text is missing. The explanation uses field metadata and general knowledge. Download the reference to obtain citations.</string>
+    <string name="reference_learning_source_restricted">Source terms limit model access. The explanation uses field metadata and general knowledge.</string>
+    <string name="reference_learning_no_excerpt">No usable excerpt was found. The explanation uses field metadata and general knowledge.</string>
+    <string name="reference_learning_packet_scope">Includes a selected packet observation</string>
+    <string name="reference_learning_document_scope">Field and reference material only</string>
+    <string name="reference_learning_citations_rejected">Some citations or quotations could not be verified.</string>
+    <string name="reference_learning_history_error">The learning history could not be accessed.</string>
+    <string name="reference_learning_model_settings">Select an OpenAI-compatible, OpenAI Responses or Anthropic provider in AI settings.</string>
+    <string name="reference_learning_local_only">Local-only privacy mode blocks the configured model.</string>
+    <string name="reference_learning_cancelled">The request stopped.</string>
+    <string name="reference_learning_truncated">The model stopped before completing the answer. Try a shorter question.</string>
+    <string name="reference_learning_input_limit">The model context is too small for this question.</string>
+    <string name="reference_learning_timeout">The model timed out.</string>
+    <string name="reference_learning_failed">The model could not complete this request.</string>
+</resources>

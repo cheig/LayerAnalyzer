@@ -50,6 +50,12 @@ import com.example.layanalyzer.data.ScanQueueProbe
 import com.example.layanalyzer.data.CaptureAnalysisRevision
 import com.example.layanalyzer.data.CaptureAnalysisSource
 import com.example.layanalyzer.data.CAPTURE_QUOTA_BYTES
+import com.example.layanalyzer.data.CaptureArtifactLifecycle
+import com.example.layanalyzer.data.CaptureMergeService
+import com.example.layanalyzer.data.MergeOrderMode
+import com.example.layanalyzer.data.MergeOutputFormat
+import com.example.layanalyzer.data.MergeSourceItem
+import com.example.layanalyzer.ui.components.CaptureMergeUiState
 import com.example.layanalyzer.data.CaptureArtifactRepository
 import com.example.layanalyzer.data.CaptureArtifactState
 import com.example.layanalyzer.data.CaptureOpenFailure
@@ -84,6 +90,12 @@ import com.example.layanalyzer.data.EvidenceFrameViewPolicy
 import com.example.layanalyzer.data.MetadataRedactor
 import com.example.layanalyzer.data.ScenarioTemplateStore
 import com.example.layanalyzer.ai.audit.AgentDiagnosticsRecorder
+import com.example.layanalyzer.data.AnalyzerProfileStore
+import com.example.layanalyzer.data.ProtocolKeyStore
+import com.example.layanalyzer.data.ProtobufFolders
+import com.example.layanalyzer.data.decodersChanged
+import com.example.layanalyzer.model.TimeShift
+import com.example.layanalyzer.model.PacketColorRule
 import com.example.layanalyzer.model.AnalyzerPreferences
 import com.example.layanalyzer.model.OfflineEvidenceFeatures
 import com.example.layanalyzer.model.AnalysisScope
@@ -101,7 +113,17 @@ import com.example.layanalyzer.model.EvidenceExportMode
 import com.example.layanalyzer.model.EvidenceExportScope
 import com.example.layanalyzer.model.EvidenceSource
 import com.example.layanalyzer.model.CaptureHealthSummary
+import com.example.layanalyzer.model.CellularRrcReport
+import com.example.layanalyzer.model.CellularRrcState
 import com.example.layanalyzer.model.CommunicationAnalysis
+import com.example.layanalyzer.model.FlowGraph
+import com.example.layanalyzer.model.FlowRequest
+import com.example.layanalyzer.model.FlowGraphState
+import com.example.layanalyzer.model.SrtReport
+import com.example.layanalyzer.model.SrtUiState
+import com.example.layanalyzer.model.TcpGraphRequest
+import com.example.layanalyzer.model.TcpStreamGraph
+import com.example.layanalyzer.model.TcpStreamGraphState
 import com.example.layanalyzer.model.ScenarioTemplate
 import com.example.layanalyzer.model.WorkspaceNote
 import com.example.layanalyzer.model.WorkspacePage
@@ -141,6 +163,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import com.example.layanalyzer.data.recipe.DiffRecipeKind
+import com.example.layanalyzer.data.recipe.DiffRecipeReport
 import com.example.layanalyzer.data.recipe.LocalRecipeComparison
 import com.example.layanalyzer.data.recipe.RecipeReport
 import com.example.layanalyzer.data.recipe.Side
@@ -202,6 +226,13 @@ class PacketListViewModel(
     private val captureArtifactRepository by lazy { CaptureArtifactRepository(appContext) }
     private val tlsCaptureBundle by lazy { TlsCaptureBundle(appContext) }
     private val captureLifecycle by lazy { com.example.layanalyzer.data.CaptureArtifactLifecycle(appContext) }
+    private val captureMergeService by lazy {
+        CaptureMergeService(appContext, captureArtifactRepository, captureLifecycle)
+    }
+    private var captureMergeJob: Job? = null
+    private var captureInspectJob: Job? = null
+    private val _captureMergeState = MutableStateFlow(CaptureMergeUiState())
+    internal val captureMergeState = _captureMergeState.asStateFlow()
     private var captureExportJob: Job? = null
     private var captureExportUsesNative = false
     private var activeArtifactId: String? = null
@@ -297,11 +328,9 @@ class PacketListViewModel(
     private var decodeAsJob: Job? = null
     private var tlsFollowGeneration: Long = 0
     private var pendingEvidenceDestination: Uri? = null
-    private var preferencesJob: Job? = null
     private var openGeneration: Long = 0
     private var analysisGeneration: Long = 0
     private var searchRequestGeneration: Long = 0
-    private var preferencesRequestGeneration: Long = 0
     private var sessionGeneration: Long = 0
     private val preferencesMutex = Mutex()
     private val decodeAsMutex = Mutex()
@@ -401,6 +430,37 @@ class PacketListViewModel(
     private val _statisticsState = MutableStateFlow(StatisticsUiState())
     val statisticsState = _statisticsState.asStateFlow()
 
+    private val flowGraphUseCase = VisibleReadUseCase<FlowRequest, FlowGraph>(
+        viewModelScope, sessionCoordinator, { analysisGeneration }, usesScopedReads = { true },
+        register = repository::registerFlowGraph
+    )
+    private val _flowGraph = MutableStateFlow<FlowGraphState?>(null)
+    internal val flowGraph = _flowGraph.asStateFlow()
+
+    private val tcpStreamGraphUseCase = VisibleReadUseCase<TcpGraphRequest, TcpStreamGraph>(
+        viewModelScope, sessionCoordinator, { analysisGeneration }, usesScopedReads = { true },
+        register = repository::registerTcpStreamGraph
+    )
+    private val _tcpStreamGraph = MutableStateFlow<TcpStreamGraphState?>(null)
+    internal val tcpStreamGraph = _tcpStreamGraph.asStateFlow()
+
+    private val srtUseCase = VisibleReadUseCase<Unit, SrtReport>(
+        viewModelScope, sessionCoordinator, { analysisGeneration }, usesScopedReads = { true },
+        register = repository::registerSrt
+    )
+    private val _srtState = MutableStateFlow(SrtUiState())
+    val srtState = _srtState.asStateFlow()
+
+    private val cellularRrcUseCase = VisibleReadUseCase<Unit, CellularRrcReport>(
+        viewModelScope, sessionCoordinator, { analysisGeneration }, usesScopedReads = { true },
+        register = repository::registerCellularRrc
+    )
+    private val _cellularRrcState = MutableStateFlow(CellularRrcState())
+    val cellularRrcState = _cellularRrcState.asStateFlow()
+    private val _showCellularRrcScreen = MutableStateFlow(false)
+    val showCellularRrcScreen = _showCellularRrcScreen.asStateFlow()
+    private var pendingOpenCellularRrc = false
+
     private val _httpObjectsState = MutableStateFlow(HttpObjectsState())
     val httpObjectsState = _httpObjectsState.asStateFlow()
 
@@ -424,7 +484,16 @@ class PacketListViewModel(
     private val _rtpHeuristicApplyVersion = MutableStateFlow(0L)
     val rtpHeuristicApplyVersion = _rtpHeuristicApplyVersion.asStateFlow()
 
-    private val _preferences = MutableStateFlow(loadAnalyzerPreferences())
+    private val protobufFolders = ProtobufFolders(appContext)
+    private val keyStore = ProtocolKeyStore(appContext)
+    private val _protocolKeysActive = MutableStateFlow(false)
+    val protocolKeysActive = _protocolKeysActive.asStateFlow()
+    val analysisRevisions = repository.analysisRevisions
+    private val profileStore = AnalyzerProfileStore(appContext)
+    private val initialProfiles = profileStore.load(loadAnalyzerPreferences())
+    private val _profiles = MutableStateFlow(initialProfiles.second)
+    val profiles = _profiles.asStateFlow()
+    private val _preferences = MutableStateFlow(initialProfiles.second.getValue(initialProfiles.first))
     val preferences = _preferences.asStateFlow()
 
     /**
@@ -517,6 +586,28 @@ class PacketListViewModel(
         return recipeComparison.current(report, frame)
     }
 
+    internal suspend fun locateDiffRecipeFrame(
+        kind: DiffRecipeKind,
+        side: Side,
+        report: DiffRecipeReport,
+        frame: Long
+    ): Boolean {
+        if (recipeComparison.currentDiff(report, frame)) return true
+        val location = recipeComparison.location(kind, side, report.fingerprint) ?: return false
+        val recent = recentFiles.value.firstOrNull { it.localPath == location.localPath } ?: return false
+        openRecentCapture(recent)
+        openJob?.join()
+        if (repository.currentFile()?.localPath != recent.localPath) return false
+        val generation = sessionCoordinator.state.value.sessionGeneration
+        withTimeoutOrNull(30_000L) {
+            sessionCoordinator.state.first {
+                it.sessionGeneration != generation ||
+                    it.fingerprintState != com.example.layanalyzer.data.CaptureFingerprintState.Preparing
+            }
+        }
+        return recipeComparison.currentDiff(report, frame)
+    }
+
     val liveCaptureState = LiveCaptureStore.state.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -553,7 +644,14 @@ class PacketListViewModel(
                 tlsImportController.syncAnalysis(revision)
                 markAnalysisStale(cancelNative = false)
                 pagerGeneration.value += 1
-                if (revision.sessionHandle == 0L) _currentFile.value = null
+            if (pendingOpenCellularRrc) {
+                pendingOpenCellularRrc = false
+                showCellularRrc()
+            }
+                if (revision.sessionHandle == 0L) {
+                    _currentFile.value = null
+                    _protocolKeysActive.value = false
+                }
             }
         }
         viewModelScope.launch {
@@ -575,6 +673,10 @@ class PacketListViewModel(
                 )
                 _searchState.value = PacketSearchState()
                 pagerGeneration.value += 1
+            if (pendingOpenCellularRrc) {
+                pendingOpenCellularRrc = false
+                showCellularRrc()
+            }
             }
         }
 
@@ -654,10 +756,201 @@ class PacketListViewModel(
         _largeCaptureWarning.value = null
     }
 
+    internal fun openMergeDialog(initialCaptures: List<RecentCapture> = emptyList()) {
+        val sources = initialCaptures
+            .filter { it.cellularRaw == null }
+            .distinctBy { it.localPath }
+            .map { capture ->
+                MergeSourceItem(
+                    id = "recent:${capture.localPath}",
+                    displayName = capture.displayName,
+                    localPath = capture.localPath,
+                    sizeBytes = capture.sizeBytes
+                )
+            }
+        captureInspectJob?.cancel()
+        _captureMergeState.value = CaptureMergeUiState(
+            isOpen = true,
+            sources = sources,
+            outputName = "merged-${System.currentTimeMillis() / 1000}"
+        )
+        if (sources.size >= 2) {
+            inspectMergeSources()
+        }
+    }
+
+    internal fun dismissMergeDialog() {
+        if (_captureMergeState.value.merging) return
+        captureInspectJob?.cancel()
+        _captureMergeState.value = CaptureMergeUiState()
+    }
+
+    internal fun addMergeUris(uris: List<Uri>) {
+        if (_captureMergeState.value.merging || uris.isEmpty()) return
+        viewModelScope.launch {
+            val resolved = captureMergeService.resolveUriItems(uris)
+            val existingUris = _captureMergeState.value.sources.mapNotNull { it.uri?.toString() }.toSet()
+            val added = resolved.filter { it.uri?.toString() !in existingUris }
+            if (added.isNotEmpty()) {
+                _captureMergeState.value = _captureMergeState.value.copy(
+                    sources = _captureMergeState.value.sources + added,
+                    result = null,
+                    error = null
+                )
+                inspectMergeSources()
+            }
+        }
+    }
+
+    internal fun moveMergeSourceUp(index: Int) {
+        val list = _captureMergeState.value.sources
+        if (_captureMergeState.value.merging || index <= 0 || index >= list.size) return
+        val mutable = list.toMutableList()
+        val item = mutable.removeAt(index)
+        mutable.add(index - 1, item)
+        _captureMergeState.value = _captureMergeState.value.copy(sources = mutable, result = null, error = null)
+    }
+
+    internal fun moveMergeSourceDown(index: Int) {
+        val list = _captureMergeState.value.sources
+        if (_captureMergeState.value.merging || index < 0 || index >= list.lastIndex) return
+        val mutable = list.toMutableList()
+        val item = mutable.removeAt(index)
+        mutable.add(index + 1, item)
+        _captureMergeState.value = _captureMergeState.value.copy(sources = mutable, result = null, error = null)
+    }
+
+    internal fun removeMergeSource(index: Int) {
+        val list = _captureMergeState.value.sources
+        if (_captureMergeState.value.merging || index < 0 || index >= list.size) return
+        val mutable = list.toMutableList()
+        mutable.removeAt(index)
+        _captureMergeState.value = _captureMergeState.value.copy(
+            sources = mutable,
+            inspection = null,
+            result = null,
+            error = null
+        )
+        if (mutable.size >= 2) inspectMergeSources()
+    }
+
+    internal fun setMergeOrderMode(mode: MergeOrderMode) {
+        if (_captureMergeState.value.merging) return
+        _captureMergeState.value = _captureMergeState.value.copy(orderMode = mode, result = null, error = null)
+    }
+
+    internal fun setMergeOutputFormat(format: MergeOutputFormat) {
+        if (_captureMergeState.value.merging) return
+        _captureMergeState.value = _captureMergeState.value.copy(requestedFormat = format, result = null, error = null)
+    }
+
+    internal fun setMergeIncludeTlsSecrets(include: Boolean) {
+        if (_captureMergeState.value.merging) return
+        _captureMergeState.value = _captureMergeState.value.copy(includeTlsSecrets = include, result = null, error = null)
+    }
+
+    internal fun setMergeOutputName(name: String) {
+        if (_captureMergeState.value.merging) return
+        _captureMergeState.value = _captureMergeState.value.copy(outputName = name, result = null, error = null)
+    }
+
+    private fun inspectMergeSources() {
+        val sources = _captureMergeState.value.sources
+        captureInspectJob?.cancel()
+        if (sources.size < 2) {
+            _captureMergeState.value = _captureMergeState.value.copy(inspecting = false, inspection = null)
+            return
+        }
+        captureInspectJob = viewModelScope.launch {
+            _captureMergeState.value = _captureMergeState.value.copy(inspecting = true, error = null)
+            val inspection = captureMergeService.inspect(sources)
+            if (_captureMergeState.value.sources == sources) {
+                _captureMergeState.value = _captureMergeState.value.copy(
+                    inspecting = false,
+                    inspection = inspection
+                )
+            }
+        }
+    }
+
+    internal fun startMergeCaptures() {
+        val current = _captureMergeState.value
+        if (current.merging || current.sources.size < 2) return
+        captureMergeJob?.cancel()
+        captureMergeJob = viewModelScope.launch {
+            _captureMergeState.value = current.copy(
+                merging = true,
+                packetsMerged = 0,
+                totalFiles = current.sources.size,
+                result = null,
+                error = null
+            )
+            try {
+                val res = captureMergeService.merge(
+                    items = current.sources,
+                    outputBaseName = current.outputName,
+                    requestedFormat = current.requestedFormat,
+                    orderMode = current.orderMode,
+                    includeTlsSecrets = current.includeTlsSecrets,
+                    onProgress = { packets, files ->
+                        _captureMergeState.value = _captureMergeState.value.copy(
+                            packetsMerged = packets,
+                            totalFiles = files
+                        )
+                    }
+                )
+                if (res.success && res.recentCapture != null) {
+                    val updated = listOf(res.recentCapture) + _recentFiles.value.filter {
+                        it.localPath != res.recentCapture.localPath && File(it.localPath).exists()
+                    }
+                    _recentFiles.value = updated
+                    persistRecentFiles(updated)
+                    _captureMergeState.value = _captureMergeState.value.copy(
+                        merging = false,
+                        packetsMerged = res.packetCount,
+                        result = res,
+                        error = null
+                    )
+                } else {
+                    _captureMergeState.value = _captureMergeState.value.copy(
+                        merging = false,
+                        result = res,
+                        error = res.error.ifBlank { text(R.string.capture_merge_failed) }
+                    )
+                }
+            } catch (_: CancellationException) {
+                _captureMergeState.value = _captureMergeState.value.copy(
+                    merging = false,
+                    error = text(R.string.capture_merge_cancelled)
+                )
+            }
+        }
+    }
+
+    internal fun cancelMergeCaptures() {
+        if (!_captureMergeState.value.merging) return
+        com.example.layanalyzer.NativeEngine.cancelLongRunningOperations()
+        captureMergeJob?.cancel()
+    }
+
+    internal fun openMergedCapture(recent: RecentCapture) {
+        _captureMergeState.value = CaptureMergeUiState()
+        openRecentCapture(recent)
+    }
+
     fun openRecentCapture(recent: RecentCapture) {
+        openRecentCaptureInternal(recent, openCellularRrc = false)
+    }
+
+    fun openRecentCaptureForRrc(recent: RecentCapture) {
+        openRecentCaptureInternal(recent, openCellularRrc = true)
+    }
+
+    private fun openRecentCaptureInternal(recent: RecentCapture, openCellularRrc: Boolean) {
         val generation = ++openGeneration
         openJob?.cancel()
         prepareForFileSwitch()
+        pendingOpenCellularRrc = openCellularRrc
         openJob = viewModelScope.launch {
             _openError.value = null
             _openProgress.value = OpenProgress(text(R.string.progress_opening_file, recent.displayName))
@@ -700,6 +993,7 @@ class PacketListViewModel(
 
     fun cancelOpen() {
         openGeneration++
+        pendingOpenCellularRrc = false
         openJob?.cancel()
         openJob = null
         _openProgress.value = null
@@ -718,7 +1012,6 @@ class PacketListViewModel(
     ): com.example.layanalyzer.data.TlsAnalysisResult {
         markAnalysisStale()
         filterValidationJob?.cancel()
-        preferencesJob?.cancel()
         val result = try {
             sessionCoordinator.configureTlsSecrets(lease, expectedSession, expectedAnalysis, progress)
         } finally {
@@ -740,6 +1033,10 @@ class PacketListViewModel(
             )
             _filterResult.value = DisplayFilterResult(true, result.visibleFrameCount)
             pagerGeneration.value += 1
+            if (pendingOpenCellularRrc) {
+                pendingOpenCellularRrc = false
+                showCellularRrc()
+            }
         }
         return result
     }
@@ -824,6 +1121,8 @@ class PacketListViewModel(
         _tlsFollowExportState.value = ExportUiState()
         _highlightedFrames.value = emptySet()
         _healthSummary.value = CaptureHealthSummary()
+        timeReferences.value = emptySet()
+        timeShift.value = TimeShift()
         _workspace.value = null
         _agentFilterPreview.value = null
         pagerGeneration.value += 1
@@ -845,6 +1144,10 @@ class PacketListViewModel(
         if (cancelNative) repository.cancelLongRunningOperations()
         expertUseCase.cancel()
         statisticsUseCase.cancel()
+        closeFlowGraph()
+        closeTcpStreamGraph()
+        closeCellularRrc()
+        srtUseCase.cancel()
         communicationJob?.cancel()
         httpObjectsJob?.cancel()
         packetContextJob?.cancel()
@@ -852,6 +1155,8 @@ class PacketListViewModel(
         tlsFollowExportJob?.cancel()
         _expertSummary.value = ExpertInfoSummary()
         _statisticsState.value = StatisticsUiState(bucketSeconds = _statisticsState.value.bucketSeconds)
+        _srtState.value = SrtUiState()
+        _cellularRrcState.value = CellularRrcState()
         _httpObjectsState.value = HttpObjectsState()
         _packetContextActions.value = PacketContextActionsState()
         _healthSummary.value = CaptureHealthSummary()
@@ -950,6 +1255,10 @@ class PacketListViewModel(
                     }
                     _searchState.value = PacketSearchState()
                     pagerGeneration.value += 1
+            if (pendingOpenCellularRrc) {
+                pendingOpenCellularRrc = false
+                showCellularRrc()
+            }
                 } else {
                     _displayFilterUiState.value = _displayFilterUiState.value.copy(
                         syntaxStatus = FilterSyntaxStatus.Invalid,
@@ -1142,103 +1451,86 @@ class PacketListViewModel(
         _espDecryptionNotice.value = if (!result.isSuccess) result.error else null
     }
 
+    fun addColumn(field: String) {
+        val p = _preferences.value
+        val columns = (p.columns + field).distinct()
+        if (columns.size > 6) {
+            _exportState.value = ExportUiState(error = text(R.string.columns))
+        } else updatePreferences(p.copy(columns = columns, hiddenColumns = p.hiddenColumns - field))
+    }
+
+    private fun refreshDecoders() {
+        val fingerprint = sessionCoordinator.state.value.fileFingerprint
+        sessionCoordinator.bumpAnalysisConfigVersion()
+        markAnalysisStale()
+        if (fingerprint.isNotEmpty()) viewModelScope.launch(Dispatchers.IO) {
+            (appContext as? com.example.layanalyzer.LayerAnalyzerApplication)?.agentToolCache?.invalidateCapture(fingerprint)
+        }
+        val applied = _displayFilterUiState.value.appliedExpression
+        if (_currentFile.value != null && applied.isNotBlank()) applyDisplayFilter(applied)
+    }
+
+    internal fun updateProtocolKeys(handle: Long, rows: List<List<String>>, enable: Boolean) {
+        viewModelScope.launch {
+            preferencesMutex.withLock {
+                val active = enable && rows.isNotEmpty()
+                try {
+                    withContext(Dispatchers.IO) { repository.applyProtocolKeys(handle, rows, active, keyStore) }
+                    if (handle != 0L && handle == repository.currentSessionHandle()) {
+                        _protocolKeysActive.value = active
+                        refreshDecoders()
+                        pagerGeneration.value++
+                    }
+                    _exportState.value = ExportUiState(message = text(R.string.protocol_keys_saved))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    _exportState.value = ExportUiState(error = text(R.string.protocol_keys_error))
+                }
+            }
+        }
+    }
+
     fun updatePreferences(preferences: AnalyzerPreferences) {
         val next = preferences.copy(defaultTreeExpansionDepth = preferences.defaultTreeExpansionDepth.coerceIn(0, 5))
-        val previous = _preferences.value
-        // Entry visibility does not require native work. Leave any pending decoder update alone.
-        if (previous.offlineFeatures != next.offlineFeatures && previous.copy(offlineFeatures = next.offlineFeatures) == next) {
-            _preferences.value = next
-            saveAnalyzerPreferences(next)
-            return
-        }
-        preferencesJob?.cancel()
-        val requestGeneration = ++preferencesRequestGeneration
-        val nameResolutionChanged =
-            previous.nameResolutionEnabled != next.nameResolutionEnabled
-        val heuristicChanged = RtpHeuristicPreferenceOps.changed(previous, next)
-        val espDecryptionChanged = EspDecryptionPreferenceOps.changed(previous, next)
-        // The UI language is presentation only: it must not bump the analysis
-        // config version and must not mark the analysis stale, or switching
-        // language would throw away the very results the user is reading.
-        val uiLanguageChanged = UiLanguagePreferenceOps.changed(previous.uiLanguage, next.uiLanguage)
-        _preferences.value = next
-        _nameResolutionEnabled.value = next.nameResolutionEnabled
-        saveAnalyzerPreferences(next)
-        repository.setTimeDisplayFormat(next.timeDisplayFormat)
-        // Name resolution rewrites addresses in dissection output, so it is an
-        // analysis fact and invalidates the Agent tool cache.  The other
-        // preferences here are presentation only and deliberately do not.
-        if (nameResolutionChanged) sessionCoordinator.bumpAnalysisConfigVersion()
-        // The RTP heuristics decide which UDP flows the engine dissects as RTP,
-        // so flipping them is an analysis fact as well (RTP1-KT-03).
-        if (heuristicChanged) sessionCoordinator.bumpAnalysisConfigVersion()
-        // ESP decryption reveals the payload under ESP, so it is the same kind
-        // of analysis fact.
-        if (espDecryptionChanged) sessionCoordinator.bumpAnalysisConfigVersion()
-        if (uiLanguageChanged) _uiLanguageChangeVersion.value++
-        // Changing only the UI language leaves every analysis fact untouched, so
-        // it must not invalidate the results the user is currently reading.
-        if (nameResolutionChanged || heuristicChanged || espDecryptionChanged) {
-            markAnalysisStale()
-        }
-        preferencesJob = viewModelScope.launch {
-            try {
-                preferencesMutex.withLock {
-                    if (!isActive || requestGeneration != preferencesRequestGeneration) {
-                        return@withLock
-                    }
+        val expected = _currentFile.value
+        val handle = repository.currentSessionHandle()
+        viewModelScope.launch {
+            preferencesMutex.withLock {
+                if (expected !== _currentFile.value || handle != repository.currentSessionHandle()) return@withLock
+                val previous = _preferences.value
+                if (previous == next) return@withLock
+                val saved = profiles.value + (next.profile to next)
+                val rtpChanged = RtpHeuristicPreferenceOps.changed(previous, next)
+                val espChanged = EspDecryptionPreferenceOps.changed(previous, next)
+                val analysisChanged = previous.nameResolutionEnabled != next.nameResolutionEnabled ||
+                    previous.decodersChanged(next) || rtpChanged || espChanged
+                try {
                     withContext(Dispatchers.IO) {
-                        repository.setNameResolutionEnabled(next.nameResolutionEnabled)
+                        repository.applyProfile(previous, next, handle, protobufFolders::resolve) { profileStore.save(next.profile, saved) }
                     }
-                    if (!isActive || requestGeneration != preferencesRequestGeneration) {
-                        return@withLock
-                    }
-                    if (espDecryptionChanged) {
-                        val espResult = withContext(Dispatchers.IO) {
-                            repository.setEspDecryptionMode(next.espDecryptionMode)
-                        }
-                        if (!isActive || requestGeneration != preferencesRequestGeneration) {
-                            return@withLock
-                        }
-                        if (!espResult.isSuccess) {
-                            // fail-closed：原生拒绝了就回滚，内存与持久化都要回到旧值
-                            _preferences.value = EspDecryptionPreferenceOps.resolve(previous, next, espResult.error)
-                                .copy(offlineFeatures = _preferences.value.offlineFeatures)
-                            saveAnalyzerPreferences(_preferences.value)
-                            _espDecryptionNotice.value = espResult.error
-                            return@withLock
-                        }
-                        reportEspDecryptionOutcome(espResult)
-                    }
-                    if (heuristicChanged) {
-                        val result = withContext(Dispatchers.IO) {
-                            repository.setRtpHeuristicEnabled(next.rtpHeuristicEnabled)
-                        }
-                        if (!isActive || requestGeneration != preferencesRequestGeneration) {
-                            return@withLock
-                        }
-                        if (!result.isSuccess) {
-                            // fail-closed：原生拒绝了就回滚，内存与持久化都要回到旧值
-                            _preferences.value = RtpHeuristicPreferenceOps.resolve(previous, next, result.error)
-                                .copy(offlineFeatures = _preferences.value.offlineFeatures)
-                            saveAnalyzerPreferences(_preferences.value)
-                            _exportState.value = ExportUiState(error = result.error)
-                            _rtpHeuristicApplyVersion.value += 1
-                            return@withLock
-                        }
-                        val filterToReapply = _displayFilterUiState.value.appliedExpression
-                        sessionCoordinator.applyUserFilter(filterToReapply, sessionCoordinator.currentToken())
-                        if (!isActive || requestGeneration != preferencesRequestGeneration) {
-                            return@withLock
-                        }
-                        _rtpHeuristicApplyVersion.value += 1
-                    }
-                    pagerGeneration.value += 1
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    if (rtpChanged) _rtpHeuristicApplyVersion.value++
+                    _exportState.value = ExportUiState(error = text(R.string.profile_error))
+                    return@withLock
                 }
-            } finally {
-                if (requestGeneration == preferencesRequestGeneration) {
-                    preferencesJob = null
+                _profiles.value = saved
+                _preferences.value = next
+                _nameResolutionEnabled.value = next.nameResolutionEnabled
+                saveAnalyzerPreferences(next)
+                if (rtpChanged) _rtpHeuristicApplyVersion.value++
+                if (espChanged) clearEspDecryptionNotice()
+                if (previous.uiLanguage != next.uiLanguage) _uiLanguageChangeVersion.value++
+                if (previous.favoriteFilters != next.favoriteFilters) {
+                    _workspace.value?.let { updateWorkspace(it.copy(favoriteFilters = next.favoriteFilters)) }
                 }
+                if (analysisChanged && expected === _currentFile.value) refreshDecoders()
+                if (analysisChanged || previous.profile != next.profile || previous.columns != next.columns ||
+                    previous.hiddenColumns != next.hiddenColumns || previous.rules != next.rules ||
+                    previous.colorRulesEnabled != next.colorRulesEnabled || previous.timeDisplayFormat != next.timeDisplayFormat
+                ) pagerGeneration.value++
             }
         }
     }
@@ -1279,7 +1571,7 @@ class PacketListViewModel(
     fun prepareCaptureExport(kind: TlsCaptureExportKind, confirmed: Boolean): Boolean {
         val file = _currentFile.value ?: return false
         if (kind == TlsCaptureExportKind.SelectedPlaintext) return false
-        if (kind == TlsCaptureExportKind.CompleteDecryptableSession &&
+        if (kind != TlsCaptureExportKind.OriginalCapture &&
             (!confirmed || activeArtifactId == null || _displayFilter.value.isNotBlank() ||
                 _displayFilterUiState.value.appliedExpression.isNotBlank())) {
             _exportState.value = ExportUiState(error = text(R.string.tls_capture_export_failed))
@@ -1312,7 +1604,10 @@ class PacketListViewModel(
                         val staged = File(directory, "export.tmp")
                         staged.outputStream().use { output ->
                             check()
-                            if (request.kind == TlsCaptureExportKind.CompleteDecryptableSession) {
+                            if (request.kind == TlsCaptureExportKind.SelfContainedPcapng) {
+                                tlsCaptureBundle.writePcapng(requireNotNull(request.captureId), output,
+                                    request.filtered, request.confirmed, check)
+                            } else if (request.kind == TlsCaptureExportKind.CompleteDecryptableSession) {
                                 tlsCaptureBundle.writeComplete(request.captureId ?: error("CAPTURE_CONTEXT_MISSING"),
                                     output, request.filtered, request.confirmed, check)
                             } else {
@@ -1928,6 +2223,7 @@ class PacketListViewModel(
                 putExtra(LiveCaptureVpnService.EXTRA_MAX_DURATION_MINUTES, frozen.maxDurationMinutes)
                 putExtra(LiveCaptureVpnService.EXTRA_MAX_SIZE_MEGABYTES, frozen.maxSizeMegabytes)
                 putExtra(LiveCaptureVpnService.EXTRA_SEGMENT_SIZE_MEGABYTES, frozen.segmentSizeMegabytes)
+                putExtra(LiveCaptureVpnService.EXTRA_RING_SEGMENTS, frozen.ringSegments)
                 putStringArrayListExtra(
                     LiveCaptureVpnService.EXTRA_ALLOWED_APPLICATIONS,
                     ArrayList(frozen.allowedApplications)
@@ -1993,6 +2289,42 @@ class PacketListViewModel(
      * before (and never resolves a keylog — C08).
      */
     fun openSavedLiveCapture() {
+        if (LiveCaptureStore.state.value.isCapturing) {
+            val source = com.example.layanalyzer.capture.LiveReadSnapshot.active.get() ?: return
+            val generation = ++openGeneration
+            openJob?.cancel()
+            prepareForFileSwitch()
+            openJob = viewModelScope.launch {
+                _openProgress.value = OpenProgress(text(R.string.live_snapshot))
+                try {
+                    closeJob?.join()
+                    val temp = File.createTempFile("live-", ".pcapng", appContext.noBackupFilesDir)
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val job = coroutineContext
+                            source.copyTo(temp) {
+                                job.ensureActive()
+                                if (generation != openGeneration ||
+                                    com.example.layanalyzer.capture.LiveReadSnapshot.active.get() !== source)
+                                    throw CancellationException()
+                            }
+                        }
+                        openPreparedFile(PreparedCapture(temp, text(R.string.live_snapshot), temp.length()),
+                            openGenerationToken = generation, ephemeral = true)
+                    } finally {
+                        // wiretap holds the immutable file descriptor for the session.
+                        temp.delete()
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    if (generation == openGeneration) _openError.value = text(R.string.tls_capture_export_failed)
+                } finally {
+                    if (generation == openGeneration) _openProgress.value = null
+                }
+            }
+            return
+        }
         val path = LiveCaptureStore.state.value.outputPath ?: return
         val savedCapture = File(path)
         if (!savedCapture.exists()) {
@@ -2364,12 +2696,23 @@ class PacketListViewModel(
         httpObjectsJob = viewModelScope.launch {
             _httpObjectsState.value = _httpObjectsState.value.copy(isLoading = true, error = null)
             val result = runCatching {
-                withContext(Dispatchers.IO) { repository.getHttpObjects() }
+                withContext(Dispatchers.IO) { repository.scanHttp() }
             }
             if (result.exceptionOrNull() is CancellationException) return@launch
             if ((generation != analysisGeneration || !repository.isAnalysisCurrent(analysisRevision))) return@launch
             _httpObjectsState.value = result.fold(
-                onSuccess = { HttpObjectsState(analyzed = true, objects = it) },
+                onSuccess = { response ->
+                    HttpObjectsState(
+                        analyzed = true,
+                        objects = response.objects,
+                        error = response.error,
+                        exchanges = response.exchanges,
+                        webLimited = response.webLimited,
+                        http2Present = response.http2Present,
+                        http2Supported = response.http2Supported,
+                        incomplete = response.incomplete
+                    )
+                },
                 onFailure = {
                     HttpObjectsState(error = it.message ?: text(R.string.error_find_http_objects))
                 }
@@ -2526,6 +2869,10 @@ class PacketListViewModel(
                         _filterResult.value = refreshedFilter
                     }
                     pagerGeneration.value += 1
+            if (pendingOpenCellularRrc) {
+                pendingOpenCellularRrc = false
+                showCellularRrc()
+            }
                 } else {
                     _exportState.value = ExportUiState(error = result.error ?: text(R.string.error_apply_decode_as))
                 }
@@ -2556,6 +2903,10 @@ class PacketListViewModel(
                     _filterResult.value = refreshedFilter
                 }
                 pagerGeneration.value += 1
+            if (pendingOpenCellularRrc) {
+                pendingOpenCellularRrc = false
+                showCellularRrc()
+            }
             }
         }
     }
@@ -2606,6 +2957,115 @@ class PacketListViewModel(
         if (legacy) repository.cancelLongRunningOperations()
         _expertSummary.value = _expertSummary.value.copy(isLoading = false)
         updateReadBanner(expertBanner) { copy(phase = AnalysisJobPhase.Cancelled, message = text(R.string.job_cancelled)) }
+    }
+
+    internal fun showFlowGraph(request: FlowRequest) {
+        _flowGraph.value = FlowGraphState(request, failed = true)
+        flowGraphUseCase.refresh(request, onStart = { _flowGraph.value = FlowGraphState(request) }) { result ->
+            _flowGraph.value = FlowGraphState(request, result.getOrNull(), result.isFailure)
+        }
+    }
+
+    internal fun closeFlowGraph() {
+        flowGraphUseCase.cancel()
+        _flowGraph.value = null
+    }
+
+    internal fun showTcpStreamGraph(request: TcpGraphRequest) {
+        if (_currentFile.value == null) return
+        _tcpStreamGraph.value = TcpStreamGraphState(request, failed = true)
+        tcpStreamGraphUseCase.refresh(
+            request,
+            onStart = { _tcpStreamGraph.value = TcpStreamGraphState(request) }
+        ) { result ->
+            _tcpStreamGraph.value = result.fold(
+                onSuccess = { graph ->
+                    TcpStreamGraphState(request = request, graph = graph)
+                },
+                onFailure = { error ->
+                    TcpStreamGraphState(
+                        request = request,
+                        failed = true,
+                        errorMessage = error.message
+                    )
+                }
+            )
+        }
+    }
+
+    internal fun closeTcpStreamGraph() {
+        tcpStreamGraphUseCase.cancel()
+        _tcpStreamGraph.value = null
+    }
+
+    fun refreshSrt() {
+        if (_currentFile.value == null) {
+            _srtState.value = SrtUiState()
+            return
+        }
+        srtUseCase.refresh(
+            Unit,
+            onStart = { _srtState.value = _srtState.value.copy(isLoading = true, error = null) }
+        ) { result ->
+            _srtState.value = result.fold(
+                onSuccess = { report -> SrtUiState(isLoading = false, report = report, error = null) },
+                onFailure = { error ->
+                    SrtUiState(
+                        isLoading = false,
+                        report = _srtState.value.report,
+                        error = error.message ?: text(R.string.srt_load_error)
+                    )
+                }
+            )
+        }
+    }
+
+    fun cancelSrt() {
+        srtUseCase.cancel()
+        _srtState.value = _srtState.value.copy(isLoading = false)
+    }
+
+    fun showCellularRrc() {
+        if (_currentFile.value == null) return
+        _showCellularRrcScreen.value = true
+        refreshCellularRrc()
+    }
+
+    fun refreshCellularRrc() {
+        if (_currentFile.value == null) {
+            _cellularRrcState.value = CellularRrcState()
+            return
+        }
+        cellularRrcUseCase.refresh(
+            Unit,
+            onStart = {
+                _cellularRrcState.value = _cellularRrcState.value.copy(
+                    isLoading = true,
+                    failed = false,
+                    errorMessage = null
+                )
+            }
+        ) { result ->
+            _cellularRrcState.value = result.fold(
+                onSuccess = { report ->
+                    CellularRrcState(isLoading = false, report = report, failed = false, errorMessage = null)
+                },
+                onFailure = { error ->
+                    CellularRrcState(
+                        isLoading = false,
+                        report = _cellularRrcState.value.report,
+                        failed = true,
+                        errorMessage = error.message
+                    )
+                }
+            )
+        }
+    }
+
+    fun closeCellularRrc() {
+        cellularRrcUseCase.cancel()
+        _showCellularRrcScreen.value = false
+        _cellularRrcState.value = _cellularRrcState.value.copy(isLoading = false)
     }
 
     fun refreshStatistics() {
@@ -2925,12 +3385,46 @@ class PacketListViewModel(
         val current = _workspace.value ?: return
         if (normalized.isBlank()) return
         val favorites = current.favoriteFilters.toMutableSet().apply { if (!add(normalized)) remove(normalized) }
-        updateWorkspace(current.copy(favoriteFilters = favorites))
+        updatePreferences(_preferences.value.copy(favoriteFilters = favorites))
+    }
+
+    val timeShift = MutableStateFlow(TimeShift())
+    val timeReferences = MutableStateFlow(emptySet<Long>())
+    private val clockMutex = Mutex()
+
+    fun changeClock(frame: Long? = null, shift: TimeShift? = null, restore: Set<Long>? = null) {
+        val file = _currentFile.value ?: return
+        viewModelScope.launch {
+            clockMutex.withLock {
+                if (_currentFile.value !== file) return@withLock
+                val current = timeReferences.value
+                val refs = when {
+                    frame != null -> if (frame in current) current - frame else current + frame
+                    restore != null -> current + restore.filter { it in 1L..file.frameCount.toLong() }
+                    else -> current
+                }
+                val next = shift ?: timeShift.value
+                val ok = withContext(Dispatchers.IO) { repository.setClock(file, refs, next) }
+                if (_currentFile.value !== file) return@withLock
+                if (!ok) {
+                    _exportState.value = ExportUiState(error = text(R.string.time_invalid))
+                    return@withLock
+                }
+                timeReferences.value = refs
+                timeShift.value = next
+                _workspace.value?.let { if (it.timeReferences != refs) updateWorkspace(it.copy(timeReferences = refs)) }
+                pagerGeneration.value += 1
+            if (pendingOpenCellularRrc) {
+                pendingOpenCellularRrc = false
+                showCellularRrc()
+            }
+            }
+        }
     }
 
     fun updateWorkspace(workspace: AnalysisWorkspace) {
         _workspace.value = workspace
-        val hasSavedState = workspace.displayFilter.isNotBlank() ||
+        val hasSavedState = workspace.timeReferences.isNotEmpty() || workspace.displayFilter.isNotBlank() ||
             workspace.selectedFrame != null || workspace.bookmarks.isNotEmpty() ||
             workspace.notes.isNotEmpty() || workspace.evidenceFrames.isNotEmpty() ||
             workspace.agentFindings.isNotEmpty()
@@ -2982,7 +3476,7 @@ class PacketListViewModel(
             }
             if (result.exceptionOrNull() is CancellationException || (generation != analysisGeneration || !repository.isAnalysisCurrent(analysisRevision))) return@launch
             _communicationAnalysis.value = result.fold(
-                onSuccess = { _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Completed, processed = it.sipTotal.toLong() + it.rtpTotal + it.rtcpTotal + it.coreTotal, message = text(R.string.job_communication_ready)); it.copy(isLoading = false, error = null) },
+                onSuccess = { _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Completed, processed = it.sipTotal.toLong() + it.rtpTotal + it.rtcpTotal + it.coreTotal + it.sctpTotal, message = text(R.string.job_communication_ready)); it.copy(isLoading = false, error = null) },
                 onFailure = { _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Failed, errorCode = "COMMUNICATION_FAILED", message = it.message); CommunicationAnalysis(isLoading = false, error = it.message ?: text(R.string.error_analyze_communication)) }
             )
         }
@@ -2999,13 +3493,18 @@ class PacketListViewModel(
 
     fun cancelActiveAnalysis() {
         analysisGeneration++
-        filterJob?.cancel(); searchJob?.cancel(); expertUseCase.cancel(); statisticsUseCase.cancel(); communicationJob?.cancel()
+        filterJob?.cancel(); searchJob?.cancel(); expertUseCase.cancel(); statisticsUseCase.cancel(); srtUseCase.cancel(); communicationJob?.cancel()
+        closeFlowGraph()
+        closeTcpStreamGraph()
+        cellularRrcUseCase.cancel()
         filterJob = null; searchJob = null; communicationJob = null
         repository.cancelLongRunningOperations()
         _isFiltering.value = false
         _searchState.value = _searchState.value.copy(isSearching = false)
         _expertSummary.value = _expertSummary.value.copy(isLoading = false)
         _statisticsState.value = _statisticsState.value.copy(isLoading = false)
+        _srtState.value = _srtState.value.copy(isLoading = false)
+        _cellularRrcState.value = _cellularRrcState.value.copy(isLoading = false)
         _healthSummary.value = _healthSummary.value.copy(isLoading = false)
         _communicationAnalysis.value = _communicationAnalysis.value.copy(isLoading = false)
         _analysisJob.value = _analysisJob.value.copy(phase = AnalysisJobPhase.Cancelled, message = text(R.string.job_cancelled))
@@ -3019,6 +3518,7 @@ class PacketListViewModel(
      */
     private suspend fun openPreparedFile(prepared: PreparedCapture, plan: CaptureOpenPlan.Open? = null,
                                          openGenerationToken: Long = openGeneration,
+                                         ephemeral: Boolean = false,
                                          onNativeOpened: () -> Unit = {}) {
         val opening = currentCoroutineContext()
         if (!prepared.file.exists()) {
@@ -3050,15 +3550,17 @@ class PacketListViewModel(
 
             val info = result.getOrThrow()
             sessionOpened = true
-            val coordinatorToken = sessionCoordinator.onSessionOpened(info)
-            repository.setTimeDisplayFormat(_preferences.value.timeDisplayFormat)
-            repository.setNameResolutionEnabled(_preferences.value.nameResolutionEnabled)
-            // Process-wide native state, so it has to be re-synced for every new
-            // session. `Probe` is per-capture by definition: it samples *this*
-            // capture and only leaves decryption on when the sample decodes.
-            withContext(Dispatchers.IO) {
-                repository.setEspDecryptionMode(_preferences.value.espDecryptionMode)
-            }.let { reportEspDecryptionOutcome(it) }
+            val coordinatorToken = preferencesMutex.withLock {
+                val prefs = _preferences.value
+                _protocolKeysActive.value = false
+                val outcome = withContext(Dispatchers.IO) {
+                    repository.initializeProfile(prefs, protobufFolders.resolve(prefs.protobufFolder))
+                }
+                reportEspDecryptionOutcome(outcome)
+                sessionCoordinator.onSessionOpened(info, prefs.decodersChanged(AnalyzerPreferences()))
+            }
+            timeReferences.value = emptySet()
+            timeShift.value = TimeShift()
             _currentFile.value = info
             activeArtifactId = plan?.takeIf { it.scope == CaptureOpenScope.WholeCapture &&
                 it.captureMode != com.example.layanalyzer.model.CaptureMode.CellularSignaling }?.captureId
@@ -3074,6 +3576,11 @@ class PacketListViewModel(
             _searchState.value = PacketSearchState()
             _decodeAsRules.value = emptyList()
             _healthSummary.value = CaptureHealthSummary()
+            if (ephemeral) {
+                pagerGeneration.value += 1
+                _workspace.value = null
+                return
+            }
             rememberRecent(info)
             sessionPrefs.edit()
                 .putString("path", info.localPath)
@@ -3083,6 +3590,10 @@ class PacketListViewModel(
                 .remove("selectedFrame")
                 .apply()
             pagerGeneration.value += 1
+            if (pendingOpenCellularRrc) {
+                pendingOpenCellularRrc = false
+                showCellularRrc()
+            }
             if (plan != null) {
                 _savedCaptureOpenInfo.value = describeOpenPlan(plan)
                 if (plan.requiresSecretLease) applyRetainedSecrets(plan, openGenerationToken)
@@ -3099,7 +3610,14 @@ class PacketListViewModel(
                     if (sessionCoordinator.isCurrent(coordinatorToken) &&
                         repository.currentFile()?.localPath == info.localPath
                     ) {
-                        _workspace.value = restored
+                        val favorites = _preferences.value.favoriteFilters
+                        _workspace.value = restored.copy(favoriteFilters = favorites)
+                        if (restored.favoriteFilters.isNotEmpty() && !profileStore.hasSavedProfiles) {
+                            updatePreferences(_preferences.value.copy(favoriteFilters = restored.favoriteFilters))
+                        }
+                        if (restored.timeReferences.isNotEmpty() || timeReferences.value.isNotEmpty()) {
+                            changeClock(restore = restored.timeReferences)
+                        }
                         val filterUi = _displayFilterUiState.value
                         if (restored.displayFilter.isNotBlank() &&
                             filterUi.draftExpression.isBlank() &&
@@ -3209,6 +3727,7 @@ class PacketListViewModel(
     }
 
     private fun prepareForFileSwitch() {
+        pendingOpenCellularRrc = false
         cancelCaptureExport()
         statisticsExportJob?.cancel()
         evidenceExportJob?.cancel()
@@ -3335,6 +3854,8 @@ class PacketListViewModel(
             }.getOrDefault(TimeDisplayFormat.Relative),
             nameResolutionEnabled = analyzerPrefs.getBoolean("nameResolutionEnabled", false),
             colorRulesEnabled = analyzerPrefs.getBoolean("colorRulesEnabled", true),
+            rules = analyzerPrefs.getString("colorRules", null)?.let { runCatching { PacketColorRule.decode(it) }.getOrNull() }
+                ?: PacketColorRule.defaults(appContext),
             offlineFeatures = OfflineEvidenceFeatures(
                 recipe = analyzerPrefs.getBoolean("offlineRecipeEntry", true),
                 timeline = analyzerPrefs.getBoolean("offlineTimelineEntry", true)
@@ -3355,6 +3876,7 @@ class PacketListViewModel(
             .putString("timeDisplayFormat", preferences.timeDisplayFormat.name)
             .putBoolean("nameResolutionEnabled", preferences.nameResolutionEnabled)
             .putBoolean("colorRulesEnabled", preferences.colorRulesEnabled)
+            .putString("colorRules", PacketColorRule.encode(preferences.rules))
             .putBoolean("offlineRecipeEntry", preferences.offlineFeatures.recipe)
             .putBoolean("offlineTimelineEntry", preferences.offlineFeatures.timeline)
             .putInt("defaultTreeExpansionDepth", preferences.defaultTreeExpansionDepth)
@@ -3434,6 +3956,10 @@ class PacketListViewModel(
     }
 
     override fun onCleared() {
+        closeFlowGraph()
+        closeTcpStreamGraph()
+        closeCellularRrc()
+        srtUseCase.cancel()
         tlsImportController.invalidate()
         sessionGeneration++
         openJob?.cancel()
@@ -3445,11 +3971,12 @@ class PacketListViewModel(
         statisticsUseCase.cancel()
         httpObjectsJob?.cancel()
         packetContextJob?.cancel()
-        preferencesJob?.cancel()
         statisticsExportJob?.cancel()
         evidenceExportJob?.cancel()
         httpObjectExportJob?.cancel()
         decodeAsJob?.cancel()
+        captureInspectJob?.cancel()
+        captureMergeJob?.cancel()
         repository.cancelLongRunningOperations()
         super.onCleared()
     }

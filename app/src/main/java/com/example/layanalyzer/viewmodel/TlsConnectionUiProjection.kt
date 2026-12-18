@@ -245,7 +245,7 @@ object TlsConnectionUiProjection {
     private fun detail(event: TlsConnectionEvent, association: TlsConnectionAssociation?): TlsConnectionDetail =
         TlsConnectionDetail(
             connectionId = event.connectionId,
-            destination = "${event.destinationIp}:${event.destinationPort}",
+            destination = "${event.destinationIp}:${event.destinationPort}" + (event.owner?.let { " · UID " + it.uid + " " + it.packageName.orEmpty() } ?: ""),
             wallTimeMillis = event.wallTimeMillis,
             sni = event.sni,
             downstreamTls = event.downstreamTls,

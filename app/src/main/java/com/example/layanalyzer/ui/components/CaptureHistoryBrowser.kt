@@ -45,7 +45,8 @@ internal fun CaptureHistoryBrowser(
     onDelete: suspend (List<RecentCapture>) -> CaptureHistoryDeleteResult,
     onDismiss: () -> Unit,
     now: () -> ZonedDateTime = ZonedDateTime::now,
-    onRename: (suspend (RecentCapture, String) -> Unit)? = null
+    onRename: (suspend (RecentCapture, String) -> Unit)? = null,
+    onMergeCaptures: ((List<RecentCapture>) -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var period by rememberSaveable { mutableStateOf(CaptureHistoryPeriod.All) }
@@ -80,7 +81,20 @@ internal fun CaptureHistoryBrowser(
                 },
                 bottomBar = {
                     if (actions.selecting) Box(Modifier.navigationBarsPadding()) {
-                        CaptureHistoryBatchBar(actions, visiblePaths)
+                        val selectedMergeable = visible.filter {
+                            it.localPath in actions.selectedPaths && it.cellularRaw == null
+                        }
+                        CaptureHistoryBatchBar(
+                            actions = actions,
+                            visiblePaths = visiblePaths,
+                            mergeEligibleCount = selectedMergeable.size,
+                            onMergeSelected = onMergeCaptures?.let { onMerge ->
+                                {
+                                    actions.toggleSelectionMode()
+                                    onMerge(selectedMergeable)
+                                }
+                            }
+                        )
                     }
                 }
             ) { padding ->

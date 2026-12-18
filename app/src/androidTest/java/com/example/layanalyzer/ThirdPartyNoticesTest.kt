@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -41,8 +42,13 @@ class ThirdPartyNoticesTest {
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.preferences))
             .performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.third_party_notices))
+            .performScrollTo()
             .performClick()
 
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodes(hasScrollToIndexAction() and hasAnyAncestor(isDialog()))
+                .fetchSemanticsNodes().size == 1
+        }
         val list = compose.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog()))
         val pending = mutableSetOf(
             "# LayerAnalyzer Third-Party Notices",

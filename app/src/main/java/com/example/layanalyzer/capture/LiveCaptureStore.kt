@@ -136,6 +136,13 @@ object LiveCaptureStore {
         }
     }
 
+    internal fun evictSegment(file: File) = synchronized(lock) {
+        check(segmentRecords.first().path == file.absolutePath)
+        segmentRecords.removeAt(0)
+        outputPath = segmentRecords.first().path
+        if (manifestConfig == null) captureUses.removeAt(0).close()
+    }
+
     fun recordSegment(path: String) {
         synchronized(lock) {
             // The frame count at the moment a new segment opens is exactly the frames
@@ -309,7 +316,7 @@ object LiveCaptureStore {
             }
             segments += CaptureSegmentRef(
                 file = relative,
-                firstGlobalFrame = start + 1L,
+                firstGlobalFrame = start - segmentRecords.first().startedAtPacketCount + 1L,
                 frameCount = (end - start).coerceAtLeast(0L)
             )
         }

@@ -40,6 +40,7 @@ internal fun CellularFullCaptureScreen(
     vpnCapturing: Boolean,
     recentFiles: List<RecentCapture> = emptyList(),
     onOpen: (RecentCapture) -> Unit,
+    onOpenRrcRadio: ((RecentCapture) -> Unit)? = null,
     onBack: () -> Unit,
     availableIds: Set<Int> = InstalledProbe.availableSubscriptionIds,
     captureProgress: StateFlow<FullCaptureProgress> = CellularFullCapture.progress,
@@ -252,7 +253,14 @@ internal fun CellularFullCaptureScreen(
         }
     }
 
-    raw?.let { id -> CellularRawRecordsDialog(id, onOpen = onOpen, onDismiss = { raw = null }) }
+    raw?.let { id ->
+        CellularRawRecordsDialog(
+            captureId = id,
+            onOpen = onOpen,
+            onOpenRrcRadio = onOpenRrcRadio,
+            onDismiss = { raw = null }
+        )
+    }
     exportId?.let { id ->
         history.firstOrNull { it.cellularRaw?.captureId == id }?.let { capture ->
             CellularSessionExportDialog(id, capture.displayName, pcapOnly = true) { exportId = null }

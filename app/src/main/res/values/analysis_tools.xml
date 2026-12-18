@@ -1,0 +1,32 @@
+<resources>
+    <string name="ai_filter">Generate filter</string>
+    <string name="ai_filter_hint">Only your description goes to the configured model. Do not enter sensitive data.</string>
+    <string name="ai_filter_config">Check model settings, privacy mode and consent.</string>
+    <string name="ai_filter_error">No valid filter returned. Try rephrasing.</string>
+    <string name="tool_import">Import</string>
+    <string name="tool_export">Export</string>
+    <string name="tool_save">Save</string>
+    <string name="tool_reset">Reset</string>
+    <string name="tool_name">Name</string>
+    <string name="rule_fg">Text #RRGGBB</string>
+    <string name="rule_bg">Background #RRGGBB</string>
+    <string name="rule_error">Invalid rule or file</string>
+    <string name="rule_io">Rule files include filter values. Share only with trusted recipients.</string>
+    <string name="time_ref">Toggle time reference</string>
+    <string name="time_prev">Previous reference</string>
+    <string name="time_next">Next reference</string>
+    <string name="time_shift">Time shift</string>
+    <string name="time_linear">Two points (frame and target Unix seconds)</string>
+    <string name="time_export">Write adjusted times to filtered PCAP exports. Originals and timeline files stay unchanged.</string>
+    <string name="time_invalid">Check frame numbers and times.</string>
+    <string name="apply_column">Apply as column</string>
+    <string name="columns">Extra columns (up to 6)</string>
+    <string name="profiles">Analysis profiles</string>
+    <string name="profile_new">New</string>
+    <string name="profile_copy">Copy</string>
+    <string name="profile_error">Could not apply settings. Check fields, rules and decoder options.</string>
+    <string name="profile_default">Default</string>
+    <string name="profile_web">Web/HTTPS debugging</string>
+    <string name="profile_voip">VoIP/RTP media</string>
+    <string name="profile_5g">5G/LTE signaling</string>
+</resources>

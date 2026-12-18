@@ -409,7 +409,7 @@ internal object AgentConversationCodec {
     private fun roundFromObject(json: JSONObject): AgentConversationRound = AgentConversationRound(
         question = json.string("question"),
         report = json.optionalObject("report")?.let { reportJson ->
-            AgentJsonCodec.decodeReport(reportJson.toString()).getOrNull()
+            AgentJsonCodec.decodeStoredReport(reportJson.toString()).getOrNull()
         } ?: AgentReport(),
         completedAtMillis = json.long("completedAtMillis")
     )

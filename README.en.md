@@ -10,12 +10,13 @@ Original author and maintainer: [cheig](https://github.com/cheig). Upstream proj
 
 ## Features
 
-- Open PCAP/PCAPNG files, browse packets and protocol trees, inspect bytes, and apply Wireshark display filters.
-- Inspect protocol statistics, conversations, TCP/UDP streams, and exported HTTP objects.
+- Open PCAP/PCAPNG files, browse packets and protocol trees, inspect bytes, and apply Wireshark display filters with autocomplete and incremental Prepare-as-Filter composition, editable coloring rules, time references and time shifting, custom columns, analysis profiles, protocol settings, and protected UAT decryption tables.
+- Inspect protocol statistics, conversations, TCP/UDP streams, multi-protocol flow graphs, TCP stream graphs & SRT, SCTP association analysis, and exported HTTP objects; inspect HTTP/1.1, HTTP/2 substreams, and WebSocket exchanges (with gzip/deflate/br decompression, JSON/XML/image previews, and consent-gated HAR export / cURL copy).
+- Merge multiple PCAP/PCAPNG captures, run multi-recipe A/B comparisons, and browse on-demand offline protocol specifications across 23 protocol families and 265 mapped targets with cross-version diffing.
 - Capture device traffic through Android's VPN interface with the user's VPN permission.
 - [Decrypt TLS](docs/vpn_tls_decryption_usage.md) using a matching NSS key log, or opt in to a local VPN proxy for authorized TLS 1.2/1.3 over TCP traffic (including encrypted PKCS#12 `.p12` CA backup and restore). Active proxying is off by default.
 - Analyze SIP/RTP/RTCP streams and calls; play or export supported audio and video.
-- Cellular signaling analysis & capture: import and inspect offline LTE/NR RRC, NAS, and IMS/SIP sessions with multi-format exports; optionally start user-initiated root cellular capture on supported ARM64 devices and manage unified capture history with filtering and sorting.
+- Cellular signaling analysis & capture: import and inspect offline LTE/NR RRC, NAS, and IMS/SIP sessions with multi-format exports and cellular RRC measurement charts; optionally start user-initiated root cellular capture on supported ARM64 devices and manage unified capture history with filtering and sorting.
 - Optionally use an AI service with your own API key. Privacy settings control the data sent to the provider, and analysis reports reference packet evidence.
 
 Requires Android 8.0 (API 26) or later. Release packages target ARM64; an x86_64 emulator variant is available for development.

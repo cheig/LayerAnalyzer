@@ -39,6 +39,16 @@ class AnalysisWorkspaceStoreTest {
         assertTrue("Workspace writer differs from baseline: $written", baselineJson().similar(written))
     }
 
+    @Test
+    fun `time references round trip and clearing them restores the legacy format`() {
+        val original = compatWorkspace().copy(timeReferences = setOf(23L, 4L))
+        val written = AnalysisWorkspaceCodec.encode(original)
+        assertEquals("[4,23]", written.getJSONArray("timeReferences").toString())
+        val restored = AnalysisWorkspaceCodec.decode(written)
+        assertEquals(original.timeReferences, restored.timeReferences)
+        assertTrue(baselineJson().similar(AnalysisWorkspaceCodec.encode(original.copy(timeReferences = emptySet()))))
+    }
+
     private fun baselineJson() = JSONObject(requireNotNull(
         javaClass.getResource("/compat/workspace-28afa188.json")
     ).readText())

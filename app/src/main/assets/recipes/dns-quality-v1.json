@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "dns-quality-v1",
+  "title": "DNS Resolution Quality",
+  "inputScope": "whole-capture",
+  "metrics": [
+    {"id": "dns_success_rate_pct", "unit": "%", "requires": "dns.rcode.noerror-rate"},
+    {"id": "dns_nxdomain_pct", "unit": "%", "requires": "dns.rcode.nxdomain-rate"},
+    {"id": "dns_servfail_pct", "unit": "%", "requires": "dns.rcode.servfail-rate"},
+    {"id": "dns_rtt_p50_ms", "unit": "ms", "requires": "dns.response-time.p50"},
+    {"id": "dns_rtt_p95_ms", "unit": "ms", "requires": "dns.response-time.p95"}
+  ]
+}

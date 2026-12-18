@@ -106,9 +106,15 @@ import com.example.layanalyzer.model.FollowStreamRecord
 import com.example.layanalyzer.model.FollowStreamResult
 import com.example.layanalyzer.model.PacketSummary
 import com.example.layanalyzer.model.ProtocolNode
+import com.example.layanalyzer.model.ProtocolFieldOccurrence
+import com.example.layanalyzer.model.NativeReferenceIdentity
 import com.example.layanalyzer.model.PacketReassembly
 import com.example.layanalyzer.model.RtpStreamIdentity
+import com.example.layanalyzer.model.extractTcpStreamIndex
 import com.example.layanalyzer.viewmodel.PacketDetailState
+import com.example.layanalyzer.viewmodel.PacketDetailViewModel
+import com.example.layanalyzer.viewmodel.ProtocolReferenceAction
+import com.example.layanalyzer.ai.reference.LearningPacketObservation
 import com.example.layanalyzer.viewmodel.PacketBytesViewerState
 import com.example.layanalyzer.viewmodel.PacketDataSourceState
 import com.example.layanalyzer.viewmodel.PacketNavigationState
@@ -139,6 +145,7 @@ fun PacketDetailScreen(
     onByteSelected: (Int) -> Unit,
     onByteRangeSelected: (IntRange) -> Unit,
     onApplyFieldAsFilter: (String) -> Unit,
+    onColumn: ((String) -> Unit)? = null,
     onShowPacketBytes: (ProtocolNode) -> Unit = {},
     onSwitchDataSource: (String) -> Unit = {},
     onDismissPacketBytesViewer: () -> Unit,
@@ -152,14 +159,17 @@ fun PacketDetailScreen(
     onPreviousPacket: () -> Unit,
     onNextPacket: () -> Unit,
     onToggleBookmark: () -> Unit,
+    timeActions: TimeActions = TimeActions(),
     onSaveNote: (String) -> Unit,
     onToggleEvidence: () -> Unit,
     onAnalyzeRtpStream: (RtpStreamIdentity) -> Unit = {},
+    onTcpStreamGraph: ((Int) -> Unit)? = null,
     onGoToFrame: (Long) -> Unit = {},
     onSetReassemblyHighlighted: (PacketReassembly, Boolean) -> Unit = { _, _ -> },
     isResolvingReassembly: Boolean = false,
     actionMessage: String? = null,
     onClearActionMessage: () -> Unit = {},
+    referenceOwner: PacketDetailViewModel? = null,
     onBack: () -> Unit
 ) {
     if (followStream != null) {
@@ -168,6 +178,8 @@ fun PacketDetailScreen(
     }
 
     val context = LocalContext.current
+    val referenceModel = rememberProtocolReferenceViewModel("packet-detail", dataSourceState.analysis,
+        dataSourceState.detail?.snapshot, detailState?.frameNumber)
     val clipboard = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
@@ -184,6 +196,9 @@ fun PacketDetailScreen(
     }
     val rtpIdentity = remember(detailState?.root) {
         RtpStreamIdentity.fromProtocolTree(detailState?.root)
+    }
+    val tcpStreamIndex = remember(detailState?.root) {
+        extractTcpStreamIndex(detailState?.root)
     }
 
     LaunchedEffect(exportState.error, exportState.message) {
@@ -237,6 +252,7 @@ fun PacketDetailScreen(
                     Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.packet_actions))
                 }
                 DropdownMenu(actionsExpanded, { actionsExpanded = false }) {
+                    TimeMenu(timeActions) { actionsExpanded = false }
                     PacketActionItem(
                         if (isEvidence) R.string.remove_evidence else R.string.add_evidence,
                         { actionsExpanded = false; onToggleEvidence() },
@@ -244,6 +260,13 @@ fun PacketDetailScreen(
                     )
                     PacketActionItem(R.string.edit_frame_note, { actionsExpanded = false; showNoteDialog = true }, Icons.Default.EditNote)
                     PacketActionItem(R.string.follow_tcp_stream, { actionsExpanded = false; onFollowStream("tcp") }, Icons.Default.Stream, !isFollowingStream)
+                    if (tcpStreamIndex != null && onTcpStreamGraph != null) {
+                        PacketActionItem(
+                            R.string.tcp_stream_graph,
+                            { actionsExpanded = false; onTcpStreamGraph(tcpStreamIndex) },
+                            Icons.Default.Stream
+                        )
+                    }
                     PacketActionItem(R.string.follow_udp_stream, { actionsExpanded = false; onFollowStream("udp") }, Icons.Default.Stream, !isFollowingStream)
                     rtpIdentity?.let { identity ->
                         PacketActionItem(
@@ -256,12 +279,12 @@ fun PacketDetailScreen(
                     PacketActionItem(R.string.export_details, {
                         actionsExpanded = false
                         if (detailState?.dataSnapshot?.sources.orEmpty().any {
-                            it.kind == com.example.layanalyzer.model.PacketDataSourceKind.DecryptedTls
+                            it.kind.sensitive
                         }) pendingPlaintextDetails = true else onExportPacketDetails()
                     }, Icons.Default.Download, !exportState.isExporting)
                     PacketActionItem(R.string.export_hex, {
                         actionsExpanded = false
-                        if (dataSourceState.source?.kind == com.example.layanalyzer.model.PacketDataSourceKind.DecryptedTls)
+                        if (dataSourceState.source?.kind?.sensitive == true)
                             pendingPlaintextDetails = false else onExportSelectedBytes()
                     }, Icons.Default.Download, !exportState.isExporting)
                     if (selectedByteRange != null) {
@@ -331,13 +354,24 @@ fun PacketDetailScreen(
                     onByteSelected,
                     onByteRangeSelected,
                     onApplyFieldAsFilter,
+                    onColumn,
                     onShowPacketBytes,
                     onPrepareFieldFilter,
                     onGoToFrame,
                     onSetReassemblyHighlighted,
                     isResolvingReassembly,
                     dataSourceState = dataSourceState,
-                    compact = isCompactChrome
+                    compact = isCompactChrome,
+                    onReferenceAction = if (referenceModel != null && referenceOwner != null) { occurrence, action ->
+                        referenceOwner.fieldReferenceContext(occurrence, NativeReferenceIdentity.current())?.let { field ->
+                            val node = occurrence.lineage.last()
+                            val packet = if (action == ProtocolReferenceAction.ExplainField) {
+                                val kind = dataSourceState.sources.firstOrNull { it.id == node.dataSourceId }?.kind
+                                LearningPacketObservation.from(field, node, kind, java.util.UUID.randomUUID().toString())
+                            } else null
+                            referenceModel.open(field, action, packet) { referenceOwner.isReferenceOccurrenceCurrent(occurrence) }
+                        }
+                    } else null
                 )
             }
         }
@@ -361,6 +395,7 @@ fun PacketDetailScreen(
             }
         )
     }
+    if (referenceModel != null) ProtocolReferencePanel(referenceModel)
 
     if (showNoteDialog && detailState != null) {
         var note by remember(detailState.frameNumber, workspaceNote) { mutableStateOf(workspaceNote) }
@@ -431,13 +466,15 @@ private fun PacketDetailContent(
     onByteSelected: (Int) -> Unit,
     onByteRangeSelected: (IntRange) -> Unit,
     onApplyFieldAsFilter: (String) -> Unit,
+    onColumn: ((String) -> Unit)? = null,
     onShowPacketBytes: (ProtocolNode) -> Unit,
     onPrepareFieldFilter: (String) -> Unit,
     onGoToFrame: (Long) -> Unit,
     onSetReassemblyHighlighted: (PacketReassembly, Boolean) -> Unit,
     isResolvingReassembly: Boolean,
     dataSourceState: PacketDataSourceState = PacketDataSourceState(),
-    compact: Boolean = false
+    compact: Boolean = false,
+    onReferenceAction: ((ProtocolFieldOccurrence, ProtocolReferenceAction) -> Unit)? = null
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
@@ -478,10 +515,19 @@ private fun PacketDetailContent(
                 defaultExpansionDepth = defaultTreeExpansionDepth,
                 onFieldSelected = onFieldSelected,
                 onApplyFieldAsFilter = onApplyFieldAsFilter,
+                onColumn = onColumn,
+                draftFilter = appliedFilter,
+                onPrepareFilter = onPrepareFieldFilter,
                 onShowPacketBytes = onShowPacketBytes,
                 onGoToFrame = onGoToFrame,
                 onSetReassemblyHighlighted = onSetReassemblyHighlighted,
                 isResolvingReassembly = isResolvingReassembly,
+                onOpenFieldReference = onReferenceAction?.let { action ->
+                    { occurrence -> action(occurrence, ProtocolReferenceAction.ViewSpecification) }
+                },
+                onExplainField = onReferenceAction?.let { action ->
+                    { occurrence -> action(occurrence, ProtocolReferenceAction.ExplainField) }
+                },
                 modifier = Modifier.weight(1f)
             )
         } else {
@@ -578,15 +624,7 @@ private fun SelectedFieldBar(
                 IconButton({ filterMenu = true }, enabled = expression != null) { Icon(Icons.Default.FilterAlt, stringResource(R.string.filter)) }
                 DropdownMenu(filterMenu, { filterMenu = false }) {
                     expression?.let { fieldFilter ->
-                        FilterCombinationItem(R.string.filter_replace, fieldFilter) { filterMenu = false; onApplyFilter(it) }
-                        if (appliedFilter.isNotBlank()) {
-                            FilterCombinationItem(R.string.filter_and, "($appliedFilter) && ($fieldFilter)") { filterMenu = false; onApplyFilter(it) }
-                            FilterCombinationItem(R.string.filter_or, "($appliedFilter) || ($fieldFilter)") { filterMenu = false; onApplyFilter(it) }
-                            FilterCombinationItem(R.string.filter_and_not, "($appliedFilter) && !($fieldFilter)") { filterMenu = false; onApplyFilter(it) }
-                            FilterCombinationItem(R.string.filter_or_not, "($appliedFilter) || !($fieldFilter)") { filterMenu = false; onApplyFilter(it) }
-                        }
-                        HorizontalDivider()
-                        FilterCombinationItem(R.string.prepare_filter, fieldFilter) { filterMenu = false; onPrepareFilter(it) }
+                        FilterActions(appliedFilter, fieldFilter, onApplyFilter, onPrepareFilter) { filterMenu = false }
                     }
                 }
             }
@@ -597,18 +635,6 @@ private fun SelectedFieldBar(
     }
 }
 
-@Composable
-private fun FilterCombinationItem(label: Int, expression: String, onSelect: (String) -> Unit) {
-    DropdownMenuItem(
-        text = {
-            Column {
-                Text(stringResource(label))
-                Text(expression, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        },
-        onClick = { onSelect(expression) }
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

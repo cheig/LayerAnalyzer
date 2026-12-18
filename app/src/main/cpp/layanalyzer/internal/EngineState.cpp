@@ -118,7 +118,7 @@ bool ensure_packet_summary_refs(JNIEnv *env) {
   jmethodID ctor = env->GetMethodID(
       local, "<init>",
       "(IDLjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/"
-      "String;ILjava/lang/String;)V");
+      "String;ILjava/lang/String;IJJZLjava/lang/String;)V");
   if (!ctor) {
     env->DeleteLocalRef(local);
     LOGE("Failed to get PacketSummary constructor");

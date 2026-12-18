@@ -12,7 +12,11 @@ BACKUP_DOMAINS = {
     'root', 'file', 'database', 'sharedpref', 'external',
     'device_root', 'device_file', 'device_database', 'device_sharedpref',
 }
-SHARE_ROOTS = {('files-path', 'exports/'), ('cache-path', 'rtp/')}
+SHARE_ROOTS = {
+    ('files-path', 'exports/'),
+    ('files-path', 'protocol-reference/artifacts/'),
+    ('cache-path', 'rtp/'),
+}
 
 
 def check_configuration(root):

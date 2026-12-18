@@ -1,0 +1,537 @@
+{
+  "bundleRevision": 4,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Source Port",
+      "conceptId": "udp.srcport.encoding",
+      "description": "Optional source port in the UDP header. Zero denotes an unused source port.",
+      "protocolFamily": "udp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Destination Port",
+      "conceptId": "udp.dstport.encoding",
+      "description": "Destination port in the context of the destination address.",
+      "protocolFamily": "udp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Length",
+      "conceptId": "udp.length.encoding",
+      "description": "Encoded datagram length including the eight-octet header and data. Jumbogram rules are outside this mapping.",
+      "protocolFamily": "udp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Checksum",
+      "conceptId": "udp.checksum.encoding",
+      "description": "Transmitted checksum field only. IPv6 checksum requirements depend on the enclosing protocol.",
+      "protocolFamily": "udp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.594211+00:00",
+  "mappings": [
+    {
+      "conceptId": "udp.srcport.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-udp.c",
+          "fileSha256": "fe5adc24e2a8fbca402ce51056d6cd22f665bd1792789ffea380eb13370fe5d0",
+          "parseCallSites": [
+            {
+              "function": "udp_src_prompt",
+              "line": 134
+            },
+            {
+              "function": "udp_src_value",
+              "line": 142
+            },
+            {
+              "function": "udp_both_prompt",
+              "line": 164
+            },
+            {
+              "function": "dissect",
+              "line": 975
+            },
+            {
+              "function": "dissect",
+              "line": 978
+            }
+          ],
+          "registrationLine": 1359,
+          "registrationSymbol": "hf_udp_srcport"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "UDP-Lite, calculated checksum and verification status",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "udp",
+            "occurrencePath": "0.4.0"
+          }
+        ],
+        "selectionRationale": "Optional source port in the UDP header. Zero denotes an unused source port.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "udp.srcport",
+          "fieldBlurb": null,
+          "fieldName": "Source Port",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "udp.pilot.udp.srcport",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-udp.c, native registration, decoded occurrences and RFC 768 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "udp.srcport",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "udp",
+        "semanticParentPath": [
+          "udp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "7dc8880e1ecef9c3f9da0db4b876a16e96bfa4f0953cc9d977d414f8f680c2f0",
+            "bitRange": null,
+            "editionId": "ietf-rfc-768-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc768-rfc768-fields-udp.srcport",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "189bad6143b89ddecf067eca5c939a3a4fecfd67d8f82d16ae238f3fabca369b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "rfc768-fields",
+            "sectionTitle": "Fields",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "udp.dstport.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-udp.c",
+          "fileSha256": "fe5adc24e2a8fbca402ce51056d6cd22f665bd1792789ffea380eb13370fe5d0",
+          "parseCallSites": [
+            {
+              "function": "udp_dst_prompt",
+              "line": 149
+            },
+            {
+              "function": "udp_dst_value",
+              "line": 157
+            },
+            {
+              "function": "udp_both_prompt",
+              "line": 166
+            },
+            {
+              "function": "dissect",
+              "line": 976
+            },
+            {
+              "function": "dissect",
+              "line": 979
+            }
+          ],
+          "registrationLine": 1364,
+          "registrationSymbol": "hf_udp_dstport"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "UDP-Lite, calculated checksum and verification status",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "udp",
+            "occurrencePath": "0.4.1"
+          }
+        ],
+        "selectionRationale": "Destination port in the context of the destination address.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "udp.dstport",
+          "fieldBlurb": null,
+          "fieldName": "Destination Port",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "udp.pilot.udp.dstport",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-udp.c, native registration, decoded occurrences and RFC 768 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "udp.dstport",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "udp",
+        "semanticParentPath": [
+          "udp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "7dc8880e1ecef9c3f9da0db4b876a16e96bfa4f0953cc9d977d414f8f680c2f0",
+            "bitRange": null,
+            "editionId": "ietf-rfc-768-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc768-rfc768-fields-udp.dstport",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "189bad6143b89ddecf067eca5c939a3a4fecfd67d8f82d16ae238f3fabca369b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "rfc768-fields",
+            "sectionTitle": "Fields",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "udp.length.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-udp.c",
+          "fileSha256": "fe5adc24e2a8fbca402ce51056d6cd22f665bd1792789ffea380eb13370fe5d0",
+          "parseCallSites": [
+            {
+              "function": "dissect",
+              "line": 1001
+            },
+            {
+              "function": "dissect",
+              "line": 1031
+            }
+          ],
+          "registrationLine": 1384,
+          "registrationSymbol": "hf_udp_length"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "UDP-Lite, calculated checksum and verification status",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "udp",
+            "occurrencePath": "0.4.4"
+          }
+        ],
+        "selectionRationale": "Encoded datagram length including the eight-octet header and data. Jumbogram rules are outside this mapping.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "udp.length",
+          "fieldBlurb": "Length in octets including this header and the data",
+          "fieldName": "Length",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "udp.pilot.udp.length",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-udp.c, native registration, decoded occurrences and RFC 768 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "udp.length",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "udp",
+        "semanticParentPath": [
+          "udp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "7dc8880e1ecef9c3f9da0db4b876a16e96bfa4f0953cc9d977d414f8f680c2f0",
+            "bitRange": null,
+            "editionId": "ietf-rfc-768-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc768-rfc768-fields-udp.length",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "189bad6143b89ddecf067eca5c939a3a4fecfd67d8f82d16ae238f3fabca369b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "rfc768-fields",
+            "sectionTitle": "Fields",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "udp.checksum.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-udp.c",
+          "fileSha256": "fe5adc24e2a8fbca402ce51056d6cd22f665bd1792789ffea380eb13370fe5d0",
+          "parseCallSites": [
+            {
+              "function": "dissect",
+              "line": 1060
+            },
+            {
+              "function": "dissect",
+              "line": 1165
+            },
+            {
+              "function": "dissect",
+              "line": 1177
+            },
+            {
+              "function": "dissect",
+              "line": 1196
+            },
+            {
+              "function": "dissect",
+              "line": 1200
+            }
+          ],
+          "registrationLine": 1389,
+          "registrationSymbol": "hf_udp_checksum"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "UDP-Lite, calculated checksum and verification status",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "udp",
+            "occurrencePath": "0.4.5"
+          }
+        ],
+        "selectionRationale": "Transmitted checksum field only. IPv6 checksum requirements depend on the enclosing protocol.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "udp.checksum",
+          "fieldBlurb": "Details at: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvChecksums.html",
+          "fieldName": "Checksum",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "udp.pilot.udp.checksum",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-udp.c, native registration, decoded occurrences and RFC 768 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "udp.checksum",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "udp",
+        "semanticParentPath": [
+          "udp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "7dc8880e1ecef9c3f9da0db4b876a16e96bfa4f0953cc9d977d414f8f680c2f0",
+            "bitRange": null,
+            "editionId": "ietf-rfc-768-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc768-rfc768-fields-udp.checksum",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "189bad6143b89ddecf067eca5c939a3a4fecfd67d8f82d16ae238f3fabca369b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "rfc768-fields",
+            "sectionTitle": "Fields",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "udp",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

@@ -1,0 +1,655 @@
+{
+  "bundleRevision": 4,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Source port",
+      "conceptId": "sctp.srcport.encoding",
+      "description": "Source port in the common header.",
+      "protocolFamily": "sctp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Destination port",
+      "conceptId": "sctp.dstport.encoding",
+      "description": "Destination port in the common header.",
+      "protocolFamily": "sctp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Verification tag",
+      "conceptId": "sctp.verification_tag.encoding",
+      "description": "Common header Verification Tag. INIT and INIT ACK have distinct Initiate Tag fields.",
+      "protocolFamily": "sctp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Chunk type",
+      "conceptId": "sctp.chunk_type.encoding",
+      "description": "Chunk Type octet of the selected chunk. Individual chunk definitions are separate.",
+      "protocolFamily": "sctp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "TSN"
+      ],
+      "canonicalName": "Transmission sequence number (absolute)",
+      "conceptId": "sctp.data_tsn_raw.encoding",
+      "description": "Absolute TSN in a DATA chunk. Require the unique type octet of this same chunk to be zero.",
+      "protocolFamily": "sctp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.545185+00:00",
+  "mappings": [
+    {
+      "conceptId": "sctp.srcport.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sctp.c",
+          "fileSha256": "30afc995f8d7628c044a660b62713004e6ff32a6a4a4d053d5518d0b3dc9d6f1",
+          "parseCallSites": [
+            {
+              "function": "sctp_src_prompt",
+              "line": 829
+            },
+            {
+              "function": "sctp_src_value",
+              "line": 837
+            },
+            {
+              "function": "sctp_both_prompt",
+              "line": 857
+            },
+            {
+              "function": "dissect_sctp_packet",
+              "line": 5141
+            },
+            {
+              "function": "dissect_sctp",
+              "line": 5252
+            }
+          ],
+          "registrationLine": 5285,
+          "registrationSymbol": "hf_source_port"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Relative TSN, I-DATA TSN and payload protocol fields",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "sctp",
+            "occurrencePath": "0.3.0"
+          }
+        ],
+        "selectionRationale": "Source port in the common header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sctp.srcport",
+          "fieldBlurb": null,
+          "fieldName": "Source port",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "sctp.pilot.sctp.srcport",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-sctp.c, native registration, decoded occurrences and RFC 9260 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sctp.srcport",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sctp",
+        "semanticParentPath": [
+          "sctp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "04bdd3255e9e5ddf1e401e9d5d726ec2750e5269cb52485db3f7f4fe77500354",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9260-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9260-3.1-sctp.srcport",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3e6a4e976dd334860db66d988914fbd7ef6af236bcf8db61d807840768d3a02f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "SCTP Common Header Field Descriptions",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sctp.dstport.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sctp.c",
+          "fileSha256": "30afc995f8d7628c044a660b62713004e6ff32a6a4a4d053d5518d0b3dc9d6f1",
+          "parseCallSites": [
+            {
+              "function": "sctp_dst_prompt",
+              "line": 843
+            },
+            {
+              "function": "sctp_dst_value",
+              "line": 851
+            },
+            {
+              "function": "sctp_both_prompt",
+              "line": 858
+            },
+            {
+              "function": "dissect_sctp_packet",
+              "line": 5142
+            },
+            {
+              "function": "dissect_sctp",
+              "line": 5253
+            }
+          ],
+          "registrationLine": 5286,
+          "registrationSymbol": "hf_destination_port"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Relative TSN, I-DATA TSN and payload protocol fields",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "sctp",
+            "occurrencePath": "0.3.1"
+          }
+        ],
+        "selectionRationale": "Destination port in the common header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sctp.dstport",
+          "fieldBlurb": null,
+          "fieldName": "Destination port",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "sctp.pilot.sctp.dstport",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-sctp.c, native registration, decoded occurrences and RFC 9260 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sctp.dstport",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sctp",
+        "semanticParentPath": [
+          "sctp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "04bdd3255e9e5ddf1e401e9d5d726ec2750e5269cb52485db3f7f4fe77500354",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9260-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9260-3.1-sctp.dstport",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3e6a4e976dd334860db66d988914fbd7ef6af236bcf8db61d807840768d3a02f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "SCTP Common Header Field Descriptions",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sctp.verification_tag.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sctp.c",
+          "fileSha256": "30afc995f8d7628c044a660b62713004e6ff32a6a4a4d053d5518d0b3dc9d6f1",
+          "parseCallSites": [
+            {
+              "function": "dissect_sctp_packet",
+              "line": 5143
+            }
+          ],
+          "registrationLine": 5288,
+          "registrationSymbol": "hf_verification_tag"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Relative TSN, I-DATA TSN and payload protocol fields",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "sctp",
+            "occurrencePath": "0.3.2"
+          }
+        ],
+        "selectionRationale": "Common header Verification Tag. INIT and INIT ACK have distinct Initiate Tag fields.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sctp.verification_tag",
+          "fieldBlurb": null,
+          "fieldName": "Verification tag",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "sctp.pilot.sctp.verification_tag",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-sctp.c, native registration, decoded occurrences and RFC 9260 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sctp.verification_tag",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sctp",
+        "semanticParentPath": [
+          "sctp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "04bdd3255e9e5ddf1e401e9d5d726ec2750e5269cb52485db3f7f4fe77500354",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9260-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9260-3.1-sctp.verification_tag",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3e6a4e976dd334860db66d988914fbd7ef6af236bcf8db61d807840768d3a02f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.1",
+            "sectionTitle": "SCTP Common Header Field Descriptions",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sctp.chunk_type.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sctp.c",
+          "fileSha256": "30afc995f8d7628c044a660b62713004e6ff32a6a4a4d053d5518d0b3dc9d6f1",
+          "parseCallSites": [
+            {
+              "function": "dissect_sctp_chunk",
+              "line": 4820
+            }
+          ],
+          "registrationLine": 5294,
+          "registrationSymbol": "hf_chunk_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Relative TSN, I-DATA TSN and payload protocol fields",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "sctp",
+            "occurrencePath": "0.3.8.0"
+          },
+          {
+            "frame": 3,
+            "inputId": "sctp",
+            "occurrencePath": "0.5.0.0"
+          }
+        ],
+        "selectionRationale": "Chunk Type octet of the selected chunk. Individual chunk definitions are separate.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sctp.chunk_type",
+          "fieldBlurb": null,
+          "fieldName": "Chunk type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "sctp.pilot.sctp.chunk_type",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-sctp.c, native registration, decoded occurrences and RFC 9260 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sctp.chunk_type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sctp",
+        "semanticParentPath": [
+          "sctp",
+          "sctp.chunk"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "04bdd3255e9e5ddf1e401e9d5d726ec2750e5269cb52485db3f7f4fe77500354",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9260-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9260-3.2-sctp.chunk_type",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "82ca2b2f4a64406e2eeff8d8f5c87683312ba97b188abba8096e3d03897d74dc",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.2",
+            "sectionTitle": "Chunk Field Descriptions",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sctp.data_tsn_raw.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sctp.c",
+          "fileSha256": "30afc995f8d7628c044a660b62713004e6ff32a6a4a4d053d5518d0b3dc9d6f1",
+          "parseCallSites": [
+            {
+              "function": "dissect_data_chunk",
+              "line": 3758
+            },
+            {
+              "function": "dissect_data_chunk",
+              "line": 3761
+            }
+          ],
+          "registrationLine": 5314,
+          "registrationSymbol": "hf_data_chunk_tsn_raw"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Relative TSN, I-DATA TSN and payload protocol fields",
+            "reason": "Outside this field encoding and scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "sctp",
+            "occurrencePath": "0.3.8.4"
+          },
+          {
+            "frame": 3,
+            "inputId": "sctp",
+            "occurrencePath": "0.5.0.4"
+          }
+        ],
+        "selectionRationale": "Absolute TSN in a DATA chunk. Require the unique type octet of this same chunk to be zero.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sctp.data_tsn_raw",
+          "fieldBlurb": null,
+          "fieldName": "Transmission sequence number (absolute)",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "sctp.pilot.sctp.data_tsn_raw",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-sctp.c, native registration, decoded occurrences and RFC 9260 section boundaries.",
+          "reviewedAt": "2026-12-17T00:53:44.919623+00:00",
+          "reviewer": "codex-expansion-b",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Cross-checked pinned dissectors, synthetic input, Android occurrences and section hashes. Require exact parent paths and wire values. DATA TSN requires type zero in the same chunk.",
+          "reviewedAt": "2026-12-17T00:54:30.437767+00:00",
+          "reviewer": "codex-network-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sctp.data_tsn_raw",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "sctp.chunk_type==0x00"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sctp",
+        "semanticParentPath": [
+          "sctp",
+          "sctp.chunk"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "04bdd3255e9e5ddf1e401e9d5d726ec2750e5269cb52485db3f7f4fe77500354",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9260-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9260-3.3.1-sctp.data_tsn_raw",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "7bbb080d8c3ad55f93451e63e99dd8b3716dec93e1d7661d8ce0b54943661599",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.3.1",
+            "sectionTitle": "Payload Data (DATA) (0)",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "sctp",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

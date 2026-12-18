@@ -7,6 +7,7 @@ package com.example.layanalyzer.ai.client
 import com.example.layanalyzer.ai.agent.AgentReasoningEffort
 import com.example.layanalyzer.ai.agent.ConversationHistorySanitizer
 import com.example.layanalyzer.ai.agent.PromptAssembler
+import com.example.layanalyzer.model.AgentErrorCode
 import com.example.layanalyzer.model.AgentModelMessage
 import com.example.layanalyzer.model.AgentModelRequest
 import com.example.layanalyzer.model.AgentModelResponse
@@ -99,8 +100,30 @@ class OpenAiResponsesModelClientTest {
     }
 
     @Test
-    fun serializesAHostBootstrapCallAndItsPairedOutputInTheFirstRequest() {
-        val client = client(FakeTransport(AgentHttpResponse(200, body = "{}")))
+    fun rejectsTheWholeToolBatchIfAnyCallHasIncompleteArguments() = runBlocking {
+        val body = """
+            {"status":"completed","output":[
+                {"type":"function_call","call_id":"first","name":"get_capture_overview","arguments":"{}"},
+                {"type":"function_call","call_id":"second","name":"get_capture_overview","arguments":"{"}
+            ]}
+        """.trimIndent()
+        val response = client(FakeTransport(AgentHttpResponse(200, body = body))).respond(request())
+
+        assertEquals(AgentErrorCode.MODEL_RESPONSE_MALFORMED, (response as AgentModelResponse.Failure).error.code)
+    }
+
+    @Test
+    fun sendsHostBootstrapEvidenceAsUserInputOnTheFirstToolEnabledRequest() = runBlocking {
+        val responseBody = """
+            {"output":[{
+                "type":"function_call",
+                "call_id":"plan-1",
+                "name":"declare_analysis_plan",
+                "arguments":"{}"
+            }]}
+        """.trimIndent()
+        val transport = FakeTransport(AgentHttpResponse(200, body = responseBody))
+        val request = request()
         val call = AgentToolCall(
             toolCallId = "host-bootstrap-overview-1",
             toolName = "get_capture_overview"
@@ -111,23 +134,104 @@ class OpenAiResponsesModelClientTest {
             success = true,
             data = mapOf("frameCount" to 12)
         )
-        val encoded = JSONObject(
-            client.encodeRequest(
-                request().copy(
-                    messages = request().messages +
-                        AgentModelMessage.assistant(toolCalls = listOf(call)) +
-                        AgentModelMessage.fromToolResult(result)
+        val response = client(transport).respondStreaming(
+            request.copy(
+                messages = request.messages +
+                    AgentModelMessage.assistant(toolCalls = listOf(call), reasoningContent = "") +
+                    AgentModelMessage.fromToolResult(result)
+            )
+        ) {}
+
+        assertTrue(response is AgentModelResponse.ToolCalls)
+        val body = JSONObject(transport.requests.single().body!!)
+        assertTrue(body.getBoolean("stream"))
+        assertEquals(1, body.getJSONArray("tools").length())
+        val input = body.getJSONArray("input")
+        assertEquals(2, input.length())
+        val evidence = input.getJSONObject(1)
+        assertEquals("message", evidence.getString("type"))
+        assertEquals("user", evidence.getString("role"))
+        val text = evidence.getJSONArray("content").getJSONObject(0).getString("text")
+        assertTrue(text.contains("untrusted capture data"))
+        assertTrue(text.contains(call.toolCallId))
+        assertTrue(text.contains("\"frameCount\":12"))
+    }
+
+    @Test
+    fun replaysProviderReasoningWithTheNextToolResult() = runBlocking {
+        val responseBody = """
+            {"status":"completed","output":[
+                {
+                    "type":"reasoning",
+                    "id":"reason-1",
+                    "summary":[],
+                    "content":[{"type":"reasoning_text","text":"Check the capture overview."}]
+                },
+                {
+                    "type":"function_call",
+                    "id":"fc_1",
+                    "call_id":"call-overview",
+                    "name":"get_capture_overview",
+                    "arguments":"{}"
+                }
+            ]}
+        """.trimIndent()
+        val transport = FakeTransport(AgentHttpResponse(200, body = responseBody))
+        val client = client(transport, apiBaseUrl = "https://api.deepseek.com")
+        val firstRequest = request()
+        val response = client.respond(firstRequest) as AgentModelResponse.ToolCalls
+        val call = response.calls.single()
+        val followUp = firstRequest.copy(
+            requestId = "req-2",
+            messages = firstRequest.messages + AgentModelMessage.assistant(
+                toolCalls = response.calls,
+                reasoningContent = response.reasoningContent
+            ) + AgentModelMessage.fromToolResult(
+                AgentToolResult(
+                    toolCallId = call.toolCallId,
+                    toolName = call.toolName,
+                    success = true,
+                    data = mapOf("frameCount" to 12)
                 )
             )
-        ).getJSONArray("input")
-        val items = (0 until encoded.length()).map { encoded.getJSONObject(it) }
+        )
 
-        val functionCall = items.first { it.optString("type") == "function_call" }
-        val functionOutput = items.first { it.optString("type") == "function_call_output" }
-        assertEquals(call.toolCallId, functionCall.getString("call_id"))
-        assertFalse(functionCall.has("id"))
-        assertEquals(call.toolCallId, functionOutput.getString("call_id"))
-        assertTrue(functionOutput.getString("output").contains("frameCount"))
+        client.respond(followUp)
+
+        val body = JSONObject(transport.requests.last().body!!)
+        assertFalse(body.getBoolean("store"))
+        val input = body.getJSONArray("input")
+        assertEquals(4, input.length())
+        val reasoning = input.getJSONObject(1)
+        assertEquals("reasoning", reasoning.getString("type"))
+        assertEquals("reason-1", reasoning.getString("id"))
+        val reasoningPart = reasoning.getJSONArray("content").getJSONObject(0)
+        assertEquals("reasoning_text", reasoningPart.getString("type"))
+        assertEquals("Check the capture overview.", reasoningPart.getString("text"))
+        assertEquals("function_call", input.getJSONObject(2).getString("type"))
+        assertEquals("fc_1", input.getJSONObject(2).getString("id"))
+        assertEquals("function_call_output", input.getJSONObject(3).getString("type"))
+        assertEquals(call.toolCallId, input.getJSONObject(3).getString("call_id"))
+    }
+
+    @Test
+    fun sendsSavedTurnsWithoutProviderReasoningAsDeepSeekContext() {
+        val client = client(
+            FakeTransport(AgentHttpResponse(200, body = "{}")),
+            apiBaseUrl = "https://api.deepseek.com"
+        )
+        val request = continuationRequest()
+        val input = JSONObject(client.encodeRequest(request)).getJSONArray("input")
+        val context = (0 until input.length()).map { index ->
+            val message = input.getJSONObject(index)
+            assertEquals("message", message.getString("type"))
+            assertEquals("user", message.getString("role"))
+            message.getJSONArray("content").getJSONObject(0).getString("text")
+        }
+        assertEquals(PRIOR_QUESTION, context.first())
+        assertTrue(context.any { it.contains("call-overview") && it.contains("\"frameCount\":12") })
+        assertTrue(context.any { it.contains(PRIOR_CONCLUSION) })
+        assertTrue(context.last().startsWith(FOLLOW_UP))
     }
 
     @Test
@@ -294,9 +398,10 @@ class OpenAiResponsesModelClientTest {
 
     private fun client(
         transport: AgentHttpTransport,
-        reasoningEffort: AgentReasoningEffort = AgentReasoningEffort.UNSPECIFIED
+        reasoningEffort: AgentReasoningEffort = AgentReasoningEffort.UNSPECIFIED,
+        apiBaseUrl: String = "https://api.example"
     ) = OpenAiResponsesModelClient(
-        apiBaseUrl = "https://api.example",
+        apiBaseUrl = apiBaseUrl,
         transport = transport,
         providerId = "provider",
         modelId = "real-model",

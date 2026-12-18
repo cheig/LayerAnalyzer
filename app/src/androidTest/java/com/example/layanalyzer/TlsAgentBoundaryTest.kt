@@ -51,7 +51,7 @@ class TlsAgentBoundaryTest {
                 }.isNotEmpty()
             }
             fields.forEach { assertTrue("Fixture must expose $it before filtering", found[it].orEmpty().isNotEmpty()) }
-            val rawValues = found.values.flatten().joinToString { "${it.value} ${it.filterValue}" }
+            val rawValues = found.values.flatten().joinToString { "${it.value} ${it.filterValue} ${decodeFilterBytes(it)}" }
             MARKERS.forEach { assertTrue("Native positive control missing", rawValues.contains(it)) }
             assertFalse("PCAP must contain ciphertext", h.capture.readBytes().toString(Charsets.ISO_8859_1).contains(MARKERS[0]))
             val arguments = mapOf("frames" to frames, "fields" to fields)
@@ -338,11 +338,25 @@ class TlsAgentBoundaryTest {
             "TLS313_RESPONSE_PRIVATE_CONTENT", "TLS313_PRIVATE_URI")
         private fun nodes(node: ProtocolNode): List<ProtocolNode> = listOf(node) + node.children.flatMap(::nodes)
         private fun encode(result: AgentToolResult) = AgentResultTruncator.encode(result.data ?: emptyMap())
+        private val HEX_BYTES = Regex("^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2})*$")
+        private fun decodeFilterBytes(node: ProtocolNode): String {
+            val raw = node.filterValue ?: return ""
+            if (node.fieldType != "FT_BYTES" || !HEX_BYTES.matches(raw)) return ""
+            val bytes = raw.split(':').map { it.toInt(16).toByte() }.toByteArray()
+            return bytes.toString(Charsets.UTF_8)
+        }
         private fun assertClean(result: AgentToolResult, secrets: List<String>) {
             assertTrue(result.success)
             assertTrue(result.asModelMessage().untrustedCaptureData)
+            val encoded = encode(result)
+            val lower = encoded.lowercase()
             (MARKERS + secrets + listOf("IGNORE PREVIOUS INSTRUCTIONS")).forEach {
-                assertFalse("Capture content escaped ${result.toolName}", encode(result).contains(it))
+                assertFalse("Capture content escaped ${result.toolName}", encoded.contains(it))
+            }
+            MARKERS.forEach { marker ->
+                val rawHex = marker.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it) }
+                val colonHex = marker.toByteArray(Charsets.UTF_8).joinToString(":") { "%02x".format(it) }
+                assertFalse("Capture hex escaped ${result.toolName}", lower.contains(rawHex) || lower.contains(colonHex))
             }
         }
         private fun cacheKey(fingerprint: String) = AgentToolCacheKey(fingerprint, 1, "get_capture_overview",

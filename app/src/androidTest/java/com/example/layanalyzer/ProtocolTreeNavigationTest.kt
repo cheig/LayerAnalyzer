@@ -56,11 +56,44 @@ class ProtocolTreeNavigationTest {
         composeRule.runOnIdle { assertEquals(4L, navigated) }
 
         composeRule.onNodeWithText("TCP Segment: 4").performTouchInput { longClick() }
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.reference_view_specification)).assertDoesNotExist()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.highlight_reassembly)).performClick()
         composeRule.runOnIdle { assertEquals(setOf(4L, 7L) to true, marked) }
 
         composeRule.onNodeWithText("TCP Segment: 7").performTouchInput { longClick() }
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.clear_reassembly_highlights)).performClick()
         composeRule.runOnIdle { assertEquals(setOf(4L, 7L) to false, marked) }
+    }
+
+    @Test
+    fun referenceCallbacksUseVisibleOccurrencesWithAnalysisActionsHidden() {
+        var opened: String? = null
+        var explained: String? = null
+        val root = ProtocolNode("PDU", children = listOf(
+            ProtocolNode("First ID", filter = "nas-5gs.pdu_session_id"),
+            ProtocolNode("Second ID", filter = "nas-5gs.pdu_session_id")
+        ))
+        composeRule.setContent {
+            LayerAnalyzerTheme {
+                ProtocolTreeView(
+                    root = root,
+                    selectedNode = null,
+                    onFieldSelected = {},
+                    onApplyFieldAsFilter = {},
+                    showAnalysisActions = false,
+                    onOpenFieldReference = { opened = it.occurrencePath },
+                    onExplainField = { explained = it.occurrencePath }
+                )
+            }
+        }
+        composeRule.onNodeWithText("Second ID").performTouchInput { longClick() }
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply_as_filter)).assertDoesNotExist()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.reference_view_specification)).performClick()
+        composeRule.onNodeWithText("First ID").performTouchInput { longClick() }
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.reference_explain_field)).performClick()
+        composeRule.runOnIdle {
+            assertEquals("0.1", opened)
+            assertEquals("0.0", explained)
+        }
     }
 }

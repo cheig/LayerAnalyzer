@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "cellular-signaling-v1",
+  "title": "5G / LTE Signaling Setup & Registration",
+  "inputScope": "whole-capture",
+  "metrics": [
+    {"id": "rrc_setup_ms", "unit": "ms", "requires": "rrc.setup-time"},
+    {"id": "nas_registration_ms", "unit": "ms", "requires": "nas.registration-time"},
+    {"id": "pdu_session_ms", "unit": "ms", "requires": "nas.pdu-session-time"},
+    {"id": "nas_reject_count", "unit": "count", "requires": "nas.reject-cause"}
+  ]
+}

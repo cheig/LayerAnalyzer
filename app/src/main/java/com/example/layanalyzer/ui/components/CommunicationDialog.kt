@@ -57,6 +57,7 @@ import com.example.layanalyzer.model.SipCallSummary
 import com.example.layanalyzer.model.RtpStreamSummary
 import com.example.layanalyzer.model.RtcpStreamSummary
 import com.example.layanalyzer.model.CoreSessionSummary
+import com.example.layanalyzer.model.SctpAssociationSummary
 import java.util.Locale
 
 /**
@@ -99,6 +100,7 @@ fun CommunicationScreen(
      * so callers that do not wire it keep compiling unchanged.
      */
     onOpenVoipCalls: (() -> Unit)? = null,
+    onFlowGraph: ((String) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -140,7 +142,8 @@ fun CommunicationScreen(
                 0 -> SipCallList(state, onPacketClick, onApplyFilter, Modifier.weight(1f), onOpenVoipCalls)
                 1 -> RtpStreamList(state, onPacketClick, onApplyFilter, Modifier.weight(1f), onOpenRtpStreams)
                 2 -> RtcpStreamList(state, onPacketClick, onApplyFilter, Modifier.weight(1f))
-                else -> CoreSessionList(state, onPacketClick, onApplyFilter, Modifier.weight(1f))
+                3 -> CoreSessionList(state, onPacketClick, onApplyFilter, Modifier.weight(1f))
+                else -> SctpAssociationList(state, onPacketClick, onApplyFilter, onFlowGraph, Modifier.weight(1f))
             }
         }
     }
@@ -156,6 +159,7 @@ fun CommunicationDialog(
     onOpenRtpStreams: (() -> Unit)? = null,
     /** Opens the VoIP call list (RTP3-UI-01); see [CommunicationScreen]. */
     onOpenVoipCalls: (() -> Unit)? = null,
+    onFlowGraph: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -183,8 +187,10 @@ fun CommunicationDialog(
                     RtpStreamList(state, onPacketClick, onApplyFilter, Modifier.heightIn(max = 440.dp), onOpenRtpStreams)
                 } else if (selectedTab == 2) {
                     RtcpStreamList(state, onPacketClick, onApplyFilter, Modifier.heightIn(max = 440.dp))
-                } else {
+                } else if (selectedTab == 3) {
                     CoreSessionList(state, onPacketClick, onApplyFilter, Modifier.heightIn(max = 440.dp))
+                } else {
+                    SctpAssociationList(state, onPacketClick, onApplyFilter, onFlowGraph, Modifier.heightIn(max = 440.dp))
                 }
             }
         }
@@ -216,6 +222,7 @@ private fun CommunicationTabChips(
         FilterChip(selectedTab == 1, { onSelectTab(1) }, label = { Text(stringResource(R.string.rtp_streams_count, state.streams.size), maxLines = 1) })
         FilterChip(selectedTab == 2, { onSelectTab(2) }, label = { Text(stringResource(R.string.rtcp_streams_count, state.rtcpStreams.size.toString()), maxLines = 1) })
         FilterChip(selectedTab == 3, { onSelectTab(3) }, label = { Text(stringResource(R.string.core_sessions_count, state.coreSessions.size), maxLines = 1) })
+        FilterChip(selectedTab == 4, { onSelectTab(4) }, label = { Text(stringResource(R.string.sctp_associations_count, state.sctpAssociations.size), maxLines = 1) })
     }
 }
 
@@ -386,6 +393,94 @@ private fun SipCallRow(call: SipCallSummary, onPacketClick: (Long) -> Unit, onAp
         RowActions {
             call.firstFrame?.let { frame -> TextButton(onClick = { onPacketClick(frame) }) { Text(stringResource(R.string.first_frame, frame), maxLines = 1) } }
             Button(onClick = { onApplyFilter(filter) }) { Text(stringResource(R.string.apply_filter), maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+internal fun SctpAssociationList(
+    state: CommunicationAnalysis,
+    onPacketClick: (Long) -> Unit,
+    onApplyFilter: (String) -> Unit,
+    onFlowGraph: ((String) -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    if (state.sctpAssociations.isEmpty() && !state.sctpTruncated) {
+        Text(stringResource(R.string.no_sctp_associations), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    LazyColumn(modifier) {
+        if (state.sctpTruncated) item {
+            Text(stringResource(R.string.sctp_results_truncated), color = MaterialTheme.colorScheme.tertiary,
+                style = MaterialTheme.typography.bodySmall)
+        }
+        items(state.sctpAssociations, key = { it.index }) { association ->
+            SctpAssociationRow(association, onPacketClick, onApplyFilter, onFlowGraph)
+            HorizontalDivider()
+        }
+    }
+}
+
+@Composable
+private fun SctpAssociationRow(
+    association: SctpAssociationSummary,
+    onPacketClick: (Long) -> Unit,
+    onApplyFilter: (String) -> Unit,
+    onFlowGraph: ((String) -> Unit)?
+) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(stringResource(R.string.sctp_association_heading, association.index),
+            style = MaterialTheme.typography.titleSmall)
+        association.endpoints.forEach { endpoint ->
+            Text(stringResource(R.string.sctp_endpoint,
+                endpoint.addresses.joinToString().ifBlank { "—" }, endpoint.port,
+                endpoint.inbound?.toString() ?: "—", endpoint.outbound?.toString() ?: "—", endpoint.observedStreams),
+                style = MaterialTheme.typography.bodySmall)
+        }
+        if (association.verificationTags.isNotEmpty()) {
+            Text(stringResource(R.string.sctp_verification_tags,
+                association.verificationTags.joinToString { "0x%08x".format(Locale.US, it) }),
+                style = MaterialTheme.typography.bodySmall)
+        }
+        Text(stringResource(R.string.sctp_chunk_counts,
+            association.chunks.entries.sortedBy { it.key }.joinToString { "${it.key} ${it.value}" }.ifBlank { "—" }),
+            Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.sctp_tsn_summary, association.tsnGapEvents,
+            association.missingTsnEstimate, association.dataRetransmissions),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (association.chunks.containsKey("HEARTBEAT")) {
+            Text(stringResource(R.string.sctp_timeouts, association.heartbeatTimeouts),
+                style = MaterialTheme.typography.bodySmall)
+        }
+        RowActions {
+            TextButton(onClick = { onPacketClick(association.firstFrame) }) {
+                Text(stringResource(R.string.first_frame, association.firstFrame), maxLines = 1)
+            }
+            association.firstAbortFrame?.let { frame ->
+                TextButton(onClick = { onPacketClick(frame) }) {
+                    Text(stringResource(R.string.sctp_first_abort, frame), maxLines = 1)
+                }
+            }
+            association.firstRetransmissionFrame?.let { frame ->
+                TextButton(onClick = { onPacketClick(frame) }) {
+                    Text(stringResource(R.string.sctp_first_retransmission, frame))
+                }
+            }
+            if (onFlowGraph != null) {
+                TextButton(onClick = { onFlowGraph(association.displayFilter) }) { Text(stringResource(R.string.flow_graph)) }
+            }
+            association.anomalyFrames.asSequence().filter {
+                it != association.firstAbortFrame && it != association.firstRetransmissionFrame
+            }
+                .distinct().take(4).forEach { frame ->
+                    TextButton(onClick = { onPacketClick(frame) }) {
+                        Text(stringResource(R.string.sctp_anomaly_frame, frame), maxLines = 1)
+                    }
+                }
+            Button(onClick = { onApplyFilter(association.displayFilter) }) {
+                Text(stringResource(R.string.sctp_apply_filter), maxLines = 1)
+            }
         }
     }
 }

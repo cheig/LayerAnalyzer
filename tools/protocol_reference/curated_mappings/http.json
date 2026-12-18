@@ -1,0 +1,249 @@
+{
+  "bundleRevision": 3,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Request Method",
+      "conceptId": "http.request.method.9.1.definition",
+      "description": "Request method token and its general semantics across HTTP versions.",
+      "protocolFamily": "http",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Status Code",
+      "conceptId": "http.response.code.15.definition",
+      "description": "Status code meaning, valid range and response classes.",
+      "protocolFamily": "http",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.452814+00:00",
+  "mappings": [
+    {
+      "conceptId": "http.request.method.9.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-http.c",
+          "fileSha256": "9045ac0bb0f901bf00f924e683a1e5d5eef5b7e9070ed043916937ada1b2f876",
+          "parseCallSites": [
+            {
+              "function": "basic_request_dissector",
+              "line": 2717
+            }
+          ],
+          "registrationLine": 4813,
+          "registrationSymbol": "hf_http_request_method"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Request line encoding and method-specific definitions",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "http",
+            "occurrencePath": "0.4.0.0"
+          }
+        ],
+        "selectionRationale": "Request method token and its general semantics across HTTP versions.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "http.request.method",
+          "fieldBlurb": "HTTP Request Method",
+          "fieldName": "Request Method",
+          "fieldType": "FT_STRING"
+        }
+      },
+      "mappingId": "http.pilot.http.request.method.9.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-http.c, Android field metadata and occurrences, RFC 9110 section 9.1 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Method and status code semantics only.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "http.request.method",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "http",
+        "semanticParentPath": [
+          "http"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "21c1cdce6ab0e5509b04d84a28000836c7a087cf786efe6f04877ebfff47232a",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9110-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9110-9.1-http.request.method",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "d8a05ceef481f8aedfefb122b6224a1606b412ceb3f8cb355305abc046bee8c4",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "9.1",
+            "sectionTitle": "Overview",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "http.response.code.15.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-http.c",
+          "fileSha256": "9045ac0bb0f901bf00f924e683a1e5d5eef5b7e9070ed043916937ada1b2f876",
+          "parseCallSites": [
+            {
+              "function": "basic_response_dissector",
+              "line": 2847
+            }
+          ],
+          "registrationLine": 4849,
+          "registrationSymbol": "hf_http_response_code"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Status line encoding, generated descriptions and reason phrases",
+            "reason": "Not established by this field and its selected scope."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 4,
+            "inputId": "http",
+            "occurrencePath": "0.4.0.1"
+          }
+        ],
+        "selectionRationale": "Status code meaning, valid range and response classes.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "http.response.code",
+          "fieldBlurb": "HTTP Response Status Code",
+          "fieldName": "Status Code",
+          "fieldType": "FT_UINT24"
+        }
+      },
+      "mappingId": "http.pilot.http.response.code.15",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-http.c, Android field metadata and occurrences, RFC 9110 section 15 and its normalized text hash.",
+          "reviewedAt": "2026-12-17T02:03:57.393485+00:00",
+          "reviewer": "codex-expansion-c",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned source, wire occurrences, selector scope and RFC section hashes. Method and status code semantics only.",
+          "reviewedAt": "2026-12-17T02:15:56.056806+00:00",
+          "reviewer": "codex-web-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "http.response.code",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "http",
+        "semanticParentPath": [
+          "http"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "21c1cdce6ab0e5509b04d84a28000836c7a087cf786efe6f04877ebfff47232a",
+            "bitRange": null,
+            "editionId": "ietf-rfc-9110-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc9110-15-http.response.code",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "c0422dae618652ddba0a683c8486f7503743e684c879f14113a1940d9745efae",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "15",
+            "sectionTitle": "Status Codes",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "http",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

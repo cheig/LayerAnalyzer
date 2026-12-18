@@ -115,17 +115,16 @@ jstring configureSecrets(JNIEnv* env, jlong sessionHandle, jstring keyLogPath,
             preference("tls", "debug_file");
             preference("tls", "desegment_ssl_records");
             preference("tls", "desegment_ssl_application_data");
-            preference("tcp", "desegment_tcp_streams");
             try {
                 setPreference("tls.debug_file", "");
                 setPreference("tls.keylog_file", path);
                 setPreference("tls.desegment_ssl_records", "TRUE");
                 setPreference("tls.desegment_ssl_application_data", "TRUE");
-                setPreference("tcp.desegment_tcp_streams", "TRUE");
+                // TCP stream reassembly is owned by the active analysis profile.
                 prefs_apply(prefs_find_module("tls"));
-                prefs_apply(prefs_find_module("tcp"));
                 if (preference("tls", "keylog_file") != path)
                     throw Failure("IO_ERROR", "TLS preference did not apply");
+                session->allow_embedded_tls = !path.empty();
                 if (!reset_dissection_state())
                     throw Failure("IO_ERROR", "Cannot rebuild capture dissection");
                 session->tls_keylog_path = path;
@@ -144,6 +143,7 @@ jstring configureSecrets(JNIEnv* env, jlong sessionHandle, jstring keyLogPath,
                 // Once mutation starts, no mixed old/new analysis may escape.
                 // The destructor clears prefs and epan (including TLS maps)
                 // before the exclusive guard admits another session/query.
+                clear_protocol_keys_locked(session);
                 remove_session_locked(sessionHandle).reset();
                 result["sessionClosed"] = true;
                 result["configured"] = false;

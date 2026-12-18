@@ -1,0 +1,382 @@
+{
+  "bundleRevision": 2,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Sequence number",
+      "conceptId": "rtp.seq.5.1.definition",
+      "description": "Sequence number carried in the RTP fixed header.",
+      "protocolFamily": "rtp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Timestamp",
+      "conceptId": "rtp.timestamp.5.1.definition",
+      "description": "Sampling timestamp carried in the RTP fixed header.",
+      "protocolFamily": "rtp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Payload type",
+      "conceptId": "rtp.p_type.5.1.definition",
+      "description": "Seven-bit RTP payload type in the fixed header. Dynamic values require a separate binding to identify a codec.",
+      "protocolFamily": "rtp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.527722+00:00",
+  "mappings": [
+    {
+      "conceptId": "rtp.seq.5.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtp.c",
+          "fileSha256": "d1c8c62c8101cb0228f9d01d47fc22389fb426f25c26db40eeb1769dd911cb35",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtp",
+              "line": 2455
+            }
+          ],
+          "registrationLine": 3231,
+          "registrationSymbol": "hf_rtp_seq_nr"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Analyzer-extended sequence numbers",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "rtp",
+            "occurrencePath": "0.4.7"
+          },
+          {
+            "frame": 4,
+            "inputId": "rtp",
+            "occurrencePath": "0.4.7"
+          }
+        ],
+        "selectionRationale": "Sequence number carried in the RTP fixed header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtp.seq",
+          "fieldBlurb": null,
+          "fieldName": "Sequence number",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "rtp.pilot.rtp.seq.5.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtp.c registration and parse sites, Android occurrences and the RFC 3550 section 5.1 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Fixed header only. Payload type does not identify a codec.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtp.seq",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtp",
+        "semanticParentPath": [
+          "rtp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-5.1-rtp.seq",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3ca8cbbec1d64e6459ec6e11c35daf6982e3f0bb00550faad51450ec28b4c806",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.1",
+            "sectionTitle": "RTP Fixed Header Fields",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "rtp.timestamp.5.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtp.c",
+          "fileSha256": "d1c8c62c8101cb0228f9d01d47fc22389fb426f25c26db40eeb1769dd911cb35",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtp",
+              "line": 2463
+            }
+          ],
+          "registrationLine": 3255,
+          "registrationSymbol": "hf_rtp_timestamp"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Extended timestamps and RTCP clock correlation",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "rtp",
+            "occurrencePath": "0.4.9"
+          },
+          {
+            "frame": 4,
+            "inputId": "rtp",
+            "occurrencePath": "0.4.9"
+          }
+        ],
+        "selectionRationale": "Sampling timestamp carried in the RTP fixed header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "rtp.timestamp",
+          "fieldBlurb": null,
+          "fieldName": "Timestamp",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "rtp.pilot.rtp.timestamp.5.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtp.c registration and parse sites, Android occurrences and the RFC 3550 section 5.1 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Fixed header only. Payload type does not identify a codec.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtp.timestamp",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtp",
+        "semanticParentPath": [
+          "rtp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-5.1-rtp.timestamp",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3ca8cbbec1d64e6459ec6e11c35daf6982e3f0bb00550faad51450ec28b4c806",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.1",
+            "sectionTitle": "RTP Fixed Header Fields",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "rtp.p_type.5.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-rtp.c",
+          "fileSha256": "d1c8c62c8101cb0228f9d01d47fc22389fb426f25c26db40eeb1769dd911cb35",
+          "parseCallSites": [
+            {
+              "function": "dissect_rtp",
+              "line": 2449
+            }
+          ],
+          "registrationLine": 3219,
+          "registrationSymbol": "hf_rtp_payload_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Payload-specific encoding and redundant payload headers",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "rtp",
+            "occurrencePath": "0.4.6"
+          },
+          {
+            "frame": 4,
+            "inputId": "rtp",
+            "occurrencePath": "0.4.6"
+          }
+        ],
+        "selectionRationale": "Seven-bit RTP payload type in the fixed header. Dynamic values require a separate binding to identify a codec.",
+        "wiresharkRegistration": {
+          "bitmask": "0x7f",
+          "fieldAbbreviation": "rtp.p_type",
+          "fieldBlurb": null,
+          "fieldName": "Payload type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "rtp.pilot.rtp.p_type.5.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-rtp.c registration and parse sites, Android occurrences and the RFC 3550 section 5.1 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Fixed header only. Payload type does not identify a codec.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "rtp.p_type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "rtp",
+        "semanticParentPath": [
+          "rtp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3550-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3550-5.1-rtp.p_type",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3ca8cbbec1d64e6459ec6e11c35daf6982e3f0bb00550faad51450ec28b4c806",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.1",
+            "sectionTitle": "RTP Fixed Header Fields",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "rtp",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

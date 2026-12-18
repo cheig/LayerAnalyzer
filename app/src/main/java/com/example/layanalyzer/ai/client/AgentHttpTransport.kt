@@ -32,7 +32,8 @@ data class AgentHttpRequest(
     val url: String,
     val body: String? = null,
     val headers: Map<String, String> = emptyMap(),
-    val timeoutMillis: Long = OkHttpAgentHttpTransport.DEFAULT_TIMEOUT_MILLIS
+    val timeoutMillis: Long = OkHttpAgentHttpTransport.DEFAULT_TIMEOUT_MILLIS,
+    val acceptJsonStreamFallback: Boolean = false
 )
 
 /** Body-limited response; raw provider response objects never cross this type. */
@@ -329,13 +330,16 @@ class OkHttpAgentHttpTransport(
                         streaming = true
                     )
                 )
-                if (response.code !in 200..299) {
+                val jsonFallback = request.acceptJsonStreamFallback && response.body?.contentType()?.let {
+                    it.subtype == "json" || it.subtype.endsWith("+json")
+                } == true
+                if (!response.isSuccessful || jsonFallback) {
                     val body = response.body?.byteStream()?.let { input ->
                         runInterruptible(Dispatchers.IO) {
                             readBounded(
                                 input = input,
                                 limitBytes = processingLimit,
-                                truncateOnLimit = true,
+                                truncateOnLimit = !response.isSuccessful,
                                 capture = capture
                             )
                         }

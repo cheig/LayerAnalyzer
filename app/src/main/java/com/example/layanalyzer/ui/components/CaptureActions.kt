@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Stream
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,11 +56,13 @@ internal enum class CaptureActionPanel(@StringRes val title: Int, val icon: Imag
 internal enum class CapturePanelAction(@StringRes val label: Int) {
     ImportBundle(R.string.tls_capture_import_title),
     ImportCellular(R.string.cell_transfer_import),
+    MergeCaptures(R.string.capture_actions_merge_captures),
     VpnCapture(R.string.vpn_snapshot_title),
     CellularCapture(R.string.cell_full_title),
     SaveOriginal(R.string.tls_capture_export_original),
     SaveFiltered(R.string.export_filtered_capture),
     ShareFiltered(R.string.share_filtered_capture),
+    ExportPcapng(R.string.dsb_export),
     ExportSession(R.string.tls_capture_export_complete),
     ExportPlaintext(R.string.tls_capture_export_plaintext)
 }
@@ -71,6 +74,7 @@ internal fun CaptureActionsMenu(
     isExporting: Boolean,
     onOpenCapture: () -> Unit,
     onOpenPanel: (CaptureActionPanel) -> Unit,
+    onShowCellularRrc: (() -> Unit)? = null,
     onCloseCapture: () -> Unit
 ) {
     var expanded by remember(hasCapture) { mutableStateOf(false) }
@@ -94,6 +98,12 @@ internal fun CaptureActionsMenu(
                         expanded = false
                         onOpenPanel(panel)
                     }
+                }
+            }
+            if (hasCapture && onShowCellularRrc != null) {
+                CaptureMenuItem(R.string.rrc_radio_title, Icons.Default.Stream, enabled = !isOpening) {
+                    expanded = false
+                    onShowCellularRrc()
                 }
             }
             if (hasCapture) {
@@ -147,6 +157,7 @@ internal fun CaptureActionsSheet(
                 CaptureActionPanel.Import -> {
                     CaptureSheetItem(CapturePanelAction.ImportBundle, onAction, enabled = !isOpening)
                     CaptureSheetItem(CapturePanelAction.ImportCellular, onAction, enabled = !isOpening && !isExporting)
+                    CaptureSheetItem(CapturePanelAction.MergeCaptures, onAction, enabled = !isOpening && !isExporting)
                 }
                 CaptureActionPanel.Capture -> {
                     CaptureSheetItem(
@@ -168,6 +179,7 @@ internal fun CaptureActionsSheet(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    CaptureSheetItem(CapturePanelAction.ExportPcapng, onAction, enabled)
                     CaptureSheetItem(CapturePanelAction.ExportSession, onAction, enabled)
                     CaptureSheetItem(CapturePanelAction.ExportPlaintext, onAction, enabled)
                 }

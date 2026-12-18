@@ -5,24 +5,16 @@
 package com.example.layanalyzer.ui.components.rtp
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FilterAlt
@@ -42,22 +34,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import com.example.layanalyzer.R
 import com.example.layanalyzer.ui.components.AnalyzerCard
 import com.example.layanalyzer.ui.components.AnalyzerSpacing
+import com.example.layanalyzer.ui.components.SequenceFlowDiagram
+import com.example.layanalyzer.ui.components.SequenceModel
+import com.example.layanalyzer.ui.components.SequenceSegment
 import com.example.layanalyzer.data.LinkedRtpStream
 import com.example.layanalyzer.data.MosEstimator
 import com.example.layanalyzer.data.RtpLinkReason
@@ -80,9 +64,7 @@ import com.example.layanalyzer.model.SipDialogTimeline
 import com.example.layanalyzer.model.SipMessage
 import com.example.layanalyzer.model.SipTransaction
 import com.example.layanalyzer.ui.theme.LayerAnalyzerTheme
-import java.util.Locale
 import kotlin.math.max
-import kotlin.math.min
 
 /**
  * 呼叫详情页 + SIP 时序图（RTP3-UI-02）。
@@ -92,21 +74,6 @@ import kotlin.math.min
  * 全部由宿主注入：呼叫本身（[VoipCall]）与它的 SIP dialog（[SipDialogTimeline]，
  * 来自 `VoipCallsViewModel` 的 `Ready.dialogs`）。本组件不持有 ViewModel、不读文件、
  * 不调原生层——与 [VoipCallsScreen] 一样是「哑」的。
- *
- * ### 两种时序渲染，都在
- *
- * 1. **图形版**：`Canvas` 画泳道竖线 + 箭头（[SipFlowDiagram]）。箭头纵向位置取自
- *    [SipArrow.yFraction]（是分布不是时间轴），横向是泳道；每条关联流用**粗线段**画在
- *    它发出方的泳道上，起止由 `startRel` / `endRel` 映射到同一根纵轴（[sipTimeFraction]）。
- *    点击箭头 → [VoipCallDetailScreen] 的 `onPacketClick(frame)`。
- * 2. **列表版兜底**：`时间 | 方向 | 标签 | 帧号` 的文本列表（[sipFlowAsRows]）。
- *    `task_rtp_m3_voip_calls.md` §7.3 要求列表版先落地并且真的可用，所以它不是一个死分支——
- *    卡片右上角的「图形 / 列表」开关可以随时切过去（图形渲染异常时它就是退路）。
- *
- * **什么时候走虚拟化**：箭头数 > [SIP_FLOW_DIAGRAM_ARROW_LIMIT]（200）时整页改用
- * `LazyColumn`，**每行一支箭头**（`events.size > 200` 的卡片要求），可视范围外的箭头不会被
- * 组合也不会有置；两种渲染方式在这个阈值以上都用 `LazyColumn`。阈值以下是一整块 `Canvas`
- * （放在 `verticalScroll` 里），逐行虚拟化对几十支箭头没有收益，反而会让泳道竖线被行距切开。
  *
  * ### 时间基准（绝对 epoch → `startRel`）
  *
@@ -152,7 +119,6 @@ fun VoipCallDetailScreen(
     BackHandler(onBack = onBack)
     var diagram by remember { mutableStateOf(true) }
     val model = remember(call, timeline) { buildFlowModel(call, timeline) }
-    val virtualized = model.arrows.size > SIP_FLOW_DIAGRAM_ARROW_LIMIT
 
     Scaffold(
         topBar = {
@@ -173,61 +139,19 @@ fun VoipCallDetailScreen(
         }
     ) { padding ->
         val rows = remember(timeline) { sipFlowAsRows(timeline?.events.orEmpty()) }
-        if (virtualized) {
-            // 需求 3：长呼叫（>200 条消息）逐箭头虚拟化，可视范围外的不组合、不绘制。
-            LazyColumn(
-                modifier = Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp)
-            ) {
-                item(key = "header") { DetailHeader(call, filter, playback, onPlayCall, onFilterCall) }
-                item(key = "overview") { CallOverviewCard(call) }
-                item(key = "flow") {
-                    SipFlowHeader(model, diagram = diagram, onDiagramChange = { diagram = it })
-                }
-                if (model.arrows.isEmpty()) {
-                    item(key = "empty") { EmptySignallingText() }
-                } else if (diagram) {
-                    item(key = "lanes") { LaneLabelsRow(model) }
-                    itemsIndexed(model.arrows, key = { index, arrow -> "arrow-$index-${arrow.frame}" }) { index, _ ->
-                        VirtualizedArrowRow(
-                            model = model,
-                            index = index,
-                            onPacketClick = onPacketClick
-                        )
-                    }
-                } else {
-                    item(key = "list-header") { FlowListHeader() }
-                    itemsIndexed(rows, key = { index, _ -> "row-$index" }) { index, row ->
-                        FlowListRow(
-                            text = row,
-                            onClick = model.arrows.getOrNull(index)?.let { { onPacketClick(it.frame) } }
-                        )
-                    }
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp)
-            ) {
+        SequenceFlowDiagram(
+            model = model,
+            rows = rows,
+            diagram = diagram,
+            onPacketClick = onPacketClick,
+            modifier = Modifier.padding(padding).fillMaxSize().padding(horizontal = 12.dp),
+            header = {
                 DetailHeader(call, filter, playback, onPlayCall, onFilterCall)
                 CallOverviewCard(call)
                 SipFlowHeader(model, diagram = diagram, onDiagramChange = { diagram = it })
-                if (model.arrows.isEmpty()) {
-                    EmptySignallingText()
-                } else if (diagram) {
-                    LaneLabelsRow(model)
-                    SipFlowDiagram(model = model, onPacketClick = onPacketClick)
-                } else {
-                    FlowList(rows = rows, model = model, onPacketClick = onPacketClick)
-                }
-            }
-        }
+            },
+            empty = { EmptySignallingText() }
+        )
     }
 }
 
@@ -513,7 +437,7 @@ private fun LinkedStreamRow(linked: LinkedRtpStream) {
 /** 时序图卡片的表头：标题、图形/列表开关、RTP 图例。 */
 @Composable
 private fun SipFlowHeader(
-    model: SipFlowModel,
+    model: SequenceModel,
     diagram: Boolean,
     onDiagramChange: (Boolean) -> Unit
 ) {
@@ -561,30 +485,6 @@ private fun SipFlowHeader(
     }
 }
 
-/** 泳道标签行：与画布内部的列宽同源（同样的水平内边距 + 等分），所以标签正对竖线。 */
-@Composable
-private fun LaneLabelsRow(model: SipFlowModel) {
-    val unknown = stringResource(R.string.voip_detail_lane_unknown)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = LANE_EDGE_PADDING_DP.dp, vertical = 4.dp)
-    ) {
-        repeat(model.laneCount) { lane ->
-            Text(
-                model.laneLabels.getOrNull(lane)?.takeIf { it.isNotBlank() } ?: unknown,
-                modifier = Modifier.weight(1f),
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
 /** 没有可用的 SIP 消息时的说明（不是错误，只是这一通呼叫没有信令可画）。 */
 @Composable
 private fun EmptySignallingText() {
@@ -596,171 +496,6 @@ private fun EmptySignallingText() {
     )
 }
 
-// ---------------------------------------------------------------- 图形版
-
-/**
- * 一整块 `Canvas` 的时序图（箭头数 ≤ [SIP_FLOW_DIAGRAM_ARROW_LIMIT]）。
- *
- * 高度随箭头数增长（每行 [ARROW_ROW_HEIGHT_DP] dp，最少 [MIN_DIAGRAM_HEIGHT_DP] dp），
- * 外层是 `verticalScroll` 的 `Column`，所以长图可以滚。点击画布时按纵向位置反查是哪一支箭头
- * （行的划分与绘制时的 `yOf` 一致，所以命中是精确的，不是「最近邻」的近似）。
- */
-@Composable
-private fun SipFlowDiagram(model: SipFlowModel, onPacketClick: (Long) -> Unit) {
-    val textMeasurer = rememberTextMeasurer()
-    val laneColor = MaterialTheme.colorScheme.outlineVariant
-    val arrowColor = MaterialTheme.colorScheme.primary
-    val rtpColor = MaterialTheme.colorScheme.tertiary
-    val labelColor = MaterialTheme.colorScheme.onSurface
-    val timeColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = labelColor)
-    val timeStyle = MaterialTheme.typography.labelSmall.copy(color = timeColor)
-    val rows = model.arrows.size
-    val heightDp = max(rows * ARROW_ROW_HEIGHT_DP, MIN_DIAGRAM_HEIGHT_DP)
-    val currentOnPacketClick by rememberUpdatedState(onPacketClick)
-
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = LANE_EDGE_PADDING_DP.dp)
-            .height(heightDp.dp)
-            .pointerInput(model.arrows) {
-                detectTapGestures { position ->
-                    val rowHeight = size.height.toFloat() / rows
-                    val index = (position.y / rowHeight).toInt().coerceIn(0, rows - 1)
-                    model.arrows.getOrNull(index)?.let { currentOnPacketClick(it.frame) }
-                }
-            }
-    ) {
-        val rowHeight = size.height / rows
-        drawLaneLines(model.laneCount, laneColor)
-        model.rtpSegments.forEach { segment ->
-            val top = yOf(segment.startFraction, rows, rowHeight)
-            val bottom = yOf(segment.endFraction, rows, rowHeight)
-            drawRtpMark(segment, model.laneCount, top, bottom, rtpColor)
-        }
-        model.arrows.forEach { arrow ->
-            val y = yOf(arrow.yFraction, rows, rowHeight)
-            drawArrow(arrow, model.laneCount, y, arrowColor)
-            drawArrowText(textMeasurer, arrow, model.laneCount, y, labelStyle, timeStyle)
-        }
-    }
-}
-
-/**
- * 虚拟化模式的一行 = 一支箭头（需求 3）。
- *
- * 行内画泳道竖线（相邻行首尾相接，看起来是连续的竖线）与该箭头；RTP 粗线段按「本行覆盖的
- * 纵向分数区间」裁剪，因此跨多行的区间仍然连成一条。点击整行 → 跳帧。
- */
-@Composable
-private fun VirtualizedArrowRow(
-    model: SipFlowModel,
-    index: Int,
-    onPacketClick: (Long) -> Unit
-) {
-    val arrow = model.arrows[index]
-    val textMeasurer = rememberTextMeasurer()
-    val laneColor = MaterialTheme.colorScheme.outlineVariant
-    val arrowColor = MaterialTheme.colorScheme.primary
-    val rtpColor = MaterialTheme.colorScheme.tertiary
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface)
-    val timeStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val rows = model.arrows.size
-    val rowTop = rowTopFraction(index, rows)
-    val rowBottom = rowBottomFraction(index, rows)
-
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = LANE_EDGE_PADDING_DP.dp)
-            .height(ARROW_ROW_HEIGHT_DP.dp)
-            .clickable { onPacketClick(arrow.frame) }
-    ) {
-        drawLaneLines(model.laneCount, laneColor)
-        val y = size.height / 2f
-        model.rtpSegments.forEach { segment ->
-            val top = max(segment.startFraction, rowTop)
-            val bottom = min(segment.endFraction, rowBottom)
-            if (bottom <= top) return@forEach
-            val span = rowBottom - rowTop
-            drawRtpMark(
-                segment = segment,
-                laneCount = model.laneCount,
-                top = (top - rowTop) / span * size.height,
-                bottom = (bottom - rowTop) / span * size.height,
-                color = rtpColor
-            )
-        }
-        drawArrow(arrow, model.laneCount, y, arrowColor)
-        drawArrowText(textMeasurer, arrow, model.laneCount, y, labelStyle, timeStyle)
-    }
-}
-
-// ---------------------------------------------------------------- 列表版兜底
-
-/** 列表版兜底（`sipFlowAsRows` 的文本行），整块放在可滚动列里。 */
-@Composable
-private fun FlowList(rows: List<String>, model: SipFlowModel, onPacketClick: (Long) -> Unit) {
-    FlowListHeader()
-    Column(modifier = Modifier.fillMaxWidth()) {
-        rows.forEachIndexed { index, row ->
-            FlowListRow(
-                text = row,
-                onClick = model.arrows.getOrNull(index)?.let { { onPacketClick(it.frame) } }
-            )
-        }
-    }
-}
-
-@Composable
-private fun FlowListHeader() {
-    Text(
-        stringResource(R.string.voip_detail_flow_row_header),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-}
-
-/** 一行「时间 | 方向 | 标签 | 帧号」；关联得到箭头时整行可点跳帧。 */
-@Composable
-private fun FlowListRow(text: String, onClick: (() -> Unit)?) {
-    Text(
-        text,
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurface
-    )
-}
-
-// ---------------------------------------------------------------- 派生模型
-
-/** 一条 RTP 流的媒体区间在时序图上的位置（分数坐标，`[0,1]`）。 */
-private class RtpSegment(
-    val lane: Int,
-    val startFraction: Float,
-    val endFraction: Float,
-    val offsetDirection: Int
-)
-
-/** 泳道标签 + 箭头 + RTP 区间；时序图与列表版共用。 */
-private class SipFlowModel(
-    val laneLabels: List<String>,
-    val laneCount: Int,
-    val arrows: List<SipArrow>,
-    val rtpSegments: List<RtpSegment>
-)
-
 /**
  * 从呼叫与它的 dialog 派生时序图数据。
  *
@@ -768,7 +503,7 @@ private class SipFlowModel(
  * 那条就是代理）。时间基准的换算见文件头 KDoc；拿不到流首包绝对时间（老原生层的
  * `firstAbsEpochUs == 0`）或没有流时**不画** RTP 线段——宁可不画，也不把区间画到错的位置。
  */
-private fun buildFlowModel(call: VoipCall, timeline: SipDialogTimeline?): SipFlowModel {
+private fun buildFlowModel(call: VoipCall, timeline: SipDialogTimeline?): SequenceModel {
     val events = timeline?.events.orEmpty()
     val laneLabels = sipFlowLanes(events)
     val laneCount = max(MIN_LANES, laneLabels.size)
@@ -791,7 +526,7 @@ private fun buildFlowModel(call: VoipCall, timeline: SipDialogTimeline?): SipFlo
             val start = sipTimeFraction(arrows, linked.stream.startRel - callStartRel)
             val end = sipTimeFraction(arrows, linked.stream.endRel - callStartRel)
             if (end < start) return@mapNotNull null
-            RtpSegment(
+            SequenceSegment(
                 lane = lane,
                 startFraction = start,
                 endFraction = end,
@@ -804,7 +539,7 @@ private fun buildFlowModel(call: VoipCall, timeline: SipDialogTimeline?): SipFlo
             )
         }
     }
-    return SipFlowModel(
+    return SequenceModel(
         laneLabels = laneLabels,
         laneCount = laneCount,
         arrows = arrows,
@@ -830,151 +565,8 @@ private fun mediaLane(linked: LinkedRtpStream, laneLabels: List<String>, laneCou
     }
 }
 
-// ---------------------------------------------------------------- 画布原语
-
-/** 泳道 i 的列中心 x：等分画布宽度（与 [LaneLabelsRow] 的等权 `Row` 对齐）。 */
-private fun DrawScope.laneX(index: Int, laneCount: Int): Float {
-    val safeCount = max(laneCount, 1)
-    val laneWidth = size.width / safeCount
-    return laneWidth * (index.coerceIn(0, safeCount - 1) + 0.5f)
-}
-
-private fun DrawScope.drawLaneLines(laneCount: Int, color: Color) {
-    repeat(max(laneCount, 1)) { lane ->
-        val x = laneX(lane, laneCount)
-        drawLine(
-            color = color,
-            start = Offset(x, 0f),
-            end = Offset(x, size.height),
-            strokeWidth = LANE_STROKE_DP.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-    }
-}
-
-/** 泳道上的 RTP 媒体区间：一条粗线段，两端带圆头（起止都看得清）。 */
-private fun DrawScope.drawRtpMark(
-    segment: RtpSegment,
-    laneCount: Int,
-    top: Float,
-    bottom: Float,
-    color: Color
-) {
-    val x = laneX(segment.lane, laneCount) + segment.offsetDirection * RTP_LANE_OFFSET_DP.dp.toPx()
-    drawLine(
-        color = color,
-        start = Offset(x, top),
-        end = Offset(x, bottom),
-        strokeWidth = RTP_STROKE_DP.dp.toPx(),
-        cap = StrokeCap.Round
-    )
-}
-
-/** 一支箭头：从发出方泳道到接收方泳道，箭头尖在接收方。同泳道时画一小段自消息短线。 */
-private fun DrawScope.drawArrow(arrow: SipArrow, laneCount: Int, y: Float, color: Color) {
-    val fromX = laneX(arrow.fromLane, laneCount)
-    val toX = laneX(arrow.toLane, laneCount)
-    val headLength = ARROW_HEAD_LENGTH_DP.dp.toPx()
-    val strokeWidth = ARROW_STROKE_DP.dp.toPx()
-    if (fromX == toX) {
-        val half = SELF_MESSAGE_HALF_DP.dp.toPx()
-        drawLine(color, Offset(fromX - half, y), Offset(fromX + half - headLength, y), strokeWidth)
-        drawArrowHead(fromX + half, y, direction = 1f, color = color, headLength = headLength)
-        return
-    }
-    val direction = if (toX > fromX) 1f else -1f
-    drawLine(color, Offset(fromX, y), Offset(toX - direction * headLength, y), strokeWidth)
-    drawArrowHead(toX, y, direction, color, headLength)
-}
-
-private fun DrawScope.drawArrowHead(
-    atX: Float,
-    y: Float,
-    direction: Float,
-    color: Color,
-    headLength: Float
-) {
-    val halfWidth = ARROW_HEAD_WIDTH_DP.dp.toPx() / 2f
-    val path = Path().apply {
-        moveTo(atX, y)
-        lineTo(atX - direction * headLength, y - halfWidth)
-        lineTo(atX - direction * headLength, y + halfWidth)
-        close()
-    }
-    // 实心三角：线宽只有 1.5 dp，描边的箭头尖在深色底上几乎看不见。
-    drawPath(path = path, color = color)
-}
-
-/** 箭头标签（方法名或状态码）+ 相对时间；贴在箭头上方/下方，超出画布时自动换边。 */
-private fun DrawScope.drawArrowText(
-    textMeasurer: TextMeasurer,
-    arrow: SipArrow,
-    laneCount: Int,
-    y: Float,
-    labelStyle: TextStyle,
-    timeStyle: TextStyle
-) {
-    val midX = (laneX(arrow.fromLane, laneCount) + laneX(arrow.toLane, laneCount)) / 2f
-    val label = textMeasurer.measure(arrow.label, labelStyle)
-    val time = textMeasurer.measure(relativeSecondsText(arrow.timeRelSec), timeStyle)
-    val labelTop = y - label.size.height - LABEL_GAP_DP.dp.toPx()
-    val above = labelTop >= 0f
-    val labelY = if (above) labelTop else y + LABEL_GAP_DP.dp.toPx()
-    val timeY = if (above) y + LABEL_GAP_DP.dp.toPx() else labelY + label.size.height
-    drawText(
-        textLayoutResult = label,
-        topLeft = Offset(
-            x = (midX - label.size.width / 2f).coerceIn(0f, max(size.width - label.size.width, 0f)),
-            y = labelY.coerceIn(0f, max(size.height - label.size.height, 0f))
-        )
-    )
-    drawText(
-        textLayoutResult = time,
-        topLeft = Offset(
-            x = (midX - time.size.width / 2f).coerceIn(0f, max(size.width - time.size.width, 0f)),
-            y = timeY.coerceIn(0f, max(size.height - time.size.height, 0f))
-        )
-    )
-}
-
-/** 分数坐标 → 画布 y：每支箭头占一行，箭头落在行中心（`[0,1]` 被映射到首末行中心）。 */
-private fun yOf(fraction: Float, rows: Int, rowHeight: Float): Float =
-    (fraction * max(rows - 1, 0) + 0.5f) * rowHeight
-
-/** 虚拟化第 [index] 行覆盖的分数区间（与 [yOf] 同一套行划分，所以粗线段能跨行相接）。 */
-private fun rowTopFraction(index: Int, rows: Int): Float =
-    if (rows <= 1) 0f else (index - 0.5f) / (rows - 1)
-
-private fun rowBottomFraction(index: Int, rows: Int): Float =
-    if (rows <= 1) 1f else (index + 0.5f) / (rows - 1)
-
-private fun relativeSecondsText(seconds: Double): String =
-    String.format(Locale.US, "%.3f", seconds.coerceAtLeast(0.0)) + "s"
-
-// ---------------------------------------------------------------- 常量
-
-/**
- * 超过这个箭头数就改用 `LazyColumn` 逐行虚拟化（卡片：`events.size > 200`）。
- * 箭头数与消息数一一对应，所以这里是同一件事的等价表达。
- */
-internal const val SIP_FLOW_DIAGRAM_ARROW_LIMIT = 200
-
-/** 卡片要求「2，或按地址集合去重得到 ≥2」；地址全缺时至少也要有一条泳道线。 */
 private const val MIN_LANES = 2
-
 private const val MICROS_PER_SECOND = 1_000_000.0
-private const val ARROW_ROW_HEIGHT_DP = 44
-private const val MIN_DIAGRAM_HEIGHT_DP = 200
-private const val LANE_EDGE_PADDING_DP = 16
-private const val LANE_STROKE_DP = 1f
-private const val ARROW_STROKE_DP = 1.5f
-private const val ARROW_HEAD_LENGTH_DP = 7f
-private const val ARROW_HEAD_WIDTH_DP = 6f
-private const val SELF_MESSAGE_HALF_DP = 14f
-private const val RTP_STROKE_DP = 6f
-private const val RTP_LANE_OFFSET_DP = 5f
-private const val LABEL_GAP_DP = 1f
-
 // ---------------------------------------------------------------- 预览夹具
 
 @Preview(name = "Call detail · light", showBackground = true, widthDp = 360, heightDp = 640)

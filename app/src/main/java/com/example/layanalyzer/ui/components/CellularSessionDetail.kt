@@ -33,13 +33,14 @@ import com.example.layanalyzer.model.cellularIntegrityStatus
 import java.io.IOException
 import kotlinx.coroutines.*
 
-private enum class SessionTab { Records, Readable, Coverage }
+private enum class SessionTab { Records, Readable, Coverage, Radio }
 
 /** Full-screen route matching live message details; child views retain this route's state. */
 @Composable
 internal fun CellularRawRecordsDialog(
     captureId: String,
     onOpen: (RecentCapture) -> Unit = {},
+    onOpenRrcRadio: ((RecentCapture) -> Unit)? = null,
     loadPage: suspend (CellularRawRepository, String, Long) -> CellularRawPage = ::loadCellularRawPage,
     loadCoverage: suspend (CellularRawRepository, String) -> CellularArchiveCoverage = ::loadCellularCoverage,
     reconvert: suspend (CellularRawRepository, String, (Long?) -> Unit) -> Unit = ::reconvertCellularSession,
@@ -164,6 +165,7 @@ internal fun CellularRawRecordsDialog(
                                     SessionTab.Records -> R.string.cell_session_records
                                     SessionTab.Readable -> R.string.cell_session_readable
                                     SessionTab.Coverage -> R.string.cell_session_coverage
+                                    SessionTab.Radio -> R.string.cell_session_radio
                                 }), Modifier.padding(horizontal = 4.dp, vertical = 14.dp),
                                     style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
                             }
@@ -237,12 +239,52 @@ internal fun CellularRawRecordsDialog(
                             item { Text(stringResource(R.string.cell_full_synthetic_headers), style = MaterialTheme.typography.bodySmall) }
                             item { manifest?.let { CellularFullResultSummary(it) } }
                         }
-                        else -> Column(Modifier.weight(1f).verticalScroll(coverageState).testTag("cell_session_coverage"),
+                        tab == SessionTab.Coverage -> Column(Modifier.weight(1f).verticalScroll(coverageState).testTag("cell_session_coverage"),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.cell_coverage_archive_action), style = MaterialTheme.typography.titleSmall)
                             CellularCoverageContent(coverage, captureId, failed = coverageFailed)
                             if (coverageFailed) TextButton(onClick = { coverageAttempt++ }) { Text(stringResource(R.string.retry)) }
                             else if (coverage == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                        else -> Column(
+                            Modifier.weight(1f).padding(vertical = 16.dp).testTag("cell_session_radio"),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.cell_session_radio_hint),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            if ((manifest?.conversion?.frameCount ?: 0) > 0) {
+                                Button(onClick = {
+                                    operation = scope.launch {
+                                        busy = true
+                                        try {
+                                            val recent = withContext(Dispatchers.IO) {
+                                                requireNotNull(repository.historyEntry(captureId))
+                                            }
+                                            (onOpenRrcRadio ?: onOpen)(recent)
+                                            onDismiss()
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            failed = true
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                }) {
+                                    Text(stringResource(R.string.cell_session_radio_open))
+                                }
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.cell_session_radio_need_convert),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedButton(enabled = manifest?.finalized == true, onClick = startConversion) {
+                                    Text(stringResource(R.string.cell_full_reconvert))
+                                }
+                            }
                         }
                     }
                     if (tab == SessionTab.Records) {

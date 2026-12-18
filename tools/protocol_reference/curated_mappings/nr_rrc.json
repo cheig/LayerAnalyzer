@@ -1,0 +1,411 @@
+{
+  "bundleRevision": 1,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "RRCReconfigurationComplete message",
+      "conceptId": "nr-rrc.rrcreconfigurationcomplete_element.4.definition",
+      "description": "The decoded RRCReconfigurationComplete ASN.1 definition binds this message choice to its structure.",
+      "protocolFamily": "nr-rrc",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 38.331"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "RRCReconfigurationComplete transaction identifier",
+      "conceptId": "nr-rrc.rrc_transactionidentifier.4.definition",
+      "description": "The decoded RRCReconfigurationComplete ASN.1 definition binds this transaction identifier to its enclosing message.",
+      "protocolFamily": "nr-rrc",
+      "schemaVersion": 1,
+      "semanticKind": "information_element",
+      "standardSeries": "3GPP TS 38.331"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "RRCReconfigurationComplete transaction identifier",
+      "conceptId": "nr-rrc.rrc_transactionidentifier.12.definition",
+      "description": "The decoded RRCReconfigurationComplete ASN.1 definition binds this transaction identifier to its enclosing message.",
+      "protocolFamily": "nr-rrc",
+      "schemaVersion": 1,
+      "semanticKind": "information_element",
+      "standardSeries": "3GPP TS 38.331"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:53:00.289533+00:00",
+  "mappings": [
+    {
+      "conceptId": "nr-rrc.rrcreconfigurationcomplete_element.4.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-nr-rrc.c",
+          "fileSha256": "fe3a85843057ee02fa8206578525eae36f4606174c2959e232c89b3958dceb17",
+          "parseCallSites": [
+            {
+              "function": "dissect_nr_rrc_RRCReconfigurationComplete_PDU",
+              "line": 213035
+            }
+          ],
+          "registrationLine": 214588,
+          "registrationSymbol": "hf_nr_rrc_nr_rrc_RRCReconfigurationComplete_PDU"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RRC messages and the other radio technology",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 4,
+            "inputId": "nr-rrc",
+            "occurrencePath": "0.2.2"
+          }
+        ],
+        "selectionRationale": "The decoded RRCReconfigurationComplete ASN.1 definition binds this message choice to its structure.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "nr-rrc.RRCReconfigurationComplete_element",
+          "fieldBlurb": null,
+          "fieldName": "RRCReconfigurationComplete",
+          "fieldType": "FT_NONE"
+        }
+      },
+      "mappingId": "nr-rrc.pilot.nr-rrc.rrcreconfigurationcomplete_element.4",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 38.331 section 6.2.2 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 38.331 section 6.2.2 digest. The NR completion PDU and the UL-DCCH wrapper have distinct paths to the same message definition.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "nr-rrc.RRCReconfigurationComplete_element",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "nr-rrc",
+        "semanticParentPath": [
+          "nr-rrc"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "7f9ef7177fb8fcec261c3aeae7e50819d8dd0401e43cf1a5ddcabc9f8dfee629",
+            "bitRange": null,
+            "editionId": "3gpp-ts-38.331-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts38.331-nr-rrc.rrcreconfigurationcomplete_element.4",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "4970062666ddbbf8fe1733bd07366efab55ceac26186a36cc2fe4b75cf99e476",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.2.2",
+            "sectionTitle": "Message definitions",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "nr-rrc.rrc_transactionidentifier.4.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-nr-rrc.c",
+          "fileSha256": "fe3a85843057ee02fa8206578525eae36f4606174c2959e232c89b3958dceb17",
+          "parseCallSites": [
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 65671
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 82662
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 83164
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 84254
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 84372
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 84494
+            }
+          ],
+          "registrationLine": 217428,
+          "registrationSymbol": "hf_nr_rrc_rrc_TransactionIdentifier"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RRC messages and the other radio technology",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 4,
+            "inputId": "nr-rrc",
+            "occurrencePath": "0.2.2.0"
+          }
+        ],
+        "selectionRationale": "The decoded RRCReconfigurationComplete ASN.1 definition binds this transaction identifier to its enclosing message.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "nr-rrc.rrc_TransactionIdentifier",
+          "fieldBlurb": null,
+          "fieldName": "rrc-TransactionIdentifier",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "nr-rrc.pilot.nr-rrc.rrc_transactionidentifier.4",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 38.331 section 6.2.2 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 38.331 section 6.2.2 digest. The NR completion PDU and the UL-DCCH wrapper have distinct paths to the same message definition.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "nr-rrc.rrc_TransactionIdentifier",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "nr-rrc",
+        "semanticParentPath": [
+          "nr-rrc",
+          "nr-rrc.RRCReconfigurationComplete_element"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "7f9ef7177fb8fcec261c3aeae7e50819d8dd0401e43cf1a5ddcabc9f8dfee629",
+            "bitRange": null,
+            "editionId": "3gpp-ts-38.331-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts38.331-nr-rrc.rrc_transactionidentifier.4",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "4970062666ddbbf8fe1733bd07366efab55ceac26186a36cc2fe4b75cf99e476",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.2.2",
+            "sectionTitle": "Message definitions",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "nr-rrc.rrc_transactionidentifier.12.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-nr-rrc.c",
+          "fileSha256": "fe3a85843057ee02fa8206578525eae36f4606174c2959e232c89b3958dceb17",
+          "parseCallSites": [
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 65671
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 82662
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 83164
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 84254
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 84372
+            },
+            {
+              "function": "dissect_nr_rrc_RRC_TransactionIdentifier",
+              "line": 84494
+            }
+          ],
+          "registrationLine": 217428,
+          "registrationSymbol": "hf_nr_rrc_rrc_TransactionIdentifier"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RRC messages and the other radio technology",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 12,
+            "inputId": "nr-rrc",
+            "occurrencePath": "0.3.0.1.1.1.0"
+          }
+        ],
+        "selectionRationale": "The decoded RRCReconfigurationComplete ASN.1 definition binds this transaction identifier to its enclosing message.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "nr-rrc.rrc_TransactionIdentifier",
+          "fieldBlurb": null,
+          "fieldName": "rrc-TransactionIdentifier",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "nr-rrc.pilot.nr-rrc.rrc_transactionidentifier.12",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 38.331 section 6.2.2 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 38.331 section 6.2.2 digest. The NR completion PDU and the UL-DCCH wrapper have distinct paths to the same message definition.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "nr-rrc.rrc_TransactionIdentifier",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "nr-rrc",
+        "semanticParentPath": [
+          "nr-rrc.UL_DCCH_Message_element",
+          "nr-rrc.message",
+          "nr-rrc.c1",
+          "nr-rrc.rrcReconfigurationComplete_element"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "7f9ef7177fb8fcec261c3aeae7e50819d8dd0401e43cf1a5ddcabc9f8dfee629",
+            "bitRange": null,
+            "editionId": "3gpp-ts-38.331-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts38.331-nr-rrc.rrc_transactionidentifier.12",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "4970062666ddbbf8fe1733bd07366efab55ceac26186a36cc2fe4b75cf99e476",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.2.2",
+            "sectionTitle": "Message definitions",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "nr-rrc",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

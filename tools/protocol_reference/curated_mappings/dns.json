@@ -1,0 +1,1367 @@
+{
+  "bundleRevision": 5,
+  "concepts": [
+    {
+      "aliases": [
+        "ID"
+      ],
+      "canonicalName": "Transaction ID",
+      "conceptId": "dns.id.encoding",
+      "description": "Transaction identifier shared by a query and its reply.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "QR"
+      ],
+      "canonicalName": "Response",
+      "conceptId": "dns.flags.response.encoding",
+      "description": "Query or response flag in the DNS header.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "bitfield",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "OPCODE"
+      ],
+      "canonicalName": "Opcode",
+      "conceptId": "dns.flags.opcode.encoding",
+      "description": "Operation requested by the sender.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "bitfield",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "RCODE"
+      ],
+      "canonicalName": "Reply code",
+      "conceptId": "dns.flags.rcode.encoding",
+      "description": "Base response code, only the four low bits in the header.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "bitfield",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "QNAME"
+      ],
+      "canonicalName": "Name",
+      "conceptId": "dns.qry.name.encoding",
+      "description": "Encoded question name, distinct from the resource record owner.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "QTYPE"
+      ],
+      "canonicalName": "Type",
+      "conceptId": "dns.qry.type.encoding",
+      "description": "Question encoding. QTYPE values include the TYPE value set.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "TTL"
+      ],
+      "canonicalName": "Time to live",
+      "conceptId": "dns.resp.ttl.encoding",
+      "description": "Ordinary resource record TTL in seconds. The wire format uses unsigned wording. The earlier signed wording is secondary.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "VERSION"
+      ],
+      "canonicalName": "EDNS0 version",
+      "conceptId": "dns.resp.edns0_version.encoding",
+      "description": "EDNS version octet of the OPT pseudo-record.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "EXTENDED-RCODE"
+      ],
+      "canonicalName": "Higher bits in extended RCODE",
+      "conceptId": "dns.resp.ext_rcode.encoding",
+      "description": "Only the upper eight bits of the extended response code, combined with the lower four header bits.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [
+        "DO"
+      ],
+      "canonicalName": "DO bit",
+      "conceptId": "dns.resp.z.do.encoding",
+      "description": "DNSSEC OK flag within OPT flags. Full semantics in RFC 3225 are outside this mapping.",
+      "protocolFamily": "dns",
+      "schemaVersion": 1,
+      "semanticKind": "bitfield",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.441701+00:00",
+  "mappings": [
+    {
+      "conceptId": "dns.id.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "dissect_dns_common",
+              "line": 5059
+            }
+          ],
+          "registrationLine": 6592,
+          "registrationSymbol": "hf_dns_transaction_id"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "dns",
+            "occurrencePath": "0.4.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "dns",
+            "occurrencePath": "0.4.0"
+          },
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.0"
+          }
+        ],
+        "selectionRationale": "Transaction identifier shared by a query and its reply.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "dns.id",
+          "fieldBlurb": "Identification of transaction",
+          "fieldName": "Transaction ID",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "dns.pilot.dns.id",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.id",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec4.1.1-dns.id",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "45fe1fb36ebeb5e0f866b465735bdf97729a481080ead6a00c3a35c4f28ea2c6",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1.1",
+            "sectionTitle": "Header section format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.flags.response.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "dissect_dns_common",
+              "line": 5071
+            }
+          ],
+          "registrationLine": 6522,
+          "registrationSymbol": "hf_dns_flags_response"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "dns",
+            "occurrencePath": "0.4.1.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "dns",
+            "occurrencePath": "0.4.1.0"
+          },
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.1.0"
+          }
+        ],
+        "selectionRationale": "Query or response flag in the DNS header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x8000",
+          "fieldAbbreviation": "dns.flags.response",
+          "fieldBlurb": "Is the message a response?",
+          "fieldName": "Response",
+          "fieldType": "FT_BOOLEAN"
+        }
+      },
+      "mappingId": "dns.pilot.dns.flags.response",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.flags.response",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns",
+          "dns.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec4.1.1-dns.flags.response",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "45fe1fb36ebeb5e0f866b465735bdf97729a481080ead6a00c3a35c4f28ea2c6",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1.1",
+            "sectionTitle": "Header section format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.flags.opcode.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "dissect_dns_common",
+              "line": 5076
+            }
+          ],
+          "registrationLine": 6527,
+          "registrationSymbol": "hf_dns_flags_opcode"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "dns",
+            "occurrencePath": "0.4.1.1"
+          },
+          {
+            "frame": 2,
+            "inputId": "dns",
+            "occurrencePath": "0.4.1.1"
+          },
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.1.1"
+          }
+        ],
+        "selectionRationale": "Operation requested by the sender.",
+        "wiresharkRegistration": {
+          "bitmask": "0x7800",
+          "fieldAbbreviation": "dns.flags.opcode",
+          "fieldBlurb": "Operation code",
+          "fieldName": "Opcode",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "dns.pilot.dns.flags.opcode",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.flags.opcode",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns",
+          "dns.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec4.1.1-dns.flags.opcode",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "45fe1fb36ebeb5e0f866b465735bdf97729a481080ead6a00c3a35c4f28ea2c6",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1.1",
+            "sectionTitle": "Header section format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.flags.rcode.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "dissect_dns_common",
+              "line": 5091
+            },
+            {
+              "function": "dissect_dns_common",
+              "line": 5119
+            }
+          ],
+          "registrationLine": 6587,
+          "registrationSymbol": "hf_dns_flags_rcode"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "dns",
+            "occurrencePath": "0.4.1.9"
+          },
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.1.9"
+          }
+        ],
+        "selectionRationale": "Base response code, only the four low bits in the header.",
+        "wiresharkRegistration": {
+          "bitmask": "0xf",
+          "fieldAbbreviation": "dns.flags.rcode",
+          "fieldBlurb": null,
+          "fieldName": "Reply code",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "dns.pilot.dns.flags.rcode",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.flags.rcode",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns",
+          "dns.flags"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec4.1.1-dns.flags.rcode",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "45fe1fb36ebeb5e0f866b465735bdf97729a481080ead6a00c3a35c4f28ea2c6",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1.1",
+            "sectionTitle": "Header section format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.qry.name.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "dissect_dns_query",
+              "line": 1868
+            }
+          ],
+          "registrationLine": 6617,
+          "registrationSymbol": "hf_dns_qry_name"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "dns",
+            "occurrencePath": "0.4.6.0.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "dns",
+            "occurrencePath": "0.4.6.0.0"
+          },
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.6.0.0"
+          }
+        ],
+        "selectionRationale": "Encoded question name, distinct from the resource record owner.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "dns.qry.name",
+          "fieldBlurb": "Query Name",
+          "fieldName": "Name",
+          "fieldType": "FT_STRING"
+        }
+      },
+      "mappingId": "dns.pilot.dns.qry.name",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.qry.name",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec4.1.2-dns.qry.name",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "e225c0e8c47842c43231e9d51b0ca47d52be4885833a80831391709c7eadc78f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1.2",
+            "sectionTitle": "Question section format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.qry.type.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "dissect_dns_query",
+              "line": 1879
+            }
+          ],
+          "registrationLine": 6597,
+          "registrationSymbol": "hf_dns_qry_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "dns",
+            "occurrencePath": "0.4.6.0.3"
+          },
+          {
+            "frame": 2,
+            "inputId": "dns",
+            "occurrencePath": "0.4.6.0.3"
+          },
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.6.0.3"
+          }
+        ],
+        "selectionRationale": "Question encoding. QTYPE values include the TYPE value set.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "dns.qry.type",
+          "fieldBlurb": "Query Type",
+          "fieldName": "Type",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "dns.pilot.dns.qry.type",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.qry.type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec4.1.2-dns.qry.type",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "e225c0e8c47842c43231e9d51b0ca47d52be4885833a80831391709c7eadc78f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1.2",
+            "sectionTitle": "Question section format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec3.2.3-dns.qry.type",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "490d6c75aea9b445cd09293b8996bf429c7897e46ebc32cd2b2316f9c02a92a8",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.2.3",
+            "sectionTitle": "QTYPE values",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec3.2.2-dns.qry.type",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "83b0c1123436b3571e32904cbf30ec85aba866227c27613f960c86b363f64367",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.2.2",
+            "sectionTitle": "TYPE values",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.resp.ttl.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "add_rr_to_tree",
+              "line": 1962
+            }
+          ],
+          "registrationLine": 6772,
+          "registrationSymbol": "hf_dns_rr_ttl"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          },
+          {
+            "candidateLocation": "RFC 6891 Section 6.1.3",
+            "reason": "OPT reuses the TTL position for different fields."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "dns",
+            "occurrencePath": "0.4.7.0.3"
+          },
+          {
+            "frame": 2,
+            "inputId": "dns",
+            "occurrencePath": "0.4.7.1.3"
+          },
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.7.0.3"
+          },
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.7.1.3"
+          }
+        ],
+        "selectionRationale": "Ordinary resource record TTL in seconds. The wire format uses unsigned wording. The earlier signed wording is secondary.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "dns.resp.ttl",
+          "fieldBlurb": "Response TTL",
+          "fieldName": "Time to live",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "dns.pilot.dns.resp.ttl",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.resp.ttl",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec4.1.3-dns.resp.ttl",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "781807771e2a00ac701657250c5d452bcb0f81a97df82059df44058dac93efb2",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "4.1.3",
+            "sectionTitle": "Resource record format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        },
+        {
+          "isPrimary": false,
+          "location": {
+            "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+            "bitRange": null,
+            "editionId": "ietf-rfc-1035-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc1035-sec3.2.1-dns.resp.ttl",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "22e0e235d2d6f1f2adc4c90aa00e4c687edf724382f651ee3db548a4663d5a2f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "3.2.1",
+            "sectionTitle": "Format",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.resp.edns0_version.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "add_opt_rr_to_tree",
+              "line": 2008
+            }
+          ],
+          "registrationLine": 6657,
+          "registrationSymbol": "hf_dns_rr_edns0_version"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.8.0.4"
+          }
+        ],
+        "selectionRationale": "EDNS version octet of the OPT pseudo-record.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "dns.resp.edns0_version",
+          "fieldBlurb": null,
+          "fieldName": "EDNS0 version",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "dns.pilot.dns.resp.edns0_version",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.resp.edns0_version",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "626d2d3a8febe5c92fb90a84b0891ec2f6c983a681ab5d06040c75ef2119491f",
+            "bitRange": null,
+            "editionId": "ietf-rfc-6891-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc6891-sec6.1.3-dns.resp.edns0_version",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "b1a1d60d2511d842256312fe0d564faa86906d6f97216fa3a6311b3ce69f4ada",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.1.3",
+            "sectionTitle": "OPT Record TTL Field Use",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.resp.ext_rcode.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "add_opt_rr_to_tree",
+              "line": 2006
+            }
+          ],
+          "registrationLine": 6652,
+          "registrationSymbol": "hf_dns_rr_ext_rcode"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.8.0.3"
+          }
+        ],
+        "selectionRationale": "Only the upper eight bits of the extended response code, combined with the lower four header bits.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "dns.resp.ext_rcode",
+          "fieldBlurb": null,
+          "fieldName": "Higher bits in extended RCODE",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "dns.pilot.dns.resp.ext_rcode",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.resp.ext_rcode",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "626d2d3a8febe5c92fb90a84b0891ec2f6c983a681ab5d06040c75ef2119491f",
+            "bitRange": null,
+            "editionId": "ietf-rfc-6891-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc6891-sec6.1.3-dns.resp.ext_rcode",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "b1a1d60d2511d842256312fe0d564faa86906d6f97216fa3a6311b3ce69f4ada",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.1.3",
+            "sectionTitle": "OPT Record TTL Field Use",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "dns.resp.z.do.encoding",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-dns.c",
+          "fileSha256": "58501516c9e1d8b81d9ba13c0887fd3f80b3fa6efdb954de79d77a58210c21a3",
+          "parseCallSites": [
+            {
+              "function": "add_opt_rr_to_tree",
+              "line": 2012
+            }
+          ],
+          "registrationLine": 6667,
+          "registrationSymbol": "hf_dns_rr_z_do"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "mDNS / LLMNR",
+            "reason": "Shared field abbreviations do not prove a DNS protocol root."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "dns",
+            "occurrencePath": "0.4.8.0.5.0"
+          }
+        ],
+        "selectionRationale": "DNSSEC OK flag within OPT flags. Full semantics in RFC 3225 are outside this mapping.",
+        "wiresharkRegistration": {
+          "bitmask": "0x8000",
+          "fieldAbbreviation": "dns.resp.z.do",
+          "fieldBlurb": "DNSSEC OK",
+          "fieldName": "DO bit",
+          "fieldType": "FT_BOOLEAN"
+        }
+      },
+      "mappingId": "dns.pilot.dns.resp.z.do",
+      "mappingRevision": 1,
+      "relation": "encoding",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked pinned packet-dns.c, native registration, synthetic Android occurrences and numbered RFC text.",
+          "reviewedAt": "2026-12-16T08:00:18.673972+00:00",
+          "reviewer": "codex-expansion-a",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review authorized by user. Checked Wireshark 5.0.0-r1 source and x86_64 API 34 observations (24 hits), RFC titles and normalized section hashes. DNS root only. Section precision only.",
+          "reviewedAt": "2026-12-16T08:08:48.200084Z",
+          "reviewer": "codex-dns-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "dns.resp.z.do",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "dns",
+        "semanticParentPath": [
+          "dns",
+          "dns.resp.z"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "626d2d3a8febe5c92fb90a84b0891ec2f6c983a681ab5d06040c75ef2119491f",
+            "bitRange": null,
+            "editionId": "ietf-rfc-6891-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc6891-sec6.1.4-dns.resp.z.do",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "78233267a0948ce312bea5fb27b4559e76ad7d5002f861b8e359bd9f019ba31f",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.1.4",
+            "sectionTitle": "Flags",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "encoding"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "dns",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

@@ -1,0 +1,419 @@
+{
+  "bundleRevision": 2,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Media Type",
+      "conceptId": "sdp.media.media.5.14.definition",
+      "description": "Media token on the selected media description line.",
+      "protocolFamily": "sdp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Media Port",
+      "conceptId": "sdp.media.port.5.14.definition",
+      "description": "Numeric port in the selected media description.",
+      "protocolFamily": "sdp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Media Protocol",
+      "conceptId": "sdp.media.proto.5.14.definition",
+      "description": "Transport protocol of this media description.",
+      "protocolFamily": "sdp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.552479+00:00",
+  "mappings": [
+    {
+      "conceptId": "sdp.media.media.5.14.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sdp.c",
+          "fileSha256": "b4ab9b873c13a05781c538658d51f139facde0096f9c20138ea1e844ab90b45b",
+          "parseCallSites": [
+            {
+              "function": "dissect_sdp_media",
+              "line": 1022
+            }
+          ],
+          "registrationLine": 3226,
+          "registrationSymbol": "hf_media_media"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Session attributes and payload format",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.5.0"
+          },
+          {
+            "frame": 1,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.7.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.5.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.7.0"
+          }
+        ],
+        "selectionRationale": "Media token on the selected media description line.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sdp.media.media",
+          "fieldBlurb": null,
+          "fieldName": "Media Type",
+          "fieldType": "FT_STRING"
+        }
+      },
+      "mappingId": "sdp.pilot.sdp.media.media.5.14",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-sdp.c registration and parse sites, Android occurrences and the RFC 8866 section 5.14 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Repeated media lines use their own m= subtree.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sdp.media.media",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sdp",
+        "semanticParentPath": [
+          "sdp",
+          "sdp.media"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "3af2bc852fd83a2093dd945b01b2c7f1a38d92cd9a56493fd04dbd72dad0d076",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8866-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8866-5.14-sdp.media.media",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "67de7ec716f50b9c07a1a563dc33b35576b88f1c8d03a61a8b9693f653f5e280",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.14",
+            "sectionTitle": "Media Descriptions (\"m=\")",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sdp.media.port.5.14.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sdp.c",
+          "fileSha256": "b4ab9b873c13a05781c538658d51f139facde0096f9c20138ea1e844ab90b45b",
+          "parseCallSites": [
+            {
+              "function": "dissect_sdp_media",
+              "line": 1050
+            },
+            {
+              "function": "dissect_sdp_media",
+              "line": 1081
+            }
+          ],
+          "registrationLine": 3231,
+          "registrationSymbol": "hf_media_port"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Port count, port string and RTCP port attributes",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.5.2"
+          },
+          {
+            "frame": 1,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.7.2"
+          },
+          {
+            "frame": 2,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.5.2"
+          },
+          {
+            "frame": 2,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.7.2"
+          }
+        ],
+        "selectionRationale": "Numeric port in the selected media description.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sdp.media.port",
+          "fieldBlurb": null,
+          "fieldName": "Media Port",
+          "fieldType": "FT_UINT16"
+        }
+      },
+      "mappingId": "sdp.pilot.sdp.media.port.5.14",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-sdp.c registration and parse sites, Android occurrences and the RFC 8866 section 5.14 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Repeated media lines use their own m= subtree.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sdp.media.port",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sdp",
+        "semanticParentPath": [
+          "sdp",
+          "sdp.media"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "3af2bc852fd83a2093dd945b01b2c7f1a38d92cd9a56493fd04dbd72dad0d076",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8866-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8866-5.14-sdp.media.port",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "67de7ec716f50b9c07a1a563dc33b35576b88f1c8d03a61a8b9693f653f5e280",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.14",
+            "sectionTitle": "Media Descriptions (\"m=\")",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sdp.media.proto.5.14.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sdp.c",
+          "fileSha256": "b4ab9b873c13a05781c538658d51f139facde0096f9c20138ea1e844ab90b45b",
+          "parseCallSites": [
+            {
+              "function": "dissect_sdp_media",
+              "line": 1097
+            }
+          ],
+          "registrationLine": 3246,
+          "registrationSymbol": "hf_media_proto"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Media format and codec negotiation",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.5.3"
+          },
+          {
+            "frame": 1,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.7.3"
+          },
+          {
+            "frame": 2,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.5.3"
+          },
+          {
+            "frame": 2,
+            "inputId": "sdp",
+            "occurrencePath": "0.4.2.0.7.3"
+          }
+        ],
+        "selectionRationale": "Transport protocol of this media description.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sdp.media.proto",
+          "fieldBlurb": null,
+          "fieldName": "Media Protocol",
+          "fieldType": "FT_STRING"
+        }
+      },
+      "mappingId": "sdp.pilot.sdp.media.proto.5.14",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-sdp.c registration and parse sites, Android occurrences and the RFC 8866 section 5.14 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Repeated media lines use their own m= subtree.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sdp.media.proto",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sdp",
+        "semanticParentPath": [
+          "sdp",
+          "sdp.media"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "3af2bc852fd83a2093dd945b01b2c7f1a38d92cd9a56493fd04dbd72dad0d076",
+            "bitRange": null,
+            "editionId": "ietf-rfc-8866-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc8866-5.14-sdp.media.proto",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "67de7ec716f50b9c07a1a563dc33b35576b88f1c8d03a61a8b9693f653f5e280",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "5.14",
+            "sectionTitle": "Media Descriptions (\"m=\")",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "sdp",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

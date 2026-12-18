@@ -99,6 +99,11 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".ui.components.ProtocolDocumentActivity" android:exported="false" />
+        <activity android:name=".ui.components.ProtocolLearningActivity" android:exported="false" />
+        <activity android:name=".ui.components.ProtocolDocumentLibraryActivity" android:exported="false" />
+        <activity android:name=".ui.components.ProtocolReferenceSearchActivity" android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

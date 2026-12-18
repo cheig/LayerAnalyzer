@@ -221,7 +221,7 @@ class ProtocolAgentScreenTest {
 
         composeRule.onNodeWithText("IMS registration failure").performClick()
 
-        assertEquals("Analyze this capture: ims registration", submitted)
+        assertEquals(string(R.string.agent_scenario_question_prefix, "ims registration"), submitted)
     }
 
     @Test

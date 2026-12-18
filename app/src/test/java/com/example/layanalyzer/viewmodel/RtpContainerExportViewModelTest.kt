@@ -251,10 +251,10 @@ class RtpContainerExportViewModelTest {
             ioDispatcher = Dispatchers.Unconfined,
             externalScope = CoroutineScope(Dispatchers.Unconfined),
             mediaCache = cache,
-            cacheRoot = cacheRoot
+            cacheRoot = cache.rootDir
         )
         if (scan) viewModel.scan()
-        return Harness(viewModel, repository, cacheRoot)
+        return Harness(viewModel, repository, cache.rootDir)
     }
 
     private class FakeRtpRepository : RtpRepository(PacketRepository()) {

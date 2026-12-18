@@ -1,0 +1,7 @@
+{
+  "catalogBaseUrl": "https://github.com/cheig/LayerAnalyzer_protocol_doc/releases/latest/download/",
+  "publicKeys": {
+    "prod-2026-12-a": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3u+BGIH6isk7QTxZAdKqQDl7poyHlH3yr7oGPuLCi+gVvVDEMYZMq2vEuiBeSlVqwwQJYXq4GTjjc+wUJCeyz+u9GZFtofo6m1crSYuPzRSkhvr3ng5lockUwk6bGsiUNuK1fH6a+zV0ejNZ02gBeep9U6t3ojKwmSj0MNJnhJHeDUhdVzG0z6UyAwUwqMf7s8YtakM62VYmWz6Xprt+KDLPJQ1fHtBfseg0NFSBMjiNYCVUwTg1MYaMMkJvOXeWeIBI7/e8hs37LQOogvVNDC7kA4iPminMUJzih3XivK24BZ7jPlLt17PL7S5vWAtxvYAQLpI6j58rURA+tpudCwIDAQAB",
+    "prod-2026-12-b": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjyRvXx26s1jOetmQCwjH1XWl8u/P8WlLPg0V5O3J8koUOXTQK7xCsKEgDF8gHOTJSj9+W6rSL0TeKubYLY77u3Kekzbbz/rPufRyyH1UIaF9UC4pfFfGC6uKOk+TNqAOsDbWtlFTcGYeKh83MSU2hu3edR9+pPO6U92uRLt/giK0ueoakt8hJF7zGx8U69c5fWmsbD5a/1e+y7aYnv6+mKPbJOGBTYuyfrz6ng6c+N754KaOiop75XvQ/LhDe6cbT06kAm7I2CL2VltwwROE3S5pqMg6CemUALVGXrRoivz0sy14FhunsdFzm0KwWSL/rwDsaLrOXJLmSBZWX5CqzwIDAQAB"
+  }
+}

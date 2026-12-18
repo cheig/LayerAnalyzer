@@ -54,5 +54,9 @@ that disable `run-as`. These reports contain only fixture hashes/status; PCAP/ke
 inputs stay in noBackupFilesDir and are deleted after use. No canonical files are duplicated in source control.
 
 The manifest locks `suiteVersion=tls-golden-v1`, desktop tshark **3.6.0** and embedded
-Wireshark **4.0.10**. The offline suite does not exercise live VPN forwarding.
+Wireshark **4.0.10**. On 2026-10-17 the desktop reference and MI 9 / Android 11 /
+API30 / ARM64 production JNI both passed all eight fixtures (8/0/0/0 Android,
+79 scenario checks); the unified runner returned 0 with gatePassed=true.
+Body hashes and shared negative results matched across the pinned versions.
+This offline suite does not replace the TLS-402 platform/trust matrix. The release runner requires ARM64 per C09; x86_64 is optional.
 Run `native_build/verification/tls/run_suite.ps1`; see the fixture README for parameters.

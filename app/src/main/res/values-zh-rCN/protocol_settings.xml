@@ -1,0 +1,33 @@
+<resources>
+    <string name="protocol_settings">协议解析设置</string>
+    <string name="protocol_enabled">协议开关</string>
+    <string name="protocol_prefs">协议偏好</string>
+    <string name="protocol_tables">解密表与 Protobuf</string>
+    <string name="protocol_relative">相对序号</string>
+    <string name="protocol_checksum">验证 TCP 校验和</string>
+    <string name="protocol_reassemble">允许子解析器重组 TCP 流</string>
+    <string name="protocol_rtp">RTP 启发式解析</string>
+    <string name="protocol_heuristics">启发式解析器</string>
+    <string name="protocol_basic">仅启用常用基础协议</string>
+    <string name="protocol_key_title">WPA 与 IPsec ESP</string>
+    <string name="protocol_esp_scope">显式 SA 按地址和 SPI 匹配加密流量。ESP NULL 启发式仅尝试未加密载荷，由外层偏好单独控制。</string>
+    <string name="protocol_manage_keys">管理加密密钥表</string>
+    <string name="protocol_active_keys">管理密钥 · 本次抓包已启用</string>
+    <string name="protocol_proto_hint">请一次选择同一目录下相互依赖的 .proto 文件。导入后会替换此配置档的附加搜索目录，保留内置定义。最多 32 个文件，单个不超过 1 MiB，总计不超过 4 MiB。</string>
+    <string name="protocol_import">导入 .proto 文件</string>
+    <string name="protocol_import_error">无法导入。请检查文件名、大小及 UTF-8 编码。</string>
+    <string name="protocol_bundled">仅使用内置定义</string>
+    <string name="protocol_key_hint">仅使用获授权的密钥。添加条目后单独保存，最多 32 条。密钥由 Android Keystore 加密保存在本机。关闭抓包后停止使用。</string>
+    <string name="protocol_key_enable">在当前抓包中使用此表</string>
+    <string name="protocol_save_keys">保存密钥表</string>
+    <string name="protocol_keys_saved">密钥表已保存</string>
+    <string name="protocol_keys_error">无法读取或应用密钥表，请检查条目和设备密钥库。</string>
+    <string name="protocol_sa_hint">十六进制值不带前缀。AES-CBC 密钥为 32、48 或 64 位十六进制数。HMAC-SHA1-96 使用 40 位，HMAC-SHA256-128 使用 64 位。序号为 32 比特。</string>
+    <string name="protocol_src">源 IP</string>
+    <string name="protocol_dst">目的 IP</string>
+    <string name="protocol_spi">SPI · 8 位十六进制数</string>
+    <string name="protocol_aes">AES-CBC 密钥</string>
+    <string name="protocol_mac">HMAC 密钥</string>
+    <string name="protocol_wpa">PSK · 64 位十六进制数</string>
+    <string name="protocol_sensitive_bytes">可能包含解密内容</string>
+</resources>

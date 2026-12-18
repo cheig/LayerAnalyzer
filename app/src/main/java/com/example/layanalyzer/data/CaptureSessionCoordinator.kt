@@ -369,7 +369,7 @@ class CaptureSessionCoordinator(
      * being calculated.  Agents remain in Preparing until [prepareFingerprint]
      * completes successfully.
      */
-    fun onSessionOpened(info: FileSessionInfo): CaptureSessionToken {
+    fun onSessionOpened(info: FileSessionInfo, customDecoders: Boolean = false): CaptureSessionToken {
         val handle = dataSource.currentSessionHandle()
         if (handle == 0L) {
             invalidateSession()
@@ -392,7 +392,9 @@ class CaptureSessionCoordinator(
                 // reopened capture reuse the entries cached for it before.
                 // Anything that then diverges from the default calls
                 // bumpAnalysisConfigVersion, which only ever moves forward.
-                analysisConfigVersion = DEFAULT_ANALYSIS_CONFIG_VERSION
+                analysisConfigVersion = DEFAULT_ANALYSIS_CONFIG_VERSION,
+                analysisCacheIdentity = if (customDecoders) UUID.randomUUID().toString() else "",
+                dissectionGeneration = dataSource.currentAnalysisRevision().dissectionGeneration
             )
             visibleScanLane = Mutex()
             _state.value = next
@@ -507,6 +509,7 @@ class CaptureSessionCoordinator(
         val next = _state.value.analysisConfigVersion + 1
         _state.value = _state.value.copy(
             analysisConfigVersion = next,
+            analysisCacheIdentity = UUID.randomUUID().toString(),
             dissectionGeneration = dataSource.currentAnalysisRevision().dissectionGeneration
         )
         next

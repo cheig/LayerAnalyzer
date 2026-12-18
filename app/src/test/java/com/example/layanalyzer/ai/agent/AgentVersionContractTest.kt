@@ -18,12 +18,12 @@ import org.junit.Test
 class AgentVersionContractTest {
     @Test
     fun promptAssemblerVersionIsPinned() {
-        assertEquals("prompt-9", PromptAssembler.VERSION)
+        assertEquals("prompt-10", PromptAssembler.VERSION)
     }
 
     @Test
     fun agentPromptVersionIsPinned() {
-        assertEquals("phase2-1", AgentPrompt.VERSION)
+        assertEquals("phase2-2", AgentPrompt.VERSION)
     }
 
     @Test
@@ -47,7 +47,7 @@ class AgentVersionContractTest {
 
         assertTrue(
             "product context must state the prompt version line",
-            context.contains("Product context version: prompt-9")
+            context.contains("Product context version: prompt-10")
         )
         assertTrue(
             "product context must state the output schema version",

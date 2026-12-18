@@ -28,6 +28,7 @@ import com.example.layanalyzer.model.AgentModelMessageRole
  *    owned by [CacheBreakpointPlanner], which re-plans them on each request.
  *  - Provider response-item ids are cleared: they reference server state from
  *    the HTTP session that created them and are meaningless in a later run.
+ *  - The current-question marker is dropped so the next run marks its own question.
  *
  * Everything else — tool call ids, tool results, `untrustedCaptureData`,
  * structured content — travels verbatim: old call ids are self-consistent
@@ -42,7 +43,7 @@ internal object ConversationHistorySanitizer {
             .map(::sanitizeMessage)
 
     private fun sanitizeMessage(message: AgentModelMessage): AgentModelMessage {
-        var next = message
+        var next = PromptAssembler.withoutQuestionMarker(message)
         if (next.reasoningContent != null) {
             // Keep only the empty-string host marker; drop vendor thinking.
             next = next.copy(reasoningContent = next.reasoningContent?.takeIf(String::isBlank))

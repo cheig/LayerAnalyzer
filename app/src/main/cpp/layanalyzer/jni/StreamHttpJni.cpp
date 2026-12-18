@@ -9,6 +9,7 @@
 #include "layanalyzer/session/WiresharkSession.h"
 #include "layanalyzer/projection/ProtocolProjection.h"
 #include "layanalyzer/stream/HttpObjectCallbacks.h"
+#include "layanalyzer/projection/TreeFieldReader.h"
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_example_layanalyzer_NativeEngine_followStream(JNIEnv *env,
@@ -159,6 +160,81 @@ export_object_entry_t *http_object_list_get_entry(void *gui_data, int row) {
 
 namespace {
 
+// Walk each protocol or HTTP/2 frame subtree separately. Only epan decodes HPACK.
+struct WebFrames {
+  json rows = json::array();
+  size_t remaining = 4 << 20;
+  bool limited = false;
+
+  void visit(proto_node *root, const FieldIndex &packet, int frame, double epoch) {
+    for (auto *child = root->first_child; child && !limited; child = child->next) {
+      auto *field = PITEM_FINFO(child);
+      const char *key = field && field->hfinfo ? field->hfinfo->abbrev : nullptr;
+      const bool h2 = key && strcmp(key, "http2.stream") == 0;
+      const bool ws = key && strcmp(key, "websocket") == 0;
+      if (!h2 && !ws && (!key || strcmp(key, "http") != 0)) {
+        if (child->first_child) visit(child, packet, frame, epoch);
+        continue;
+      }
+      FieldIndex fields(child);
+      const int tcp = packet.integer({"tcp.stream"});
+      const int stream = fields.integer({"http2.streamid"});
+      if (tcp < 0 || (h2 && stream <= 0)) continue;
+      json values = json::object();
+      bool clipped = false;
+      auto strings = [&](const char *name, const char *key) {
+        for (auto *f : fields.values[name]) {
+          if (!f->value) continue;
+          if (values[key].size() >= 128 || f->length > 8192) { clipped = true; break; }
+          const auto *str = fvalue_type_ftenum(f->value) == FT_STRING ? fvalue_get_string(f->value) : nullptr;
+          std::string value = str ? str : get_filter_value(f);
+          if (value.size() > 8192) { clipped = true; break; }
+          values[key].push_back(value);
+        }
+      };
+      strings(h2 ? "http2.headers.method" : "http.request.method", "method");
+      strings(h2 ? "http2.headers.path" : "http.request.uri", "path");
+      strings(h2 ? "http2.headers.authority" : "http.host", "host");
+      strings(h2 ? "http2.headers.scheme" : "http.request.full_uri", "scheme");
+      strings("http2.header.name", "names");
+      strings("http2.header.value", "values");
+      strings("http.request.line", "headers");
+      strings("http.response.line", "headers");
+      const char *payload = ws ? "websocket.payload.text" : h2 ? "http2.data.data" : "http.file_data";
+      for (auto *f : fields.values[payload]) {
+        if (ws && f->value && fvalue_type_ftenum(f->value) == FT_STRING) {
+          const char *text = fvalue_get_string(f->value);
+          if (!text || strlen(text) > 256 * 1024) { clipped = true; break; }
+          auto *encoded = g_base64_encode(reinterpret_cast<const guchar *>(text), strlen(text));
+          values["body"] = encoded;
+          g_free(encoded);
+          break;
+        }
+        if (!f->value || fvalue_type_ftenum(f->value) != FT_BYTES) continue;
+        const size_t length = fvalue_get_bytes_size(f->value);
+        if (!length) continue;
+        if (length > 256 * 1024) { clipped = true; break; }
+        auto *data = static_cast<const guchar *>(fvalue_get_bytes_data(f->value));
+        auto *encoded = g_base64_encode(data, length);
+        values["body"] = encoded;
+        g_free(encoded);
+        break;
+      }
+      const int status = fields.integer({"http.response.code", "http2.headers.status"});
+      if (!ws && !clipped && status < 0 && values.empty()) continue;
+      json row = {{"frame",frame},{"epoch",epoch},{"tcp",tcp},{"stream",stream},
+                  {"source",packet.integer({"tcp.srcport"})},{"tls",packet.values.count("tls") > 0},
+                  {"request",fields.integer({"http.request_in"})},{"status",status},
+                  {"opcode",fields.integer({"websocket.opcode"})},{"masked",fields.boolean("websocket.mask")},
+                  {"clipped",clipped},{"data",std::move(values)}};
+      const size_t size = dump_json(row).size();
+      if (size > remaining || rows.size() >= 4096) { limited = true; return; }
+      remaining -= size;
+      rows.push_back(std::move(row));
+    }
+  }
+};
+
 // True when the frame's protocol tree contains `abbrev` as the protocol item
 // itself or as the prefix of one of its fields ("http2" or "http2.*"). Lets the
 // scan tell an HTTP/2 capture from an HTTP/1 one without a second dissection.
@@ -261,11 +337,9 @@ Java_com_example_layanalyzer_NativeEngine_getHttpObjects(JNIEnv *env,
         "HTTP object export is not available in this Wireshark build.";
     return new_java_string(env, dump_json(root));
   }
-  // Wireshark 4.0.10 registers an export-object tap for HTTP/1 only. Without an
-  // HTTP/2 exporter an h2-only capture would otherwise look like a real
-  // "zero objects" success; record the capability so the result is honest.
-  const bool http2_supported = get_eo_by_name("http2") != nullptr;
-  root["http2Supported"] = http2_supported;
+  // HTTP/2 has its own export-object tap. Register it beside HTTP/1 so both
+  // object families are collected during the same ordered dissection pass.
+  register_eo_t *http2_export = get_eo_by_name("http2");
 
   // 串行化进程全局 tap 扫描；扫描期间不持有 http_objects_mutex，避免 tap 回调重入死锁。
   std::lock_guard<std::mutex> tap_lock(session->tap_scan_mutex);
@@ -285,12 +359,20 @@ Java_com_example_layanalyzer_NativeEngine_getHttpObjects(JNIEnv *env,
     root["error"] = tap.error();
     return new_java_string(env, dump_json(root));
   }
+  auto h2_list = object_list;  // tap identity must be unique per registration
+  std::unique_ptr<ExportObjectTap> http2_tap;
+  if (http2_export) {
+    http2_tap = std::make_unique<ExportObjectTap>(session, http2_export, &h2_list);
+  }
+  const bool http2_supported = http2_tap && http2_tap->registered();
+  root["http2Supported"] = http2_supported;
 
   // The scan always feeds the complete capture, in frame order, so TCP/TLS and
   // HTTP reassembly see every segment even when a display filter hides some.
   // The response declares scope=complete_capture so a filtered view is never
   // presented as if it were the whole result, nor the reverse.
   const uint64_t cancel_generation = current_cancel_generation();
+  WebFrames web;
   bool http2_present = false;
   bool cancelled = false;
   for (size_t frame_idx = 0; frame_idx < session->frame_offsets.size();
@@ -308,11 +390,18 @@ Java_com_example_layanalyzer_NativeEngine_getHttpObjects(JNIEnv *env,
                                    FALSE, nullptr, frame)) {
         continue;
       }
+      if (!web.limited && (tree_has_protocol(frame.edt->tree, "http") ||
+          tree_has_protocol(frame.edt->tree, "http2") || tree_has_protocol(frame.edt->tree, "websocket"))) {
+        FieldIndex fields(frame.edt->tree);
+        web.visit(frame.edt->tree, fields, static_cast<int>(frame_idx + 1),
+                  nstime_to_sec(&frame.edt->pi.abs_ts));
+      }
       if (!http2_present)
         http2_present = tree_has_protocol(frame.edt->tree, "http2");
     }
     yield_to_interactive_reads(session);
   }
+  if (http2_tap) http2_tap->remove();
   tap.remove();
 
   std::lock_guard<std::mutex> object_lock(session->http_objects_mutex);
@@ -325,6 +414,8 @@ Java_com_example_layanalyzer_NativeEngine_getHttpObjects(JNIEnv *env,
     return new_java_string(env, dump_json(root));
   }
   root["http2Present"] = http2_present;
+  root["webFrames"] = std::move(web.rows);
+  root["webLimited"] = web.limited;
 
   for (int index = 0; index < static_cast<int>(session->http_objects.size());
        ++index) {
@@ -346,16 +437,12 @@ Java_com_example_layanalyzer_NativeEngine_getHttpObjects(JNIEnv *env,
   }
 
   if (root["objects"].empty()) {
-    if (http2_present) {
-      // No fake empty success: the capture carries HTTP/2, but this scan only
-      // registers the HTTP/1 export tap. Whatever the runtime exporter probe
-      // reports, an HTTP/2 capture is not a real "zero objects" result.
+    if (http2_present && !http2_supported) {
+      // Do not turn an HTTP/2 capture into a successful empty result when this
+      // Wireshark build has no HTTP/2 export tap.
       root["errorCode"] = "UNSUPPORTED";
-      root["error"] = http2_supported
-                           ? "HTTP/2 objects need a dedicated HTTP/2 export "
-                             "scan, which this build does not run."
-                           : "HTTP/2 export objects are not supported by this "
-                             "Wireshark build.";
+      root["error"] = "HTTP/2 export objects are not supported by this "
+                         "Wireshark build.";
       root["unavailableReason"] = "HTTP2_UNSUPPORTED";
     } else {
       root["success"] = true;
@@ -364,9 +451,8 @@ Java_com_example_layanalyzer_NativeEngine_getHttpObjects(JNIEnv *env,
   } else {
     root["success"] = true;
     root["error"] = "";
-    if (http2_present) {
-      // HTTP/1 objects were extracted, but any HTTP/2 objects in the same
-      // capture are missing; surface that without hiding the HTTP/1 result.
+    if (http2_present && !http2_supported) {
+      // HTTP/1 objects were extracted, but HTTP/2 objects could not be scanned.
       root["incomplete"] = true;
       root["unavailableReason"] = "HTTP2_UNSUPPORTED";
     }

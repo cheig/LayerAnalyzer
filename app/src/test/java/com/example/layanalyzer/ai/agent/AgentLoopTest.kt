@@ -16,6 +16,7 @@ import com.example.layanalyzer.ai.client.MockAiModelClient
 import com.example.layanalyzer.ai.client.MockModelScript
 import com.example.layanalyzer.ai.client.MockModelScriptLibrary
 import com.example.layanalyzer.ai.client.MockScriptedResponse
+import com.example.layanalyzer.ai.client.OpenAiResponsesModelClient
 import com.example.layanalyzer.ai.client.StreamChunk
 import com.example.layanalyzer.ai.audit.AgentDiagnosticsRecorder
 import com.example.layanalyzer.ai.audit.AgentDiagnosticsSession
@@ -728,6 +729,89 @@ class AgentLoopTest {
     }
 
     @Test
+    fun responsesToolStreamErrorRetriesWithoutStreamingAndCompletesTheRun() = runBlocking {
+        AgentToolTestHarness.create().use { harness ->
+            val overview = FakeTool("get_capture_overview") { _, context ->
+                context.success(mapOf("frameCount" to 1), returnedCount = 1L, totalCount = 1L)
+            }
+            val truncated = """
+                {"type":"response.incomplete","response":{
+                    "status":"incomplete",
+                    "incomplete_details":{"reason":"max_output_tokens"},
+                    "output":[{"type":"function_call","call_id":"partial","name":"get_capture_overview","arguments":"{"}]
+                }}
+            """.trimIndent()
+            val invalidTool = """
+                {"type":"response.failed","response":{"error":{
+                    "code":"STREAM_INCOMPLETE_TOOL_CALL",
+                    "message":"Upstream tool call has incomplete or invalid JSON arguments"
+                }}}
+            """.trimIndent()
+            val toolResponse = """
+                {"status":"completed","output":[{
+                    "type":"function_call","call_id":"overview-1","name":"get_capture_overview","arguments":"{}"
+                }]}
+            """.trimIndent()
+            val reportResponse = """
+                {"status":"completed","output":[{
+                    "type":"message","content":[{"type":"output_text","text":"{\"summary\":\"Recovered from a tool stream error.\",\"findings\":[]}"}]
+                }]}
+            """.trimIndent()
+            val requests = mutableListOf<JSONObject>()
+            val interactions = mutableListOf<AgentModelInteraction>()
+            val transport = object : AgentHttpTransport {
+                private var streamedRequests = 0
+                private var bufferedRequests = 0
+
+                override suspend fun executeStreaming(
+                    request: AgentHttpRequest,
+                    onChunk: suspend (String) -> Unit
+                ): AgentHttpResponse {
+                    requests += JSONObject(request.body.orEmpty())
+                    val event = if (streamedRequests++ < 2) truncated else invalidTool
+                    onChunk("data: " + JSONObject(event).toString() + "\n\n")
+                    return AgentHttpResponse(200)
+                }
+
+                override suspend fun execute(request: AgentHttpRequest): AgentHttpResponse {
+                    requests += JSONObject(request.body.orEmpty())
+                    val body = if (bufferedRequests++ == 0) toolResponse else reportResponse
+                    return AgentHttpResponse(200, body = body)
+                }
+
+                override fun cancel(requestId: String) = Unit
+            }
+            val client = OpenAiResponsesModelClient(
+                apiBaseUrl = "https://api.example",
+                transport = transport,
+                providerId = "test",
+                modelId = "glm",
+                apiKeyProvider = { "test-key" }
+            )
+
+            val outcome = loop(
+                harness,
+                client,
+                tools = listOf(overview),
+                policy = AgentPolicy(maxModelRetries = 3),
+                listener = object : AgentRunListener {
+                    override fun onModelInteraction(interaction: AgentModelInteraction) {
+                        interactions += interaction
+                    }
+                }
+            ).run("Inspect this capture", harness.snapshot, AgentPrivacyMode.RedactedMetadata)
+
+            assertEquals(listOf(true, true, true, false, false), requests.map { it.optBoolean("stream") })
+            val limits = requests.take(4).map { it.getInt("max_output_tokens") }
+            assertEquals(listOf(limits[0], limits[0] * 2, limits[0] * 4, limits[0] * 4), limits)
+            assertEquals(1, overview.executionCount)
+            val streamFailure = interactions[2].response as AgentModelResponse.Failure
+            assertEquals("STREAM_INCOMPLETE_TOOL_CALL", streamFailure.error.details["remoteCode"])
+            assertEquals("Recovered from a tool stream error.", (outcome as AgentRunOutcome.Completed).report.summary)
+        }
+    }
+
+    @Test
     fun anthropicLogicalPrefixIsByteStableThroughTheLatestSharedBreakpoint() = runBlocking {
         AgentToolTestHarness.create().use { harness ->
             val schema = mapOf(
@@ -1167,15 +1251,11 @@ class AgentLoopTest {
                     listOf(AgentToolCall("call-$index", "get_capture_overview"))
                 )
             } + AgentModelResponse.Final(AgentReport(summary = "Done."))
-            // A 2_000-token ceiling clears the ~641-token initial system prompt
-            // (a smaller window makes the planner return partial on turn 1 and
-            // the run stops at ContextLimit before any model call), yet the
-            // ~2_600-token payload turns trip the compaction threshold after a
-            // few calls.  The default client's huge window would never compact
-            // this short run at all.
+            // The context window fits the fixed instructions and compacted
+            // tool results. A full payload still trips the compaction threshold.
             val client = RecordingClient(
                 responses,
-                capabilities = AiModelCapabilities(maxContextTokens = 2_000, maxOutputTokens = 100)
+                capabilities = AiModelCapabilities(maxContextTokens = 2_200, maxOutputTokens = 100)
             )
 
             val outcome = loop(
@@ -1208,7 +1288,8 @@ class AgentLoopTest {
             }
             assertTrue(
                 finalMessages.any {
-                    it.role == AgentModelMessageRole.User && it.content == "Question?"
+                    it.role == AgentModelMessageRole.User &&
+                        it.content == "Question?\n\n${PromptAssembler.ANALYSIS_QUESTION_END}"
                 }
             )
             val retainedTurns = finalMessages.count { it.role == AgentModelMessageRole.Tool }
@@ -3596,7 +3677,8 @@ class AgentLoopTest {
                 ),
                 transcript.map { it.role }
             )
-            assertEquals("What is wrong?", transcript[1].content)
+            assertEquals("What is wrong?\n\n[End of analysis question]", transcript[1].content)
+            assertEquals("What is wrong?", agentLoop.sanitizedTranscript().first().content)
             assertEquals(
                 "The capture is healthy.",
                 transcript.last().content

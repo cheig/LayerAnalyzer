@@ -78,8 +78,8 @@ class AndroidKeystoreSecretStore(
             val temporary = File.createTempFile("secret-", ".tmp", parent)
             try {
                 temporary.writeBytes(output.toByteArray())
-                if (secretFile.exists()) secretFile.delete()
-                check(temporary.renameTo(secretFile)) { "Unable to commit encrypted secret." }
+                java.nio.file.Files.move(temporary.toPath(), secretFile.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             } finally {
                 temporary.delete()
             }

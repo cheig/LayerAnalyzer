@@ -179,6 +179,23 @@ class TlsLiveSecretSink internal constructor(
     fun snapshot(): TlsSecretPersistence = lock.withLock { persistenceLocked() }
 
     /** Queued bytes only; excludes the record currently being encrypted/synced. */
+    internal fun copySnapshot(sequence: Long, output: java.io.OutputStream) {
+        if (sequence == 0L) return
+        require(sequence in 1..snapshot().persisted)
+        // A failed snapshot must not poison the live writer. Check the budget before reading.
+        require(target.asset.watermark.plaintextBytes + sequence <=
+            com.example.layanalyzer.data.SessionPcapng.MAX_KEYS)
+        var copied = 0L
+        target.asset.readRecords { index, line ->
+            if (index <= sequence) {
+                output.write(line)
+                output.write(10)
+                copied++
+            }
+        }
+        require(copied == sequence)
+    }
+
     fun queuedBytes(): Long = lock.withLock { pendingBytes }
 
     fun queueMetrics(): TlsSecretQueueMetrics = lock.withLock {

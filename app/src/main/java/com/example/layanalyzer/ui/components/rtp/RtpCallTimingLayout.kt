@@ -18,14 +18,7 @@ import java.util.Locale
  * @param timeRelSec 相对**本呼叫最早一条 SIP 消息**的秒数（见 [layoutSipFlow]）
  * @param yFraction 纵向分布位置，∈ `[0,1]`，**不是时间轴刻度**（见 [layoutSipFlow]）
  */
-data class SipArrow(
-    val fromLane: Int,
-    val toLane: Int,
-    val label: String,
-    val frame: Long,
-    val timeRelSec: Double,
-    val yFraction: Float
-)
+typealias SipArrow = com.example.layanalyzer.ui.components.SequenceArrow
 
 /**
  * SIP 时序图的箭头布局（RTP3-UI-02）。

@@ -6,7 +6,9 @@ const val PACKET_DATA_SNAPSHOT_LIMIT = 8 * 1024 * 1024
 
 enum class PacketDataSourceKind(val wireValue: String) {
     RawFrame("raw_frame"), Reassembled("reassembled"), DecryptedTls("decrypted_tls"),
-    Derived("derived"), Unknown("unknown");
+    DecryptedProtocol("decrypted_protocol"), Derived("derived"), Unknown("unknown");
+
+    val sensitive get() = this == DecryptedTls || this == DecryptedProtocol
 
     companion object {
         fun fromWire(value: String) = entries.firstOrNull { it.wireValue == value } ?: Unknown

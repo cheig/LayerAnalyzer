@@ -17,6 +17,7 @@ import com.example.layanalyzer.model.AgentModelResponse
 import com.example.layanalyzer.model.AgentPrivacyMode
 import com.example.layanalyzer.model.AgentReport
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -37,97 +38,91 @@ abstract class DirectApiModelClient(
 
     abstract fun encodeRequest(request: AgentModelRequest): String
 
-    protected abstract fun parseResponse(body: String): AgentModelResponse
+    internal abstract fun parseResponse(body: String): DirectModelReply
 
-    protected abstract fun createStreamDecoder(): ModelStreamDecoder
+    internal abstract fun createStreamDecoder(): ModelStreamDecoder
 
     protected open fun encodeStreamingRequest(request: AgentModelRequest): String =
         JSONObject(encodeRequest(request)).put("stream", true).toString()
 
-    final override suspend fun respond(request: AgentModelRequest): AgentModelResponse {
-        requestError(request)?.let { return AgentModelResponse.Failure(it) }
-        val apiKey = apiKeyProvider()?.trim().orEmpty()
-
-        val response = try {
-            transport.execute(
-                AgentHttpRequest(
-                    requestId = request.requestId,
-                    url = requestUrl(),
-                    body = encodeRequest(request),
-                    headers = requestHeaders(apiKey),
-                    timeoutMillis = request.timeoutMillis
-                )
-            )
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (error: AgentHttpException) {
-            return AgentModelResponse.Failure(mapTransportError(error, request.requestId))
-        } catch (error: Throwable) {
-            if (error is kotlinx.coroutines.CancellationException || error is Error) throw error
-            return AgentModelResponse.Failure(AiModelErrors.unavailable("network_error"))
-        }
-
-        if (response.statusCode !in 200..299) {
-            return AgentModelResponse.Failure(mapHttpError(response))
-        }
-        return parseSafely(response.body)
-    }
+    final override suspend fun respond(request: AgentModelRequest): AgentModelResponse =
+        decodeReport(requestContent(request))
 
     final override suspend fun respondStreaming(
         request: AgentModelRequest,
         onChunk: suspend (StreamChunk) -> Unit
     ): AgentModelResponse {
-        requestError(request)?.let { error ->
-            return AgentModelResponse.Failure(error).also {
-                onChunk(StreamChunk.Done(it))
-            }
-        }
+        val result = decodeReport(requestContent(request, onChunk))
+        onChunk(StreamChunk.Done(result))
+        return result
+    }
+
+    internal suspend fun requestContent(
+        request: AgentModelRequest,
+        onChunk: (suspend (StreamChunk) -> Unit)? = null
+    ): DirectModelReply {
+        requestError(request)?.let { return AgentModelResponse.Failure(it).asDirectReply() }
         val apiKey = apiKeyProvider()?.trim().orEmpty()
-        val streamDecoder = createStreamDecoder()
-        val eventDecoder = ServerSentEventDecoder { data ->
-            streamDecoder.accept(data, onChunk)
+        val streamDecoder = onChunk?.let { createStreamDecoder() }
+        val events = if (streamDecoder != null) {
+            ServerSentEventDecoder { streamDecoder.accept(it, onChunk) }
+        } else {
+            null
         }
         val response = try {
-            transport.executeStreaming(
-                AgentHttpRequest(
-                    requestId = request.requestId,
-                    url = requestUrl(),
-                    body = encodeStreamingRequest(request),
-                    headers = requestHeaders(apiKey) + ("Accept" to "text/event-stream"),
-                    timeoutMillis = request.timeoutMillis
-                )
-            ) { rawChunk -> eventDecoder.accept(rawChunk) }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            val httpRequest = AgentHttpRequest(
+                requestId = request.requestId,
+                url = requestUrl(),
+                body = if (events != null) encodeStreamingRequest(request) else encodeRequest(request),
+                headers = if (events != null) requestHeaders(apiKey) + ("Accept" to "text/event-stream")
+                    else requestHeaders(apiKey),
+                timeoutMillis = request.timeoutMillis,
+                acceptJsonStreamFallback = events != null
+            )
+            if (events != null) transport.executeStreaming(httpRequest, events::accept)
+            else transport.execute(httpRequest)
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: AgentHttpException) {
-            return AgentModelResponse.Failure(mapTransportError(error, request.requestId)).also {
-                onChunk(StreamChunk.Done(it))
-            }
-        } catch (error: Throwable) {
-            if (error is kotlinx.coroutines.CancellationException || error is Error) throw error
-            return AgentModelResponse.Failure(AiModelErrors.unavailable("network_error")).also {
-                onChunk(StreamChunk.Done(it))
-            }
+            return AgentModelResponse.Failure(mapTransportError(error, request.requestId)).asDirectReply()
+        } catch (_: Exception) {
+            return AgentModelResponse.Failure(AiModelErrors.unavailable("network_error")).asDirectReply()
         }
 
-        val result = try {
-            val parsed = when {
-                response.statusCode !in 200..299 -> AgentModelResponse.Failure(mapHttpError(response))
-                response.body.isNotBlank() -> parseSafely(response.body)
-                else -> {
-                    eventDecoder.finish()
-                    streamDecoder.finish()
-                }
-            }
-            AgentResponseSemanticLimits.validate(parsed)
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        if (response.statusCode !in 200..299) {
+            return AgentModelResponse.Failure(mapHttpError(response)).asDirectReply()
+        }
+        if (events == null || streamDecoder == null || response.body.isNotBlank()) return parseSafely(response.body)
+        return try {
+            events.finish()
+            streamDecoder.finish()
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Throwable) {
             if (failure.isAgentFatal()) throw failure
-            AgentModelResponse.Failure(AiModelErrors.malformed("stream_decode"))
+            AgentModelResponse.Failure(AiModelErrors.malformed("stream_decode")).asDirectReply()
         }
-        onChunk(StreamChunk.Done(result))
-        return result
+    }
+
+    private fun decodeReport(reply: DirectModelReply): AgentModelResponse = try {
+        val response = when (reply) {
+            is DirectModelReply.Normalized -> reply.response
+            is DirectModelReply.FinalContent -> {
+                val decoded = decodeFinalReportContent(reply.text, reply.finishReason)
+                decoded.error?.let { AgentModelResponse.Failure(it, reply.usage) }
+                    ?: AgentModelResponse.Final(
+                        report = requireNotNull(decoded.report),
+                        usage = reply.usage,
+                        reasoningContent = reply.reasoningContent
+                    )
+            }
+        }
+        AgentResponseSemanticLimits.validate(response)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Throwable) {
+        if (failure.isAgentFatal()) throw failure
+        AgentModelResponse.Failure(AiModelErrors.malformed("adapter_decode"))
     }
 
     final override fun cancel(requestId: String) {
@@ -197,6 +192,7 @@ abstract class DirectApiModelClient(
         val message = error.optString("message").lowercase(Locale.ROOT)
         val details = remoteErrorDetails(error, httpStatus, responseBody)
         return when {
+            code == "stream_incomplete_tool_call" -> AiModelErrors.invalidToolCall(details)
             code.contains("context_length") || code.contains("input_too_large") ||
                 code.contains("prompt_too_large") || type.contains("context_length") ||
                 message.contains("context length") || message.contains("input is too large") ->
@@ -283,13 +279,13 @@ abstract class DirectApiModelClient(
     )
 
     /** Adapters must never turn a decoder bug into a generic network error. */
-    private fun parseSafely(body: String): AgentModelResponse = try {
-        AgentResponseSemanticLimits.validate(parseResponse(body))
-    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+    private fun parseSafely(body: String): DirectModelReply = try {
+        parseResponse(body)
+    } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Throwable) {
         if (failure.isAgentFatal()) throw failure
-        AgentModelResponse.Failure(AiModelErrors.malformed("adapter_decode"))
+        AgentModelResponse.Failure(AiModelErrors.malformed("adapter_decode")).asDirectReply()
     }
 
     protected fun sanitizeToolData(data: AgentJsonObject): AgentJsonObject = data
@@ -357,7 +353,7 @@ abstract class DirectApiModelClient(
     }
 
     /** Decode a final report while retaining only safe structural diagnostics. */
-    protected fun decodeFinalReportContent(
+    private fun decodeFinalReportContent(
         content: String,
         providerFinishReason: String?
     ): FinalReportDecodeResult {
@@ -391,7 +387,7 @@ abstract class DirectApiModelClient(
         return FinalReportDecodeResult(report = report)
     }
 
-    protected data class FinalReportDecodeResult(
+    private data class FinalReportDecodeResult(
         val report: AgentReport? = null,
         val error: AgentError? = null
     )

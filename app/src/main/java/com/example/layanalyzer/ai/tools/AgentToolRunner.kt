@@ -763,7 +763,7 @@ class AgentToolRunner(
         snapshot: AgentCaptureSnapshot,
         argumentsHash: String
     ): AgentToolCacheKey? {
-        if (cache == null) return null
+        if (cache == null || definition.name == ProtocolReferenceTool.NAME) return null
         if (snapshot.captureFingerprint.isBlank() || argumentsHash.isBlank()) return null
         return AgentToolCacheKey(
             captureFingerprint = snapshot.captureFingerprint,

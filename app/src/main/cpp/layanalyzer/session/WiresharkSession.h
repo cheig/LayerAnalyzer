@@ -18,7 +18,29 @@ using layanalyzer::rtp::RtpMediaSnapshot;
 using layanalyzer::rtp::RtpPayloadOverrides;
 using layanalyzer::rtp::RtpScanSnapshot;
 
+#include <set>
+#include <cmath>
+
+struct DisplayClock {
+  std::set<int> references;
+  int64_t offset = 0;
+  int64_t origin = 0;
+  int64_t target = 0;
+  long double scale = 1;
+  bool export_shift = false;
+
+  int64_t apply(int64_t raw) const {
+    long double value = (static_cast<long double>(raw) - origin) * scale + target + offset;
+    if (value >= INT64_MAX) return INT64_MAX;
+    if (value <= INT64_MIN) return INT64_MIN;
+    return std::llround(value);
+  }
+};
+
 struct CachedPacketSummary {
+  int rule_id = -1;
+  std::string columns;
+  bool decorated = false;
   bool valid = false;
   double timestamp = 0.0;
   int interface_id = -1;
@@ -38,6 +60,7 @@ struct WiresharkSession {
   bool owns_file_scope = false;
   std::atomic<uint64_t> dissection_generation{0};
   // Configuration writes hold RuntimeExclusiveGuard; never log this path.
+  bool allow_embedded_tls = true;
   uint64_t tls_secrets_generation = 0;
   std::string tls_keylog_path;
   // Protected by dissect_mutex (or drained RuntimeExclusiveGuard).
@@ -56,6 +79,9 @@ struct WiresharkSession {
   std::vector<std::string> interface_descriptions;
   std::vector<int> frame_interface_ids;
   std::vector<int64_t> frame_offsets;
+  std::vector<int64_t> capture_nanos;
+  DisplayClock clock;
+
   // Frames that have already had a first-pass dissection, indexed like
   // frame_offsets.  Wireshark builds cross-frame state -- conversations,
   // reassembly tables and the TCP multi-segment PDUs behind desegmentation --
@@ -111,6 +137,10 @@ struct WiresharkSession {
   // Keep analysis offline by default. The UI exposes an explicit opt-in for
   // DNS/hostname lookups, which may consult the configured network.
   bool name_resolution_enabled = false;
+  bool color_rules = false;
+  bool protocol_keys = false;
+  std::string protobuf_directory;
+  std::vector<std::pair<std::string, int>> columns;
   epan_t *epan = nullptr;             // Wireshark Protocol Analyzer session
   std::vector<export_object_entry_t *> http_objects;
   std::atomic<uint64_t> filter_request_generation{0};
@@ -277,6 +307,7 @@ struct FrameRead {
 };
 
 struct DissectedFrame {
+  bool page_row = false;
   wtap_rec rec;
   // Borrowed from WiresharkSession::frame_data_store, which owns it for the
   // capture's lifetime. Never owned here: frame_data holds the frame's
@@ -326,6 +357,7 @@ void invalidate_scoped_query_cache(WiresharkSession *session);
 // session may still be dissecting against.
 // Advances dissection_generation only after a successful epan rebuild.
 bool reset_dissection_state();
+void clear_protocol_keys_locked(WiresharkSession* session);
 bool load_cached_packet_summary(WiresharkSession *session, int frameIdx,
                                 CachedPacketSummary &summary,
                                 bool record_stats = true);

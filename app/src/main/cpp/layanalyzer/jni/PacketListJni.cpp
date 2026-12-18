@@ -8,6 +8,7 @@
 #include "layanalyzer/internal/EngineState.h"
 #include "layanalyzer/session/WiresharkSession.h"
 #include "layanalyzer/projection/ProtocolProjection.h"
+#include <epan/secrets.h>
 
 namespace {
 
@@ -108,6 +109,18 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
     return 0;
   }
 
+  // Register before indexing so DSBs encountered anywhere in a pcapng file are
+  // delivered to Wireshark's normal secrets consumers. The file-scope gate above
+  // keeps this process-global callback serialized with capture replacement.
+  static thread_local unsigned remaining;
+  remaining = 8U << 20;
+  wtap_set_cb_new_secrets(wth, [](uint32_t type, const void *data, unsigned size) {
+    if (type == 0x544c534b && data && size && size <= remaining) {
+      remaining -= size;
+      secrets_wtap_callback(type, data, size);
+    }
+  });
+
   FrameRead index_frame;
 
   struct stat file_stat {};
@@ -144,6 +157,10 @@ Java_com_example_layanalyzer_NativeEngine_openFile(JNIEnv *env,
         : -1;
     session->frame_interface_ids.push_back(interface_id);
     session->frame_offsets.push_back(data_offset);
+    const auto& ts = index_frame.rec.ts;
+    const __int128 ns = static_cast<__int128>(ts.secs) * 1000000000 + ts.nsecs;
+    session->capture_nanos.push_back((index_frame.rec.presence_flags & WTAP_HAS_TS) &&
+        ns >= INT64_MIN && ns <= INT64_MAX ? static_cast<int64_t>(ns) : 0);
     if (progressCallback && progress_method &&
         (session->frame_offsets.size() == 1 ||
          session->frame_offsets.size() % 512 == 0)) {
@@ -238,6 +255,10 @@ Java_com_example_layanalyzer_NativeEngine_closeFile(JNIEnv *env,
     std::unique_lock<std::shared_mutex> lifetime_lock(g_native_mutex);
     closing = remove_session_locked(sessionPtr);
   }
+  if (closing && (closing->protocol_keys || !closing->protobuf_directory.empty())) {
+    RuntimeExclusiveGuard guard;
+    clear_protocol_keys_locked(closing.get());
+  }
   if (closing) {
     LOGI("Closing session with %zu frames", closing->frame_offsets.size());
   }
@@ -308,7 +329,7 @@ Java_com_example_layanalyzer_NativeEngine_getPacketSummaries(
   jsize result_index = 0;
   for (int frame_index : frame_indices) {
     CachedPacketSummary summary =
-        get_or_build_packet_summary(session, frame_index);
+        get_or_build_packet_summary(session, frame_index, true);
 
     jstring source = new_java_string(env, summary.source);
     jstring destination = new_java_string(env, summary.destination);
@@ -326,11 +347,21 @@ Java_com_example_layanalyzer_NativeEngine_getPacketSummaries(
       return nullptr;
     }
 
+    jstring columns = new_java_string(env, summary.columns);
+    if (!columns) return nullptr;
+    const auto& clock = session->clock;
+    auto ref = clock.references.upper_bound(frame_index);
+    const int base = ref == clock.references.begin() ? 0 : *std::prev(ref);
+    const auto now = clock.apply(session->capture_nanos[frame_index]);
+    const auto zero = clock.apply(session->capture_nanos[base]);
     jobject summary_object = env->NewObject(
         g_packet_summary_class, g_packet_summary_ctor, frame_index + 1,
         summary.timestamp, source, destination, protocol, summary.length,
         summary.source_port, summary.destination_port, info,
-        static_cast<jint>(summary.interface_id), interface_name);
+        static_cast<jint>(summary.interface_id), interface_name, summary.rule_id,
+        static_cast<jlong>(now), static_cast<jlong>(zero),
+        static_cast<jboolean>(clock.references.count(frame_index) != 0), columns);
+    env->DeleteLocalRef(columns);
     env->DeleteLocalRef(source);
     env->DeleteLocalRef(destination);
     env->DeleteLocalRef(protocol);

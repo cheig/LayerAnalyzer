@@ -18,6 +18,7 @@ import com.example.layanalyzer.model.AgentJsonObject
 import com.example.layanalyzer.model.AgentProvenance
 import com.example.layanalyzer.model.AgentQuestionAlignment
 import com.example.layanalyzer.model.AgentReport
+import com.example.layanalyzer.model.AgentReference
 import com.example.layanalyzer.model.AgentReportCompleteness
 import com.example.layanalyzer.model.AgentReportProvenance
 import com.example.layanalyzer.model.AgentToolResult
@@ -95,11 +96,16 @@ object AgentJsonCodec {
 
     fun encode(report: AgentReport): String = encodeReport(report)
 
-    fun decodeReport(json: String): AgentJsonDecodeResult<AgentReport> = decodeSafely("AgentReport") {
+    fun decodeReport(json: String): AgentJsonDecodeResult<AgentReport> = readReport(json, false)
+
+    // Only private session storage may restore host-verified citation metadata.
+    internal fun decodeStoredReport(json: String): AgentJsonDecodeResult<AgentReport> = readReport(json, true)
+
+    private fun readReport(json: String, stored: Boolean): AgentJsonDecodeResult<AgentReport> = decodeSafely("AgentReport") {
         val root = JSONObject(json)
         validateEnvelope(root, REPORT_SCHEMA)
         val reportObject = root.optionalObject("report") ?: root
-        reportFromObject(reportObject)
+        reportFromObject(reportObject, stored)
     }
 
     fun decodeAgentReport(json: String): AgentJsonDecodeResult<AgentReport> = decodeReport(json)
@@ -123,7 +129,7 @@ object AgentJsonCodec {
         decodeSafely("AgentRevisedFindings") {
             val root = JSONObject(json)
             val source = root.optionalObject("report") ?: root
-            source.objectList("findings", ::findingFromObject)
+            source.objectList("findings") { findingFromObject(it, stored = false) }
         }
 
     fun decodeRevisedFindingsOrNull(json: String): List<AgentFinding>? =
@@ -216,9 +222,9 @@ object AgentJsonCodec {
             }.takeIf { it.length() > 0 }
         )
 
-    private fun reportFromObject(json: JSONObject): AgentReport = AgentReport(
+    private fun reportFromObject(json: JSONObject, stored: Boolean): AgentReport = AgentReport(
         summary = json.string("summary"),
-        findings = json.objectList("findings", ::findingFromObject),
+        findings = json.objectList("findings") { findingFromObject(it, stored) },
         limitations = json.stringList("limitations"),
         recommendedNextSteps = json.stringList("recommendedNextSteps"),
         provenance = json.optionalObject("provenance")?.let(::reportProvenanceFromObject)
@@ -236,6 +242,17 @@ object AgentJsonCodec {
         .put("severity", finding.severity.name)
         .put("confidence", finding.confidence.name)
         .put("conclusion", finding.conclusion)
+        .putOptional("references", finding.references.takeIf { it.isNotEmpty() }?.let { references ->
+            JSONArray().apply {
+                references.forEach { ref ->
+                    put(JSONObject().put("id", ref.id).put("edition", ref.edition)
+                        .put("artifact", ref.artifact).put("revision", ref.revision)
+                        .put("section", ref.section).put("title", ref.title).put("fileKey", ref.fileKey)
+                        .putOptional("anchor", ref.anchor).put("sliceHash", ref.sliceHash)
+                        .put("excerptHash", ref.excerptHash))
+                }
+            }
+        })
         .put("evidence", JSONArray().apply {
             finding.evidence.forEach { put(evidenceToObject(it)) }
         })
@@ -260,7 +277,12 @@ object AgentJsonCodec {
             stringsToArray(finding.relatedSignals).takeIf { it.length() > 0 }
         )
 
-    private fun findingFromObject(json: JSONObject): AgentFinding = AgentFinding(
+    private fun findingFromObject(json: JSONObject, stored: Boolean): AgentFinding = AgentFinding(
+        references = if (!stored) emptyList() else json.objectList("references") { ref ->
+            AgentReference(ref.string("id"), ref.string("edition"), ref.string("artifact"),
+                ref.getLong("revision"), ref.string("section"), ref.string("title"), ref.string("fileKey"),
+                ref.optionalString("anchor"), ref.string("sliceHash"), ref.string("excerptHash"))
+        },
         id = json.string("id"),
         title = json.string("title"),
         severity = enumValue(

@@ -99,16 +99,16 @@ class AnthropicModelClient(
         }
     }.toString()
 
-    override fun parseResponse(body: String): AgentModelResponse {
+    override fun parseResponse(body: String): DirectModelReply {
         val root = runCatching { JSONObject(body) }.getOrNull()
-            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("malformed_json"))
+            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("malformed_json")).asDirectReply()
         val usage = AgentTokenUsageParser.anthropic(root)
         root.optJSONObject("error")?.let {
-            return AgentModelResponse.Failure(mapProviderError(it), usage)
+            return AgentModelResponse.Failure(mapProviderError(it), usage).asDirectReply()
         }
 
         val content = root.optJSONArray("content")
-            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("missing_content"), usage)
+            ?: return AgentModelResponse.Failure(AiModelErrors.malformed("missing_content"), usage).asDirectReply()
         val stopReason = root.optString("stop_reason")
         if (stopReason.equals("refusal", ignoreCase = true)) {
             return AgentModelResponse.Refusal(
@@ -120,7 +120,7 @@ class AnthropicModelClient(
                     details = mapOf("reason" to "provider_refusal")
                 ),
                 usage = usage
-            )
+            ).asDirectReply()
         }
         val toolCalls = parseToolCalls(content)
         // 先检查输出是否因 max_tokens 截断，防止截断后仅余 {} 空参数的 tool_use 被直接执行
@@ -133,14 +133,14 @@ class AnthropicModelClient(
             return AgentModelResponse.Failure(
                 outputTruncatedError(target = target, finishReason = stopReason),
                 usage
-            )
+            ).asDirectReply()
         }
-        if (toolCalls.isNotEmpty()) return AgentModelResponse.ToolCalls(toolCalls, usage)
+        if (toolCalls.isNotEmpty()) return AgentModelResponse.ToolCalls(toolCalls, usage).asDirectReply()
 
-        val text = textContent(content)
-        val decoded = decodeFinalReportContent(text, stopReason)
-        decoded.error?.let { return AgentModelResponse.Failure(it, usage) }
-        return AgentModelResponse.Final(report = requireNotNull(decoded.report), usage = usage)
+        return DirectModelReply.FinalContent(
+            textContent(content), stopReason, usage,
+            complete = stopReason in setOf("end_turn", "stop_sequence") && !hasToolUseBlock(content)
+        )
     }
 
     override fun createStreamDecoder(): ModelStreamDecoder = AnthropicStreamDecoder()
@@ -152,6 +152,7 @@ class AnthropicModelClient(
         private var cacheCreationTokens = 0
         private var outputTokens = 0
         private var stopReason: String? = null
+        private var messageStopped = false
         private var terminal: AgentModelResponse? = null
 
         override suspend fun accept(data: String, onChunk: suspend (StreamChunk) -> Unit) {
@@ -222,11 +223,12 @@ class AnthropicModelClient(
                     val value = root.optJSONObject("delta")?.optString("stop_reason").orEmpty()
                     if (value.isNotBlank()) stopReason = value
                 }
+                "message_stop" -> messageStopped = true
             }
         }
 
-        override fun finish(): AgentModelResponse {
-            terminal?.let { return it }
+        override fun finish(): DirectModelReply {
+            terminal?.let { return it.asDirectReply() }
             val content = JSONArray().apply {
                 blocks.toSortedMap().values.forEach { block ->
                     when (block.type) {
@@ -257,7 +259,8 @@ class AnthropicModelClient(
                         .put("cache_creation_input_tokens", cacheCreationTokens)
                         .put("output_tokens", outputTokens)
                 )
-            return parseResponse(root.toString())
+            val reply = parseResponse(root.toString())
+            return if (!messageStopped && reply is DirectModelReply.FinalContent) reply.copy(complete = false) else reply
         }
 
         private fun readUsage(usage: JSONObject) {

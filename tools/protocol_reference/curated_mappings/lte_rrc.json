@@ -1,0 +1,274 @@
+{
+  "bundleRevision": 1,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "RRCConnectionReconfigurationComplete message",
+      "conceptId": "lte-rrc.rrcconnectionreconfigurationcomplete_element.3.definition",
+      "description": "The decoded RRCConnectionReconfigurationComplete ASN.1 definition binds this message choice to its structure.",
+      "protocolFamily": "lte-rrc",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 36.331"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "RRCConnectionReconfigurationComplete transaction identifier",
+      "conceptId": "lte-rrc.rrc_transactionidentifier.3.definition",
+      "description": "The decoded RRCConnectionReconfigurationComplete ASN.1 definition binds this transaction identifier to its enclosing message.",
+      "protocolFamily": "lte-rrc",
+      "schemaVersion": 1,
+      "semanticKind": "information_element",
+      "standardSeries": "3GPP TS 36.331"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:53:00.289533+00:00",
+  "mappings": [
+    {
+      "conceptId": "lte-rrc.rrcconnectionreconfigurationcomplete_element.3.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-lte-rrc.c",
+          "fileSha256": "efec2657dfb50ee9a695f68b33054f596c1a56c070bbf9dc1e23a7d4893ed088",
+          "parseCallSites": [
+            {
+              "function": "dissect_lte_rrc_RRCConnectionReconfigurationComplete",
+              "line": 93973
+            }
+          ],
+          "registrationLine": 144808,
+          "registrationSymbol": "hf_lte_rrc_rrcConnectionReconfigurationComplete"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RRC messages and the other radio technology",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "lte-rrc",
+            "occurrencePath": "0.3.1.1.1"
+          }
+        ],
+        "selectionRationale": "The decoded RRCConnectionReconfigurationComplete ASN.1 definition binds this message choice to its structure.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "lte-rrc.rrcConnectionReconfigurationComplete_element",
+          "fieldBlurb": null,
+          "fieldName": "rrcConnectionReconfigurationComplete",
+          "fieldType": "FT_NONE"
+        }
+      },
+      "mappingId": "lte-rrc.pilot.lte-rrc.rrcconnectionreconfigurationcomplete_element.3",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 36.331 section 6.2.2 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 36.331 section 6.2.2 digest. The LTE UL-DCCH completion path selects the message definition including its transaction field.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "lte-rrc.rrcConnectionReconfigurationComplete_element",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "lte-rrc",
+        "semanticParentPath": [
+          "lte-rrc.UL_DCCH_Message_element",
+          "lte-rrc.uL_DCCH_Message.message",
+          "lte-rrc.c1"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0059b7f3d89215ab71be2c58d0d1913fc8749a51db41fca8f2f30419ec39bdb9",
+            "bitRange": null,
+            "editionId": "3gpp-ts-36.331-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts36.331-lte-rrc.rrcconnectionreconfigurationcomplete_element.3",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "138e96617948fa381f39f681cdf1ecb9ee008c31b2438b9449bd1e1080be686b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.2.2",
+            "sectionTitle": "Message definitions",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "lte-rrc.rrc_transactionidentifier.3.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-lte-rrc.c",
+          "fileSha256": "efec2657dfb50ee9a695f68b33054f596c1a56c070bbf9dc1e23a7d4893ed088",
+          "parseCallSites": [
+            {
+              "function": "dissect_lte_rrc_RRC_TransactionIdentifier",
+              "line": 76738
+            },
+            {
+              "function": "dissect_lte_rrc_RRC_TransactionIdentifier",
+              "line": 77243
+            },
+            {
+              "function": "dissect_lte_rrc_RRC_TransactionIdentifier",
+              "line": 78048
+            },
+            {
+              "function": "dissect_lte_rrc_RRC_TransactionIdentifier",
+              "line": 78269
+            },
+            {
+              "function": "dissect_lte_rrc_RRC_TransactionIdentifier",
+              "line": 78439
+            },
+            {
+              "function": "dissect_lte_rrc_RRC_TransactionIdentifier",
+              "line": 79060
+            }
+          ],
+          "registrationLine": 144972,
+          "registrationSymbol": "hf_lte_rrc_rrc_TransactionIdentifier"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Other RRC messages and the other radio technology",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 3,
+            "inputId": "lte-rrc",
+            "occurrencePath": "0.3.1.1.1.0"
+          }
+        ],
+        "selectionRationale": "The decoded RRCConnectionReconfigurationComplete ASN.1 definition binds this transaction identifier to its enclosing message.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "lte-rrc.rrc_TransactionIdentifier",
+          "fieldBlurb": null,
+          "fieldName": "rrc-TransactionIdentifier",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "lte-rrc.pilot.lte-rrc.rrc_transactionidentifier.3",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 36.331 section 6.2.2 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 36.331 section 6.2.2 digest. The LTE UL-DCCH completion path selects the message definition including its transaction field.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "lte-rrc.rrc_TransactionIdentifier",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "lte-rrc",
+        "semanticParentPath": [
+          "lte-rrc.UL_DCCH_Message_element",
+          "lte-rrc.uL_DCCH_Message.message",
+          "lte-rrc.c1",
+          "lte-rrc.rrcConnectionReconfigurationComplete_element"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "0059b7f3d89215ab71be2c58d0d1913fc8749a51db41fca8f2f30419ec39bdb9",
+            "bitRange": null,
+            "editionId": "3gpp-ts-36.331-18.11.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts36.331-lte-rrc.rrc_transactionidentifier.3",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "138e96617948fa381f39f681cdf1ecb9ee008c31b2438b9449bd1e1080be686b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "6.2.2",
+            "sectionTitle": "Message definitions",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "lte-rrc",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

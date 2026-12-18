@@ -207,6 +207,12 @@ static bool local_file_exists(const char *path) {
   return stat(path, &st) == 0;
 }
 
+static bool engine_registry_ready = false;  // Protected by g_native_mutex.
+
+bool engine_registry_ready_locked() {
+  return engine_registry_ready;
+}
+
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_example_layanalyzer_NativeEngine_initEngine(JNIEnv *env,
                                                      jobject /* this */,
@@ -224,7 +230,11 @@ Java_com_example_layanalyzer_NativeEngine_initEngine(JNIEnv *env,
   std::string dataPath(appDataDir);
   env->ReleaseStringUTFChars(jAppDataDir, appDataDir);
 
+  std::unique_lock<std::mutex> runtime_lock(g_runtime_exclusive_mutex);
   std::unique_lock<std::shared_mutex> lifetime_lock(g_native_mutex);
+  if (engine_registry_ready) {
+    return JNI_TRUE;
+  }
 
   {
     std::lock_guard<std::mutex> lease_lock(g_lease_mutex);
@@ -306,8 +316,10 @@ Java_com_example_layanalyzer_NativeEngine_initEngine(JNIEnv *env,
     // embedded. Column formatting asserts if it is not initialized.
     timestamp_set_seconds_type(TS_SECONDS_DEFAULT);
     apply_name_resolution_flags(true);
+    proto_initialize_all_prefixes();
   }
 
+  engine_registry_ready = init_success;
   LOGI("Wireshark engine initialization %s",
        init_success ? "SUCCESS" : "FAILED");
 
@@ -331,6 +343,7 @@ Java_com_example_layanalyzer_NativeEngine_cleanup(JNIEnv *env,
   std::unique_lock<std::mutex> runtime_lock(g_runtime_exclusive_mutex);
   {
     std::unique_lock<std::shared_mutex> lifetime_lock(g_native_mutex);
+    engine_registry_ready = false;
     {
       std::lock_guard<std::mutex> lease_lock(g_lease_mutex);
       g_engine_shutting_down = true;

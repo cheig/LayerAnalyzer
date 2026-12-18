@@ -86,6 +86,7 @@ WiresharkSession *find_session_locked(jlong handle);
 std::shared_ptr<WiresharkSession> remove_session_locked(jlong handle);
 SessionLease acquire_session(jlong handle, bool try_only = false);
 SessionLease acquire_engine_activity();
+bool engine_registry_ready_locked();  // Caller holds g_native_mutex.
 
 // Provider callbacks installed into every epan session (defined in
 // jni/EngineLifecycle.cpp; openFile needs the object's address).

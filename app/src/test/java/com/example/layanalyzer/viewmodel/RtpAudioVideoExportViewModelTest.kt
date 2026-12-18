@@ -304,13 +304,13 @@ class RtpAudioVideoExportViewModelTest {
             ioDispatcher = Dispatchers.Unconfined,
             externalScope = CoroutineScope(Dispatchers.Unconfined),
             mediaCache = cache,
-            cacheRoot = cacheRoot,
+            cacheRoot = cache.rootDir,
             avMuxer = muxer,
             aacExporter = exporter,
             aacEncoderProbe = probe
         )
         if (scan) viewModel.scan()
-        return Harness(viewModel, repository, exporter, muxer, probe, cacheRoot)
+        return Harness(viewModel, repository, exporter, muxer, probe, cache.rootDir)
     }
 
     private class FakeAacEncoderProbe(var answer: Boolean?) : AacEncoderProbe {

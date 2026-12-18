@@ -171,7 +171,8 @@ class ProtocolAnalysisAgent(
          * the snapshot so the report provenance can expose it.  Null on
          * every path without an override.
          */
-        evidenceFrameCount: Int? = null
+        evidenceFrameCount: Int? = null,
+        abDiffBootstrapSection: String? = null
     ): AgentRunResult {
         if (isRunning) {
             return refused(
@@ -359,7 +360,8 @@ class ProtocolAnalysisAgent(
                 policy = runPolicy,
                 priorContext = priorContext,
                 history = history,
-                playbookId = playbookId
+                playbookId = playbookId,
+                abDiffBootstrapSection = abDiffBootstrapSection
             ))
         } catch (cancelled: CancellationException) {
             // Structured concurrency must keep working, but the run is still
@@ -415,7 +417,8 @@ class ProtocolAnalysisAgent(
         policy: AgentPolicy,
         priorContext: AgentPriorContext?,
         history: List<AgentModelMessage>,
-        playbookId: String?
+        playbookId: String?,
+        abDiffBootstrapSection: String? = null
     ): AgentRunResult {
         val sessionId = identity.runId
         val negotiator = modelClient as? com.example.layanalyzer.ai.client.AgentCapabilityNegotiator
@@ -548,7 +551,14 @@ class ProtocolAnalysisAgent(
             // release the chain.
             repository.beginAgentFilterChain()
             try {
-                loop.run(question, snapshot, privacyMode, priorContext, history)
+                loop.run(
+                    question = question,
+                    snapshot = snapshot,
+                    privacyMode = privacyMode,
+                    priorContext = priorContext,
+                    history = history,
+                    abDiffBootstrapSection = abDiffBootstrapSection
+                )
             } finally {
                 repository.endAgentFilterChain()
             }

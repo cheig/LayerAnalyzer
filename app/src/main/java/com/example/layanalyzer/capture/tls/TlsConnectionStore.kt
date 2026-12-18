@@ -473,6 +473,8 @@ class TlsConnectionStore(
      * individual malformed or stale event is counted and skipped rather than
      * discarding the rest of the batch.
      */
+    internal var flows: TunFlowRegistry? = null
+
     fun recordPoll(responseJson: String): Int {
         val events = try {
             val root = parseObject(responseJson)
@@ -489,7 +491,7 @@ class TlsConnectionStore(
                     eventsRejected++
                     continue
                 }
-                if (applyLocked(event)) applied++
+                if (applyLocked(event.copy(owner = flows?.owner(event)))) applied++
             }
         }
         return applied

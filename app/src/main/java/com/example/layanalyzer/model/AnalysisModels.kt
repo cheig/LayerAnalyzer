@@ -260,10 +260,24 @@ data class EspDecryptionResult(
     val isSuccess: Boolean get() = error.isEmpty()
 }
 
+data class TcpPreferences(
+    val relativeSequence: Boolean = true,
+    val verifyChecksum: Boolean = false,
+    val reassemble: Boolean = true
+)
+
 data class AnalyzerPreferences(
     val timeDisplayFormat: TimeDisplayFormat = TimeDisplayFormat.Relative,
     val nameResolutionEnabled: Boolean = false,
     val colorRulesEnabled: Boolean = true,
+    val rules: List<PacketColorRule> = emptyList(),
+    val profile: String = "Default",
+    val columns: List<String> = emptyList(),
+    val hiddenColumns: Set<String> = emptySet(),
+    val favoriteFilters: Set<String> = emptySet(),
+    val protocolFlags: Map<String, Boolean> = emptyMap(),
+    val tcp: TcpPreferences = TcpPreferences(),
+    val protobufFolder: String = "",
     val defaultTreeExpansionDepth: Int = 1,
     val rtpHeuristicEnabled: Boolean = false,
     val espDecryptionMode: EspDecryptionMode = EspDecryptionMode.Probe,
@@ -324,7 +338,22 @@ data class HttpObjectsState(
     val isLoading: Boolean = false,
     val analyzed: Boolean = false,
     val objects: List<HttpObjectEntry> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val exchanges: List<com.example.layanalyzer.data.WebExchange> = emptyList(),
+    val webLimited: Boolean = false,
+    val http2Present: Boolean = false,
+    val http2Supported: Boolean = false,
+    val incomplete: Boolean = false
+)
+
+data class HttpObjectsResult(
+    val objects: List<HttpObjectEntry> = emptyList(),
+    val error: String? = null,
+    val exchanges: List<com.example.layanalyzer.data.WebExchange> = emptyList(),
+    val webLimited: Boolean = false,
+    val http2Present: Boolean = false,
+    val http2Supported: Boolean = false,
+    val incomplete: Boolean = false
 )
 
 enum class EvidenceExportMode {
@@ -345,7 +374,8 @@ data class LiveCaptureSettings(
      * them (design §10.1/§12). Defaults to off; a document that predates this block
      * or a damaged one decodes to off and never to "intercept everything" (C04).
      */
-    val tls: TlsCaptureSettings = TlsCaptureSettings()
+    val tls: TlsCaptureSettings = TlsCaptureSettings(),
+    val ringSegments: Int = 0
 )
 
 data class LiveCapturePacketPreview(
@@ -510,6 +540,7 @@ data class AnalysisWorkspace(
     val tags: Set<String> = emptySet(),
     val evidenceItems: List<EvidenceItem> = emptyList(),
     val filterHistory: List<String> = emptyList(),
+    val timeReferences: Set<Long> = emptySet(),
     val favoriteFilters: Set<String> = emptySet(),
     val agentFindings: List<AgentSavedFinding> = emptyList()
 ) {
@@ -738,6 +769,31 @@ data class CoreSessionSummary(
     val imsCorrelations: List<CoreImsCorrelation> = emptyList()
 )
 
+data class SctpEndpoint(
+    val addresses: List<String>,
+    val port: Int,
+    val inbound: Int?,
+    val outbound: Int?,
+    val observedStreams: Int
+)
+
+data class SctpAssociationSummary(
+    val index: Int,
+    val firstFrame: Long,
+    val firstAbortFrame: Long?,
+    val firstRetransmissionFrame: Long?,
+    val endpoints: List<SctpEndpoint>,
+    val verificationTags: List<Long>,
+    val chunks: Map<String, Long>,
+    val dataRetransmissions: Long,
+    val tsnGapEvents: Long,
+    val missingTsnEstimate: Long,
+    val heartbeatTimeouts: Long,
+    val anomalyFrames: List<Long>
+) {
+    val displayFilter: String get() = "sctp.assoc_index == $index"
+}
+
 data class CommunicationAnalysis(
     val schemaVersion: Int = 1,
     val sipMessages: List<SipMessage> = emptyList(),
@@ -758,6 +814,9 @@ data class CommunicationAnalysis(
     val coreSessions: List<CoreSessionSummary> = emptyList(),
     val coreProcedures: List<CoreProcedureTimeline> = emptyList(),
     val coreCorrelation: CoreCorrelationAnalysis = CoreCorrelationAnalysis(),
+    val sctpAssociations: List<SctpAssociationSummary> = emptyList(),
+    val sctpTotal: Int = 0,
+    val sctpTruncated: Boolean = false,
     val sipTransactions: List<SipTransaction> = emptyList(),
     val sipDialogs: List<SipDialogTimeline> = emptyList(),
     val isLoading: Boolean = false,

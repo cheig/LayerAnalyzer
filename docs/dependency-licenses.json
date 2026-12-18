@@ -1683,6 +1683,28 @@
       ]
     },
     {
+      "coordinate": "androidx.lifecycle:lifecycle-service:2.8.7",
+      "artifacts": [
+        {
+          "file": "lifecycle-service-2.8.7.aar",
+          "sha256": "1450e72eea2ec808b089b96abdc773ca03a4143e267f7aadd9aeb9a7c39afef1"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-service/2.8.7/lifecycle-service-2.8.7.pom",
+          "sha256": "cb32a42e2b15ddd89dd8ba36eb3776f4a356fe89303a021c0dcf472e1fe54d50"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-service/2.8.7/lifecycle-service-2.8.7-sources.jar",
+          "sha256": "fc44d702aec171f8c2a233f122ab9c7911cb8e19b4409b3c1fb580716381d0ff"
+        }
+      ]
+    },
+    {
       "coordinate": "androidx.lifecycle:lifecycle-viewmodel-android:2.8.7",
       "artifacts": [
         {
@@ -2048,6 +2070,72 @@
       ]
     },
     {
+      "coordinate": "androidx.room:room-common:2.5.0",
+      "artifacts": [
+        {
+          "file": "room-common-2.5.0.jar",
+          "sha256": "0262e2a0e2a2e9c7267b9f7a405847ce636a06c4c16c52976cb68df77866b87d"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/room/room-common/2.5.0/room-common-2.5.0.pom",
+          "sha256": "caf810ffd3f1602acdcb87376729be4fce1e4d8f6c7f4ee49c4430fa4eba922b"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/room/room-common/2.5.0/room-common-2.5.0-sources.jar",
+          "sha256": "99fc0e00a728b55667cbec4a0af2c5c375cb0b41791b103c0015e537bbbdcb2f"
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.room:room-ktx:2.5.0",
+      "artifacts": [
+        {
+          "file": "room-ktx-2.5.0.aar",
+          "sha256": "10f76df56222534c7bf87c98643d6a0fdb7e9d342396a679c315e11036b045f1"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/room/room-ktx/2.5.0/room-ktx-2.5.0.pom",
+          "sha256": "b7333e886fa38451a414e8d56dc28a8ec1fbcde9051d996bd967383b34819618"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/room/room-ktx/2.5.0/room-ktx-2.5.0-sources.jar",
+          "sha256": "901d105796fffeba49f96a6e81d74bebf42df1be339be4977110d14302766878"
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.room:room-runtime:2.5.0",
+      "artifacts": [
+        {
+          "file": "room-runtime-2.5.0.aar",
+          "sha256": "9882841877a4437f2002ed9d353f757a5452e13b4ab0ebf195c63ccf0e2e0847"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/room/room-runtime/2.5.0/room-runtime-2.5.0.pom",
+          "sha256": "746b697c3159f53daa875f7ddffb1338c4038ed0bcbd50f624da79953d15427f"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/room/room-runtime/2.5.0/room-runtime-2.5.0-sources.jar",
+          "sha256": "972bd3b112dd84dedb58d7ee26ac62f8b821b36e7ba215ff98557bf48ac46f3d"
+        }
+      ]
+    },
+    {
       "coordinate": "androidx.savedstate:savedstate-ktx:1.2.1",
       "artifacts": [
         {
@@ -2088,6 +2176,50 @@
         {
           "url": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.2.1/savedstate-1.2.1-sources.jar",
           "sha256": "fd201fb9ea2d3e66262cb09bf1e33cbbe41050fcfcb96c9ce197f1780b614a73"
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.sqlite:sqlite-framework:2.3.0",
+      "artifacts": [
+        {
+          "file": "sqlite-framework-2.3.0.aar",
+          "sha256": "8b5bd3acef01ea781a8545bdf710b1c06182417669a1a68cd0ae4a536cdae827"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite-framework/2.3.0/sqlite-framework-2.3.0.pom",
+          "sha256": "67915322a0998c207ea90b667436121fe90569e1621b7490645842419e7ee594"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite-framework/2.3.0/sqlite-framework-2.3.0-sources.jar",
+          "sha256": "3c7233ded107a02c1436a7a0a05a6ae4287019fbf6328158428d6fb323db7a01"
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.sqlite:sqlite:2.3.0",
+      "artifacts": [
+        {
+          "file": "sqlite-2.3.0.aar",
+          "sha256": "d3d37e2403c523a5cee1983b27a6de7ad8dcbb502f446c3f76fca50ed73ce562"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite/2.3.0/sqlite-2.3.0.pom",
+          "sha256": "6cd4c9225b39544ff6b5560cde0d993feae6607eaa8e6905f4e14b0061caafd6"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite/2.3.0/sqlite-2.3.0-sources.jar",
+          "sha256": "d3ddccba5f0add13d981a358e76e192bc46607c1ba992b489a988f22fc9f5b29"
         }
       ]
     },
@@ -2268,6 +2400,72 @@
       ]
     },
     {
+      "coordinate": "androidx.webkit:webkit:1.10.0",
+      "artifacts": [
+        {
+          "file": "webkit-1.10.0.aar",
+          "sha256": "fdc05992036d0665090b77d7050f9babce74dce95b5364c79026d1df4dc46aba"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.10.0/webkit-1.10.0.pom",
+          "sha256": "9725b697e0cc302e03729b445790f96bf525f73ede026e64e8f05f72ed1ae675"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.10.0/webkit-1.10.0-sources.jar",
+          "sha256": "5b1a0648c2fd24705975ec413ba8eb3a38e3c106d8add7111ef02fc442e4cc12"
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.work:work-runtime-ktx:2.9.1",
+      "artifacts": [
+        {
+          "file": "work-runtime-ktx-2.9.1.aar",
+          "sha256": "8f4cc53ac1879665b14d2f17ad4fbcb3045a4b74774250b99829b1c13f7b7728"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/work/work-runtime-ktx/2.9.1/work-runtime-ktx-2.9.1.pom",
+          "sha256": "108c74f75ca0cb5e80095768f28f529f76aa8350838ef8e2e97353c6451d5d38"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/work/work-runtime-ktx/2.9.1/work-runtime-ktx-2.9.1-sources.jar",
+          "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3"
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.work:work-runtime:2.9.1",
+      "artifacts": [
+        {
+          "file": "work-runtime-2.9.1.aar",
+          "sha256": "1be76486b894af179462941a39cab242b00d7235c3aeb4d756f45262b0c2e4a3"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "evidence": [
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/work/work-runtime/2.9.1/work-runtime-2.9.1.pom",
+          "sha256": "d970bbd71f2b928578a0051ec402c9cca6710d5e68c7de86ffaf5e88706bd5dc"
+        },
+        {
+          "url": "https://dl.google.com/dl/android/maven2/androidx/work/work-runtime/2.9.1/work-runtime-2.9.1-sources.jar",
+          "sha256": "f8a3738d0dffa1b8fd4b98a0a89f6d6f809d9155d9dd368d6f87877b5fd9f16f"
+        }
+      ]
+    },
+    {
       "coordinate": "com.google.android.material:material:1.12.0",
       "artifacts": [
         {
@@ -2388,6 +2586,28 @@
         {
           "url": "https://repo.maven.apache.org/maven2/com/squareup/okio/okio/3.6.0/okio-3.6.0.pom",
           "sha256": "aeb3b70a24c103ed0c54541f35f5c511d27ce60cae376a596d7d653697f8cc95"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.brotli:dec:0.1.2",
+      "artifacts": [
+        {
+          "file": "dec-0.1.2.jar",
+          "sha256": "615c0c3efef990d77831104475fba6a1f7971388691d4bad1471ad84101f6d52"
+        }
+      ],
+      "licenses": [
+        "MIT"
+      ],
+      "evidence": [
+        {
+          "url": "https://repo.maven.apache.org/maven2/org/brotli/dec/0.1.2/dec-0.1.2.pom",
+          "sha256": "1d3db28e001eb9a01732d0c98be062af9af536d942897a0c937984af8b4228c0"
+        },
+        {
+          "url": "https://repo.maven.apache.org/maven2/org/brotli/dec/0.1.2/dec-0.1.2-sources.jar",
+          "sha256": "064ac1e41f475c1fd0479b6505f44b6e3bb044b948bddc75d56a496ebb85fbc3"
         }
       ]
     },
@@ -2597,20 +2817,44 @@
           "sha256": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144"
         }
       ]
+    },
+    {
+      "coordinate": "org.jsoup:jsoup:1.24.1",
+      "artifacts": [
+        {
+          "file": "jsoup-1.24.1.jar",
+          "sha256": "fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c"
+        }
+      ],
+      "licenses": [
+        "MIT"
+      ],
+      "evidence": [
+        {
+          "url": "https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.pom",
+          "sha256": "387f01e1aae255a30fecae1b8377ec58a9e3bdc60008bfe934137101a4c95225"
+        },
+        {
+          "url": "https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1-sources.jar",
+          "sha256": "c3fb396a945371e62dd3749e18e8cf235532353d5c98ff67681914a36a61e92e"
+        }
+      ]
     }
   ],
   "licenseFiles": {
-    "Android-runtime-NOTICES.txt": "a6c953a9869a33478870f4c15a1f6fde15f6aa56afb88c1681368d0a84aed8a8",
+    "Android-runtime-NOTICES.txt": "0dc7d5707456294cd9fa7fe4d2da9efe7527e5bc2cb6f84449c4729e4ae6d9e0",
     "Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "Boost-1.0.txt": "8d8291caf1cee26d23acf3eb67c9f9a2d58f1c681b16a4fbe8cbfb9e3c0b5a9b",
+    "brotli.txt": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
     "c-ares.txt": "460f5e768fda3752ca2169a95df062578a10fb126bfd65f3b9b1a1bed2f84807",
     "commonmark-java.txt": "11cfcf6da0142fb1971c1f40f5924ddded14454e2793d7f1dd87c9f4abe42dfd",
     "GLib-LGPL-2.1.txt": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
-    "Go.txt": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
     "Go-PATENTS.txt": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+    "Go.txt": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
     "hev-socks5-core.txt": "3cca1a91ca82e9b9c41852945ef15858f932828ceeb765b86bc1fe3f39127514",
     "hev-socks5-tunnel.txt": "3cca1a91ca82e9b9c41852945ef15858f932828ceeb765b86bc1fe3f39127514",
     "hev-task-system.txt": "3cca1a91ca82e9b9c41852945ef15858f932828ceeb765b86bc1fe3f39127514",
+    "jsoup.txt": "f5d724c5818010c61bff2e177f5b6452434bc054807522bf241940bca8b1d6b1",
     "Kotlin-COPYRIGHT.txt": "74ac3f60f19f7a88510f72d59f70b03b6a91c025364aa921e1b0df2058bd0017",
     "kotlinx-coroutines-NOTICE.txt": "e2d729c0548af3d0de8deddde6a525d10d2026961727b23795346484ef46a137",
     "LayerAnalyzer-GPL-3.0.txt": "1b3782ccad7b8614100cda30d3faf42fc39f2e97932908c543005053b654ca68",
@@ -2806,6 +3050,14 @@
     {
       "url": "https://raw.githubusercontent.com/square/okhttp/parent-4.12.0/okhttp/src/main/resources/okhttp3/internal/publicsuffix/publicsuffixes.gz",
       "sha256": "9af43e9995ec749e7a30eec4e5a87770d7e2027847084a07cca82060eff0c791"
+    },
+    {
+      "url": "https://repo.maven.apache.org/maven2/org/brotli/parent/0.1.2/parent-0.1.2.pom",
+      "sha256": "116f9d6632c13cd49c3f33337765075fcefa1ab911e9e2b7762736cad4a8f569"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/google/brotli/v0.6.0/LICENSE",
+      "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94"
     }
   ]
 }

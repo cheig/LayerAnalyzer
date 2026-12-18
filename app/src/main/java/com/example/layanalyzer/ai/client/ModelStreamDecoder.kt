@@ -5,13 +5,29 @@
 package com.example.layanalyzer.ai.client
 
 import com.example.layanalyzer.model.AgentModelResponse
+import com.example.layanalyzer.model.AgentTokenUsage
 
 /** Provider decoder fed one complete SSE `data` event at a time. */
-interface ModelStreamDecoder {
+internal interface ModelStreamDecoder {
     suspend fun accept(data: String, onChunk: suspend (StreamChunk) -> Unit)
 
-    fun finish(): AgentModelResponse
+    fun finish(): DirectModelReply
 }
+
+/** Final text is decoded by the caller's report or learning contract. */
+internal sealed interface DirectModelReply {
+    data class FinalContent(
+        val text: String,
+        val finishReason: String?,
+        val usage: AgentTokenUsage?,
+        val complete: Boolean,
+        val reasoningContent: String? = null
+    ) : DirectModelReply
+
+    data class Normalized(val response: AgentModelResponse) : DirectModelReply
+}
+
+internal fun AgentModelResponse.asDirectReply() = DirectModelReply.Normalized(this)
 
 /** Incremental SSE framing that tolerates arbitrary transport chunk boundaries. */
 internal class ServerSentEventDecoder(

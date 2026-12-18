@@ -13,4 +13,26 @@
     <string name="recipe_truncated">Not comparable: source truncated</string>
     <string name="recipe_ambiguous">Not comparable: multiple candidate transactions or report streams</string>
     <string name="recipe_incomplete">Not comparable: missing or uncertain transaction evidence</string>
+    <string name="recipe_kind_voip">VoIP</string>
+    <string name="recipe_kind_web">Web·HTTPS</string>
+    <string name="recipe_kind_dns">DNS</string>
+    <string name="recipe_kind_cellular">5G/LTE</string>
+    <string name="recipe_web_tcp_syn_rtt">TCP · SYN → SYN-ACK RTT (ms)</string>
+    <string name="recipe_web_tls_handshake">TLS · ClientHello → Finished (ms)</string>
+    <string name="recipe_web_http_ttfb">HTTP · Time to First Byte (ms)</string>
+    <string name="recipe_web_http_errors">HTTP · 4xx / 5xx responses (count)</string>
+    <string name="recipe_web_tls_alerts">TLS · Alert messages (count)</string>
+    <string name="recipe_dns_success_rate">DNS · Query success rate (%)</string>
+    <string name="recipe_dns_nxdomain_rate">DNS · NXDOMAIN share (%)</string>
+    <string name="recipe_dns_servfail_rate">DNS · SERVFAIL share (%)</string>
+    <string name="recipe_dns_rtt_p50">DNS · Response latency P50 (ms)</string>
+    <string name="recipe_dns_rtt_p95">DNS · Response latency P95 (ms)</string>
+    <string name="recipe_cell_rrc_setup">RRC · Setup duration (ms)</string>
+    <string name="recipe_cell_nas_reg">NAS · Registration / Attach (ms)</string>
+    <string name="recipe_cell_pdu_session">NAS · PDU Session / PDN setup (ms)</string>
+    <string name="recipe_cell_nas_reject">NAS · Reject messages (count)</string>
+    <string name="recipe_distribution">%1$s distribution: %2$s</string>
+    <string name="recipe_ai_compare">AI Compare (A vs B)</string>
+    <string name="recipe_ai_compare_question">Compare Side A baseline vs Side B capture under the %1$s recipe and explain why metrics regressed or failed.</string>
+    <string name="recipe_ai_compare_need_open">Open a capture (recommended: Side B) to run AI comparison.</string>
 </resources>

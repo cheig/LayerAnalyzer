@@ -173,19 +173,20 @@ class ContextPlanner(
         )
     }
 
-    /** Keep the original question and only the final host instruction. */
+    /** Keep the first user turn, the current question and the final host instruction. */
     private fun summarySource(source: List<AgentModelMessage>): List<AgentModelMessage> {
         val userIndexes = source.withIndex()
             .filter { it.value.role == AgentModelMessageRole.User }
             .map { it.index }
         val firstUserIndex = userIndexes.firstOrNull()
+        val questionIndex = source.indexOfLast { PromptAssembler.isAnalysisQuestion(it) }
         val lastUserIndex = userIndexes.lastOrNull()
 
         return source.mapIndexedNotNull { index, message ->
             when (message.role) {
                 AgentModelMessageRole.System -> message
                 AgentModelMessageRole.User ->
-                    message.takeIf { index == firstUserIndex || index == lastUserIndex }
+                    message.takeIf { index == firstUserIndex || index == questionIndex || index == lastUserIndex }
                 AgentModelMessageRole.Assistant ->
                     message.takeIf { it.toolCalls.isNotEmpty() }?.copy(
                         // Reasoning and assistant prose are not evidence. They

@@ -1,0 +1,625 @@
+{
+  "bundleRevision": 2,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Method",
+      "conceptId": "sip.method.7.1.definition",
+      "description": "Method token in the SIP request line.",
+      "protocolFamily": "sip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "CSeq",
+      "conceptId": "sip.cseq.20.16.definition",
+      "description": "CSeq header as a whole, including the value copied to the response.",
+      "protocolFamily": "sip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Sequence Number",
+      "conceptId": "sip.cseq.seq.20.16.definition",
+      "description": "Decimal sequence number within the CSeq header.",
+      "protocolFamily": "sip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Method",
+      "conceptId": "sip.cseq.method.20.16.definition",
+      "description": "Method component of CSeq in both requests and responses.",
+      "protocolFamily": "sip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Status-Code",
+      "conceptId": "sip.status-code.7.2.definition",
+      "description": "Numeric status in the SIP response line.",
+      "protocolFamily": "sip",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "IETF RFC"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:37:43.561117+00:00",
+  "mappings": [
+    {
+      "conceptId": "sip.method.7.1.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sip.c",
+          "fileSha256": "5ed3412b64611e55df77cd8a91e239f3e447e0319cd95f3bb180f43e8d719b67",
+          "parseCallSites": [
+            {
+              "function": "dfilter_sip_request_line",
+              "line": 4913
+            }
+          ],
+          "registrationLine": 6075,
+          "registrationSymbol": "hf_sip_Method"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "CSeq method and method-specific procedures",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "sip",
+            "occurrencePath": "0.4.0.0"
+          }
+        ],
+        "selectionRationale": "Method token in the SIP request line.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sip.Method",
+          "fieldBlurb": "SIP Method",
+          "fieldName": "Method",
+          "fieldType": "FT_STRING"
+        }
+      },
+      "mappingId": "sip.pilot.sip.method.7.1",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-sip.c registration and parse sites, Android occurrences and the RFC 3261 section 7.1 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Request line, status line and CSeq are distinct.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sip.Method",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sip",
+        "semanticParentPath": [
+          "sip",
+          "sip.Request-Line"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d513777f77fea01a4de9c0a2d9d6713cb53b8231f1b7a2ab56705f8d51b066dc",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3261-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3261-7.1-sip.method",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "0288bd2b5aefc2a920238f6510d4b16bcd1e4201a3e67693e8cd73709a54516c",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "7.1",
+            "sectionTitle": "Requests",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sip.cseq.20.16.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sip.c",
+          "fileSha256": "5ed3412b64611e55df77cd8a91e239f3e447e0319cd95f3bb180f43e8d719b67",
+          "parseCallSites": [
+            {
+              "function": "dissect_sip_common",
+              "line": 4032
+            }
+          ],
+          "registrationLine": 6571,
+          "registrationSymbol": "hf_header_array[POS_CSEQ]"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Request line and dialog state",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "sip",
+            "occurrencePath": "0.4.1.6"
+          },
+          {
+            "frame": 2,
+            "inputId": "sip",
+            "occurrencePath": "0.4.1.6"
+          }
+        ],
+        "selectionRationale": "CSeq header as a whole, including the value copied to the response.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sip.CSeq",
+          "fieldBlurb": "RFC 3261: CSeq Header",
+          "fieldName": "CSeq",
+          "fieldType": "FT_STRING"
+        }
+      },
+      "mappingId": "sip.pilot.sip.cseq.20.16",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-sip.c registration and parse sites, Android occurrences and the RFC 3261 section 20.16 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Request line, status line and CSeq are distinct.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sip.CSeq",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sip",
+        "semanticParentPath": [
+          "sip",
+          "sip.msg_hdr"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d513777f77fea01a4de9c0a2d9d6713cb53b8231f1b7a2ab56705f8d51b066dc",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3261-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3261-20.16-sip.cseq",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "a856dddd4d7b181f8c977d405484f85ee304d3c230e696dc719a990e081b3f95",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "20.16",
+            "sectionTitle": "CSeq",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sip.cseq.seq.20.16.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sip.c",
+          "fileSha256": "5ed3412b64611e55df77cd8a91e239f3e447e0319cd95f3bb180f43e8d719b67",
+          "parseCallSites": [
+            {
+              "function": "dissect_sip_common",
+              "line": 4046
+            }
+          ],
+          "registrationLine": 7230,
+          "registrationSymbol": "hf_sip_cseq_seq_no"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "RTP sequence number and transaction processing",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "sip",
+            "occurrencePath": "0.4.1.6.0"
+          },
+          {
+            "frame": 2,
+            "inputId": "sip",
+            "occurrencePath": "0.4.1.6.0"
+          }
+        ],
+        "selectionRationale": "Decimal sequence number within the CSeq header.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sip.CSeq.seq",
+          "fieldBlurb": "CSeq header sequence number",
+          "fieldName": "Sequence Number",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "sip.pilot.sip.cseq.seq.20.16",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-sip.c registration and parse sites, Android occurrences and the RFC 3261 section 20.16 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Request line, status line and CSeq are distinct.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sip.CSeq.seq",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sip",
+        "semanticParentPath": [
+          "sip",
+          "sip.msg_hdr",
+          "sip.CSeq"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d513777f77fea01a4de9c0a2d9d6713cb53b8231f1b7a2ab56705f8d51b066dc",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3261-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3261-20.16-sip.cseq.seq",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "a856dddd4d7b181f8c977d405484f85ee304d3c230e696dc719a990e081b3f95",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "20.16",
+            "sectionTitle": "CSeq",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sip.cseq.method.20.16.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sip.c",
+          "fileSha256": "5ed3412b64611e55df77cd8a91e239f3e447e0319cd95f3bb180f43e8d719b67",
+          "parseCallSites": [
+            {
+              "function": "dissect_sip_common",
+              "line": 4068
+            }
+          ],
+          "registrationLine": 7235,
+          "registrationSymbol": "hf_sip_cseq_method"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Request-line method",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 1,
+            "inputId": "sip",
+            "occurrencePath": "0.4.1.6.1"
+          },
+          {
+            "frame": 2,
+            "inputId": "sip",
+            "occurrencePath": "0.4.1.6.1"
+          }
+        ],
+        "selectionRationale": "Method component of CSeq in both requests and responses.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sip.CSeq.method",
+          "fieldBlurb": "CSeq header method",
+          "fieldName": "Method",
+          "fieldType": "FT_STRING"
+        }
+      },
+      "mappingId": "sip.pilot.sip.cseq.method.20.16",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-sip.c registration and parse sites, Android occurrences and the RFC 3261 section 20.16 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Request line, status line and CSeq are distinct.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sip.CSeq.method",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sip",
+        "semanticParentPath": [
+          "sip",
+          "sip.msg_hdr",
+          "sip.CSeq"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d513777f77fea01a4de9c0a2d9d6713cb53b8231f1b7a2ab56705f8d51b066dc",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3261-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3261-20.16-sip.cseq.method",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "a856dddd4d7b181f8c977d405484f85ee304d3c230e696dc719a990e081b3f95",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "20.16",
+            "sectionTitle": "CSeq",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "sip.status-code.7.2.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-sip.c",
+          "fileSha256": "5ed3412b64611e55df77cd8a91e239f3e447e0319cd95f3bb180f43e8d719b67",
+          "parseCallSites": [
+            {
+              "function": "dfilter_sip_status_line",
+              "line": 4953
+            }
+          ],
+          "registrationLine": 6115,
+          "registrationSymbol": "hf_sip_Status_Code"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "Reason phrase and individual response codes",
+            "reason": "Outside the selected field and packet context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 2,
+            "inputId": "sip",
+            "occurrencePath": "0.4.0.0"
+          }
+        ],
+        "selectionRationale": "Numeric status in the SIP response line.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "sip.Status-Code",
+          "fieldBlurb": "SIP Status Code",
+          "fieldName": "Status-Code",
+          "fieldType": "FT_UINT32"
+        }
+      },
+      "mappingId": "sip.pilot.sip.status-code.7.2",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked packet-sip.c registration and parse sites, Android occurrences and the RFC 3261 section 7.2 text hash.",
+          "reviewedAt": "2026-12-17T03:16:25.237895+00:00",
+          "reviewer": "codex-expansion-d",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of registration, parse sites, Android occurrences, selector scope and RFC section hash. Request line, status line and CSeq are distinct.",
+          "reviewedAt": "2026-12-17T03:23:26.605785+00:00",
+          "reviewer": "codex-media-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "sip.Status-Code",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "sip",
+        "semanticParentPath": [
+          "sip",
+          "sip.Status-Line"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "d513777f77fea01a4de9c0a2d9d6713cb53b8231f1b7a2ab56705f8d51b066dc",
+            "bitRange": null,
+            "editionId": "ietf-rfc-3261-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "rfc3261-7.2-sip.status-code",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "dcc92311880139d3177e938c4f587bd1b6ef04d47839797e96cf37dad2f53466",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "7.2",
+            "sectionTitle": "Responses",
+            "sourceFormat": "rfc_txt",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "sip",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

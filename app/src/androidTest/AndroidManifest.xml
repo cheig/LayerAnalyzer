@@ -7,7 +7,7 @@
         <!-- Only in the test APK; contains synthetic TLS-311 fixtures, never user documents. -->
         <provider
             android:name="com.example.layanalyzer.Tls311DocumentsProvider"
-            android:authorities="com.layeranalyzer.tls311.test.documents"
+            android:authorities="${applicationId}.tls311.documents"
             android:exported="true"
             android:permission="android.permission.MANAGE_DOCUMENTS"
             android:grantUriPermissions="true">

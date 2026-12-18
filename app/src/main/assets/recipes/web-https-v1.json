@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "web-https-v1",
+  "title": "Web / HTTPS Connection & TTFB",
+  "inputScope": "whole-capture",
+  "metrics": [
+    {"id": "tcp_syn_rtt_ms", "unit": "ms", "requires": "tcp.syn-ack-rtt"},
+    {"id": "tls_handshake_ms", "unit": "ms", "requires": "tls.handshake-rtt"},
+    {"id": "http_ttfb_ms", "unit": "ms", "requires": "http.request-response-ttfb"},
+    {"id": "http_4xx_5xx_count", "unit": "count", "requires": "http.response.error-code"},
+    {"id": "tls_alert_count", "unit": "count", "requires": "tls.alert-message"}
+  ]
+}

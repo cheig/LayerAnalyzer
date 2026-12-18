@@ -46,6 +46,30 @@ class TlsCaptureBundle internal constructor(
         File(context.applicationContext.noBackupFilesDir, "tls-bundle-work")
     )
 
+    fun writePcapng(captureId: String, output: OutputStream, filtered: Boolean, confirmed: Boolean,
+                    check: () -> Unit) = CaptureFileAccess.retain(artifacts.captureDirectory(captureId)).use {
+        val manifest = TlsCaptureExportPlan.requireCompleteSession(filtered, confirmed,
+            artifacts.read(captureId), secrets.currentAsset(captureId)).manifest
+        validateSegments(manifest, portableNames = false)
+        val stream = output.buffered()
+        val writer = SessionPcapng(stream)
+        secrets.acquireLease(captureId, manifest.tls.secretsAssetId, check).use { lease ->
+            require(lease.asset.watermark.sequence == manifest.secretsPersistedSequence)
+            writer.keys { lease.copyForExplicitExport(it, check) }
+        }
+        for (segment in manifest.segments) {
+            val file = artifacts.resolveSegment(captureId, segment)
+            val digest = MessageDigest.getInstance("SHA-256")
+            require(file.length() == segment.lengthBytes)
+            java.security.DigestInputStream(file.inputStream(), digest).use {
+                require(writer.packets(it, file.length(), check) == segment.frameCount)
+            }
+            require(hex(digest.digest()) == segment.segmentSha256)
+        }
+        check()
+        stream.flush()
+    }
+
     fun writeComplete(
         captureId: String, output: OutputStream, filtered: Boolean, confirmed: Boolean,
         checkCancelled: () -> Unit = {}
@@ -248,11 +272,12 @@ class TlsCaptureBundle internal constructor(
         return names
     }
 
-    private fun validateSegments(manifest: CaptureArtifactManifest) {
+    private fun validateSegments(manifest: CaptureArtifactManifest, portableNames: Boolean = true) {
         require(manifest.segments.isNotEmpty() && manifest.segments.size + 3 <= limits.maxFiles)
         var next = 1L
         manifest.segments.forEachIndexed { index, segment ->
-            require(segment.file == "packets-${(index + 1).toString().padStart(4, '0')}.pcap")
+            // Local names are checked by resolveSegment, including rebased ring segments.
+            if (portableNames) require(segment.file == "packets-${(index + 1).toString().padStart(4, '0')}.pcap")
             require(segment.finalized && segment.firstGlobalFrame == next && segment.frameCount >= 0)
             require(segment.frameCount <= limits.maxBytes / 16 && segment.lengthBytes in 24..limits.maxBytes)
             require(Regex("[0-9a-f]{64}").matches(segment.segmentSha256))

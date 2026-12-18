@@ -4,6 +4,28 @@
 
 package com.example.layanalyzer.data
 
+import com.example.layanalyzer.model.CellularRat
+import com.example.layanalyzer.model.CellularRrcReport
+import com.example.layanalyzer.model.FlowEvent
+import com.example.layanalyzer.model.FlowGraph
+import com.example.layanalyzer.model.FlowRequest
+import com.example.layanalyzer.model.RrcMeasurementSample
+import com.example.layanalyzer.model.RrcMetricKind
+import com.example.layanalyzer.model.RrcMobilityEvent
+import com.example.layanalyzer.model.RrcMobilityEventType
+import com.example.layanalyzer.model.SrtHistogramBucket
+import com.example.layanalyzer.model.SrtProcedureStat
+import com.example.layanalyzer.model.SrtProtocolTable
+import com.example.layanalyzer.model.SrtReport
+import com.example.layanalyzer.model.TcpAnomalyPoint
+import com.example.layanalyzer.model.TcpGraphRequest
+import com.example.layanalyzer.model.TcpRttPoint
+import com.example.layanalyzer.model.TcpRttSummary
+import com.example.layanalyzer.model.TcpStreamGraph
+import com.example.layanalyzer.model.TcpStreamPoint
+import com.example.layanalyzer.model.TcpThroughputPoint
+import com.example.layanalyzer.model.TcpWindowPoint
+
 import android.util.Log
 import com.example.layanalyzer.NativeEngine
 import com.example.layanalyzer.model.CaptureStatistics
@@ -19,6 +41,8 @@ import com.example.layanalyzer.model.SdpOfferAnswerRole
 import com.example.layanalyzer.model.SdpPayloadMapping
 import com.example.layanalyzer.model.SipMessage
 import com.example.layanalyzer.model.SipMessageFieldPresence
+import com.example.layanalyzer.model.SctpAssociationSummary
+import com.example.layanalyzer.model.SctpEndpoint
 import com.example.layanalyzer.model.DecodeAsRule
 import com.example.layanalyzer.model.DisplayFilterResult
 import com.example.layanalyzer.model.EndpointStat
@@ -30,6 +54,7 @@ import com.example.layanalyzer.model.FileSessionInfo
 import com.example.layanalyzer.model.FollowStreamRecord
 import com.example.layanalyzer.model.FollowStreamResult
 import com.example.layanalyzer.model.HttpObjectEntry
+import com.example.layanalyzer.model.HttpObjectsResult
 import com.example.layanalyzer.model.IoBucket
 import com.example.layanalyzer.model.PacketSearchMode
 import com.example.layanalyzer.model.PacketLengthBucket
@@ -51,6 +76,8 @@ import com.example.layanalyzer.model.PacketDetailSnapshot
 import com.example.layanalyzer.model.ProtocolSummaryItem
 import com.example.layanalyzer.model.RequestResponseTransaction
 import com.example.layanalyzer.model.SummaryCacheStats
+import com.example.layanalyzer.model.AnalyzerPreferences
+import com.example.layanalyzer.model.ruleExpressions
 import com.example.layanalyzer.model.TimeDisplayFormat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -265,6 +292,7 @@ class PacketRepository(
             sessionPtr = 0
             rtpMediaCacheProvider()?.deleteSession(closingSession)
         }
+        protocolKeysActive = false
         currentFile = null
         firstPacketTimestamp = 0.0
         activeDisplayFilter = ""
@@ -319,20 +347,118 @@ class PacketRepository(
 
     override fun getPacketSummaries(start: Int, count: Int): List<PacketSummary> {
         return analysisGate.read {
-            if (timeDisplayFormat == TimeDisplayFormat.Delta) {
-                val rawStart = (start - 1).coerceAtLeast(0)
-                val raw = getRawPacketSummaries(rawStart, count + if (start > 0) 1 else 0)
-                return@read raw.drop(if (start > 0) 1 else 0).mapIndexed { index, summary ->
-                    val rawIndex = index + if (start > 0) 1 else 0
-                    val timestamp = summary.time.toDoubleOrNull() ?: 0.0
-                    val previous = raw.getOrNull(rawIndex - 1)?.time?.toDoubleOrNull() ?: timestamp
-                    summary.copy(time = String.format(Locale.US, "+%.6f", timestamp - previous))
+            val extra = if (timeDisplayFormat == TimeDisplayFormat.Delta && start > 0) 1 else 0
+            val raw = getRawPacketSummaries(start - extra, count + extra)
+            raw.drop(extra).mapIndexed { i, row ->
+                val previous = raw.getOrNull(i + extra - 1)?.displayNanos ?: row.displayNanos
+                val time = if (row.timeReference) "*REF*" else when (timeDisplayFormat) {
+                    TimeDisplayFormat.Relative -> formatInterval(row.displayNanos, row.referenceNanos)
+                    TimeDisplayFormat.Delta -> formatInterval(row.displayNanos, previous)
+                    else -> formatPacketTime(row.displayNanos / 1e9)
                 }
-            }
-            return@read getRawPacketSummaries(start, count).map { summary ->
-                summary.copy(time = formatPacketTime(summary.time.toDoubleOrNull() ?: 0.0))
+                row.copy(time = time)
             }
         }
+    }
+
+    private fun formatInterval(now: Long, base: Long): String =
+        String.format(Locale.US, "%+.6f", (now / 1_000_000_000 - base / 1_000_000_000) +
+            (now % 1_000_000_000 - base % 1_000_000_000) / 1e9)
+
+    fun setClock(expected: FileSessionInfo, refs: Set<Long>, shift: com.example.layanalyzer.model.TimeShift) =
+        analysisGate.exclusive {
+            expected === currentFile && NativeEngine.setDisplayClock(sessionPtr, refs.map { it.toInt() }.toIntArray(),
+                shift.offset, shift.first, shift.start, shift.last, shift.end, shift.exportShift)
+        }
+
+    @Volatile private var protocolKeysActive = false
+
+    internal fun applyProtocolKeys(
+        handle: Long, rows: List<List<String>>, enable: Boolean, store: ProtocolKeyStore
+    ) = analysisGate.exclusive {
+        check(handle == sessionPtr && (!enable || handle != 0L))
+        val previouslyActive = protocolKeysActive
+        val previous = if (previouslyActive) store.read() else emptyList()
+        fun install(table: List<List<String>>) {
+            check(tlsTransaction.changeDissectionSettings {
+                NativeEngine.setProtocolKeys(handle, ProtocolKeyStore.encode(table))
+            })
+            protocolKeysActive = table.isNotEmpty()
+        }
+        try {
+            if (enable || previouslyActive) install(if (enable) rows else emptyList())
+            store.save(rows)
+        } catch (failure: Exception) {
+            if (handle != 0L && sessionPtr == handle && (enable || previouslyActive)) {
+                try { install(previous) } catch (_: Exception) { closeFile() }
+            }
+            throw failure
+        }
+    }
+
+    private fun installDecoders(p: AnalyzerPreferences, directory: String) {
+        check(tlsTransaction.changeDissectionSettings {
+            NativeEngine.setProtocolSettings(sessionPtr, JSONObject(p.protocolFlags).toString(),
+                p.tcp.relativeSequence, p.tcp.verifyChecksum, p.tcp.reassemble, directory)
+        })
+    }
+
+    private fun setColumns(p: AnalyzerPreferences) =
+        NativeEngine.setColumns(sessionPtr, p.columns.filterNot(p.hiddenColumns::contains).toTypedArray())
+
+    // Global heuristics need to be synchronized for each capture, including ESP Probe.
+    fun initializeProfile(p: AnalyzerPreferences, directory: String = "") = analysisGate.exclusive {
+        installDecoders(p, directory)
+        check(setColumns(p) && setColors(p.ruleExpressions()))
+        setTimeDisplayFormat(p.timeDisplayFormat)
+        setNameResolutionEnabled(p.nameResolutionEnabled)
+        check(setRtpHeuristicEnabled(p.rtpHeuristicEnabled).isSuccess)
+        setEspDecryptionMode(p.espDecryptionMode)
+    }
+
+    // Keep readers outside the transaction until both the engine and file are committed.
+    fun applyProfile(
+        previous: AnalyzerPreferences,
+        next: AnalyzerPreferences,
+        expectedHandle: Long = sessionPtr,
+        resolveDirectory: (String) -> String = { require(it.isEmpty()); "" },
+        commit: () -> Unit
+    ) = analysisGate.exclusive {
+        check(sessionPtr == expectedHandle)
+        val decodersChanged = previous.decodersChanged(next)
+        fun install(p: AnalyzerPreferences) {
+            if (decodersChanged && sessionPtr != 0L) installDecoders(p, resolveDirectory(p.protobufFolder))
+            if (decodersChanged || previous.columns != next.columns || previous.hiddenColumns != next.hiddenColumns) {
+                check(setColumns(p))
+            }
+            if (decodersChanged || previous.rules != next.rules || previous.colorRulesEnabled != next.colorRulesEnabled) {
+                check(NativeEngine.setColorRules(sessionPtr, p.ruleExpressions()))
+            }
+            if (sessionPtr != 0L) {
+                if (previous.nameResolutionEnabled != next.nameResolutionEnabled) {
+                    setNameResolutionEnabled(p.nameResolutionEnabled)
+                }
+                if (previous.rtpHeuristicEnabled != next.rtpHeuristicEnabled) {
+                    check(setRtpHeuristicEnabled(p.rtpHeuristicEnabled).isSuccess)
+                }
+                if (previous.espDecryptionMode != next.espDecryptionMode ||
+                    (decodersChanged && p.espDecryptionMode == EspDecryptionMode.Probe)) {
+                    check(setEspDecryptionMode(p.espDecryptionMode).isSuccess)
+                }
+            }
+            setTimeDisplayFormat(p.timeDisplayFormat)
+        }
+        try {
+            install(next)
+            commit()
+        } catch (failure: Exception) {
+            try { install(previous) } catch (_: Exception) { closeFile() }
+            throw failure
+        }
+    }
+
+    fun setColors(expressions: String) = analysisGate.exclusive {
+        sessionPtr == 0L || NativeEngine.setColorRules(sessionPtr, expressions)
     }
 
     fun getSummaryCacheStats(): SummaryCacheStats {
@@ -366,7 +492,12 @@ class PacketRepository(
                     destinationPort = core.destinationPort.takeIf { it >= 0 },
                     info = core.info,
                     interfaceId = core.interfaceId.takeIf { it >= 0 },
-                    interfaceName = core.interfaceName.takeIf { it.isNotBlank() }
+                    interfaceName = core.interfaceName.takeIf { it.isNotBlank() },
+                    ruleId = core.ruleId,
+                    displayNanos = core.displayNanos,
+                    referenceNanos = core.referenceNanos,
+                    timeReference = core.timeReference,
+                    columnText = core.columnText
                 )
             }
         }
@@ -485,7 +616,7 @@ class PacketRepository(
             null
         }
 
-    override fun tlsDecryptionConfigured(): Boolean = currentAnalysisRevision().configured
+    override fun tlsDecryptionConfigured(): Boolean = currentAnalysisRevision().configured || protocolKeysActive
 
     /** Tree and descriptors always refer to the same dissection. No implicit range recovery here. */
     fun getPacketDetailSnapshot(
@@ -563,13 +694,15 @@ class PacketRepository(
         }
     }
 
-    fun getHttpObjects(): List<HttpObjectEntry> {
+    fun getHttpObjects(): List<HttpObjectEntry> = scanHttp().objects
+
+    fun scanHttp(): HttpObjectsResult {
         return analysisGate.read {
             if (sessionPtr == 0L) throw IllegalStateException("No capture is open.")
             val json = JSONObject(NativeEngine.getHttpObjects(sessionPtr))
-            json.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
-            val objects = json.optJSONArray("objects") ?: return@read emptyList()
-            return@read buildList {
+            val objects = json.optJSONArray("objects")
+            val entries = buildList {
+                if (objects == null) return@buildList
                 for (index in 0 until objects.length()) {
                     val item = objects.getJSONObject(index)
                     add(
@@ -588,6 +721,20 @@ class PacketRepository(
                     )
                 }
             }
+            val http2Present = json.optBoolean("http2Present")
+            val http2Supported = json.optBoolean("http2Supported")
+            val nativeError = json.optString("error").takeIf { it.isNotBlank() }
+            return@read HttpObjectsResult(
+                objects = entries,
+                error = nativeError.takeUnless {
+                    json.optString("errorCode") == "UNSUPPORTED" && http2Present && !http2Supported
+                },
+                exchanges = WebExchange.parse(json.optJSONArray("webFrames")),
+                webLimited = json.optBoolean("webLimited"),
+                http2Present = http2Present,
+                http2Supported = http2Supported,
+                incomplete = json.optBoolean("incomplete")
+            )
         }
     }
 
@@ -932,6 +1079,321 @@ class PacketRepository(
         CellularTimeline.filter(File(expected.localPath), output, indices, expected.frameCount, check)
     }
 
+    internal fun registerFlowGraph(snapshot: VisibleReadSnapshot): VisibleRead<FlowRequest, FlowGraph> {
+        val handle = snapshot.session.sessionHandle
+        val id = NativeEngine.registerFlowGraph(handle, snapshot.filter)
+        check(id > 0)
+        return object : VisibleRead<FlowRequest, FlowGraph> {
+            override suspend fun read(parameter: FlowRequest) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val result = analysisGate.read {
+                    check(handle == sessionPtr && isAnalysisCurrent(snapshot.analysis))
+                    NativeEngine.buildFlowGraph(handle, parameter.mode.key, selection = parameter.selection, id = id)
+                }
+                decodeFlowGraph(JSONObject(result))
+            }
+
+            override fun cancel() = NativeEngine.cancelFlowGraph(handle, id)
+            override fun finish() = NativeEngine.finishFlowGraph(handle, id)
+        }
+    }
+
+    private fun decodeFlowGraph(root: JSONObject): FlowGraph {
+        check(!root.optBoolean("cancelled") && !root.has("error"))
+        val labels = root.getJSONArray("nodes")
+        val nodes = List(labels.length()) { labels.getString(it) }
+        val events = root.getJSONArray("events")
+        return FlowGraph(
+            nodes = nodes,
+            events = List(events.length()) { index ->
+                val row = events.getJSONObject(index)
+                FlowEvent(
+                    frameNumber = row.getLong("frameNumber"),
+                    relTimeSec = row.getDouble("relTimeSec"),
+                    srcNode = row.getInt("srcNode").also { check(it in nodes.indices) },
+                    dstNode = row.getInt("dstNode").also { check(it in nodes.indices) },
+                    protocol = row.getString("protocol"),
+                    summary = row.getString("summary"),
+                    severity = row.getString("severity"),
+                    peerFrame = row.optLong("peerFrame").takeIf { it > 0L },
+                    latencyMs = row.optDouble("latencyMs").takeIf { it.isFinite() }
+                )
+            },
+            nodesMerged = root.getBoolean("nodesMerged"),
+            eventsTruncated = root.getBoolean("eventsTruncated")
+        )
+    }
+
+    internal fun registerTcpStreamGraph(
+        snapshot: VisibleReadSnapshot
+    ): VisibleRead<TcpGraphRequest, TcpStreamGraph> {
+        val handle = snapshot.session.sessionHandle
+        val id = analysisGate.read {
+            check(handle == sessionPtr && isAnalysisCurrent(snapshot.analysis))
+            NativeEngine.registerTcpStreamGraph(handle, snapshot.filter).also { check(it > 0L) }
+        }
+        return object : VisibleRead<TcpGraphRequest, TcpStreamGraph> {
+            override suspend fun read(parameter: TcpGraphRequest) =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val result = analysisGate.read {
+                        check(handle == sessionPtr && isAnalysisCurrent(snapshot.analysis))
+                        NativeEngine.buildTcpStreamGraph(
+                            sessionPtr = handle,
+                            streamIndex = parameter.streamIndex,
+                            direction = parameter.direction,
+                            maxPoints = parameter.maxPoints,
+                            selection = parameter.selection,
+                            id = id
+                        )
+                    }
+                    decodeTcpStreamGraph(JSONObject(result))
+                }
+
+            override fun cancel() = NativeEngine.cancelTcpStreamGraph(handle, id)
+            override fun finish() = NativeEngine.finishTcpStreamGraph(handle, id)
+        }
+    }
+
+    internal fun decodeTcpStreamGraph(root: JSONObject): TcpStreamGraph {
+        if (root.optBoolean("cancelled")) throw NativeOperationCancelledException()
+        root.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
+        val rttSummaryObj = root.optJSONObject("rttSummary") ?: JSONObject()
+        return TcpStreamGraph(
+            streamIndex = root.getInt("streamIndex"),
+            direction = root.optInt("direction", 0),
+            clientEndpoint = root.optString("clientEndpoint"),
+            serverEndpoint = root.optString("serverEndpoint"),
+            totalFrames = root.optInt("totalFrames", 0),
+            directionFrames = root.optInt("directionFrames", 0),
+            relativeSeqEnabled = root.optBoolean("relativeSeqEnabled", true),
+            hasCapturedLoss = root.optBoolean("hasCapturedLoss", false),
+            missingHandshake = root.optBoolean("missingHandshake", false),
+            downsampled = root.optBoolean("downsampled", false),
+            stevens = root.optJSONArray("stevens").mapObjects { item ->
+                TcpStreamPoint(
+                    frameNumber = item.getLong("frameNumber"),
+                    relTimeSec = item.getDouble("relTimeSec"),
+                    seq = item.getLong("seq"),
+                    len = item.optInt("len", 0)
+                )
+            },
+            anomalies = root.optJSONArray("anomalies").mapObjects { item ->
+                TcpAnomalyPoint(
+                    frameNumber = item.getLong("frameNumber"),
+                    relTimeSec = item.getDouble("relTimeSec"),
+                    seq = item.getLong("seq"),
+                    kind = item.getString("kind")
+                )
+            },
+            throughput = root.optJSONArray("throughput").mapObjects { item ->
+                TcpThroughputPoint(
+                    frameNumber = item.getLong("frameNumber"),
+                    relTimeSec = item.getDouble("relTimeSec"),
+                    bps = item.getDouble("bps"),
+                    avgBps = item.getDouble("avgBps")
+                )
+            },
+            rtt = root.optJSONArray("rtt").mapObjects { item ->
+                TcpRttPoint(
+                    frameNumber = item.getLong("frameNumber"),
+                    relTimeSec = item.getDouble("relTimeSec"),
+                    rttMs = item.getDouble("rttMs")
+                )
+            },
+            rttSummary = TcpRttSummary(
+                count = rttSummaryObj.optInt("count", 0),
+                minMs = rttSummaryObj.optDouble("minMs", 0.0),
+                maxMs = rttSummaryObj.optDouble("maxMs", 0.0),
+                avgMs = rttSummaryObj.optDouble("avgMs", 0.0),
+                p50Ms = rttSummaryObj.optDouble("p50Ms", 0.0),
+                p95Ms = rttSummaryObj.optDouble("p95Ms", 0.0)
+            ),
+            window = root.optJSONArray("window").mapObjects { item ->
+                TcpWindowPoint(
+                    frameNumber = item.getLong("frameNumber"),
+                    relTimeSec = item.getDouble("relTimeSec"),
+                    windowBytes = item.getLong("windowBytes"),
+                    bytesInFlight = item.optLong("bytesInFlight", 0L),
+                    scaleFactor = item.optInt("scaleFactor", -1)
+                )
+            }
+        )
+    }
+
+    internal fun registerSrt(snapshot: VisibleReadSnapshot): VisibleRead<Unit, SrtReport> {
+        val handle = snapshot.session.sessionHandle
+        val id = analysisGate.read {
+            check(handle == sessionPtr && isAnalysisCurrent(snapshot.analysis))
+            NativeEngine.registerSrt(handle, snapshot.filter).also { check(it > 0L) }
+        }
+        return object : VisibleRead<Unit, SrtReport> {
+            override suspend fun read(parameter: Unit) =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val result = analysisGate.read {
+                        check(handle == sessionPtr && isAnalysisCurrent(snapshot.analysis))
+                        NativeEngine.buildServiceResponseTime(handle, id)
+                    }
+                    decodeSrtReport(JSONObject(result))
+                }
+
+            override fun cancel() = NativeEngine.cancelSrt(handle, id)
+            override fun finish() = NativeEngine.finishSrt(handle, id)
+        }
+    }
+
+    internal fun registerCellularRrc(snapshot: VisibleReadSnapshot): VisibleRead<Unit, CellularRrcReport> {
+        val handle = snapshot.session.sessionHandle
+        val id = analysisGate.read {
+            check(handle == sessionPtr && isAnalysisCurrent(snapshot.analysis))
+            NativeEngine.registerCellularRrc(handle, snapshot.filter).also { check(it > 0L) }
+        }
+        return object : VisibleRead<Unit, CellularRrcReport> {
+            override suspend fun read(parameter: Unit) =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val result = analysisGate.read {
+                        check(handle == sessionPtr && isAnalysisCurrent(snapshot.analysis))
+                        NativeEngine.buildCellularRrcMetrics(sessionPtr = handle, id = id)
+                    }
+                    decodeCellularRrcReport(JSONObject(result))
+                }
+
+            override fun cancel() = NativeEngine.cancelCellularRrc(handle, id)
+            override fun finish() = NativeEngine.finishCellularRrc(handle, id)
+        }
+    }
+
+    internal fun decodeCellularRrcReport(root: JSONObject): CellularRrcReport {
+        if (root.optBoolean("cancelled")) throw NativeOperationCancelledException()
+        root.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
+
+        val samplesArray = root.optJSONArray("samples")
+        val samples = buildList {
+            if (samplesArray != null) {
+                for (index in 0 until samplesArray.length()) {
+                    val item = samplesArray.optJSONObject(index) ?: continue
+                    val rat = CellularRat.fromWire(item.optNullableString("rat")) ?: continue
+                    val frameNumber = item.optLong("frameNumber", 0L)
+                    if (frameNumber <= 0L) continue
+                    val relTimeSec = item.optDouble("relTimeSec", Double.NaN)
+                    if (!relTimeSec.isFinite()) continue
+                    val rsrp = item.optNullableInt("rsrpIndex")
+                        ?.let { CellularRrcRadioMath.convert(rat, RrcMetricKind.RSRP, it) }
+                    val rsrq = item.optNullableInt("rsrqIndex")
+                        ?.let { CellularRrcRadioMath.convert(rat, RrcMetricKind.RSRQ, it) }
+                    val sinr = item.optNullableInt("sinrIndex")
+                        ?.let { CellularRrcRadioMath.convert(rat, RrcMetricKind.SINR, it) }
+                    if (rsrp == null && rsrq == null && sinr == null) continue
+                    add(
+                        RrcMeasurementSample(
+                            frameNumber = frameNumber,
+                            relTimeSec = relTimeSec,
+                            rat = rat,
+                            isServing = item.optBoolean("isServing", false),
+                            pci = item.optNullableInt("pci"),
+                            arfcn = item.optNullableInt("arfcn"),
+                            rsrpIndex = rsrp?.rawIndex,
+                            rsrpDbm = rsrp?.value,
+                            rsrqIndex = rsrq?.rawIndex,
+                            rsrqDb = rsrq?.value,
+                            sinrIndex = sinr?.rawIndex,
+                            sinrDb = sinr?.value,
+                            fieldAbbrev = item.optString("fieldAbbrev")
+                        )
+                    )
+                }
+            }
+        }
+
+        val eventsArray = root.optJSONArray("events")
+        val events = buildList {
+            if (eventsArray != null) {
+                for (index in 0 until eventsArray.length()) {
+                    val item = eventsArray.optJSONObject(index) ?: continue
+                    val rat = CellularRat.fromWire(item.optNullableString("rat")) ?: continue
+                    val eventType = RrcMobilityEventType.fromWire(item.optNullableString("eventType")) ?: continue
+                    val frameNumber = item.optLong("frameNumber", 0L)
+                    if (frameNumber <= 0L) continue
+                    val relTimeSec = item.optDouble("relTimeSec", Double.NaN)
+                    if (!relTimeSec.isFinite()) continue
+                    val rsrp = item.optNullableInt("rsrpIndex")
+                        ?.let { CellularRrcRadioMath.convert(rat, RrcMetricKind.RSRP, it) }
+                    val rsrq = item.optNullableInt("rsrqIndex")
+                        ?.let { CellularRrcRadioMath.convert(rat, RrcMetricKind.RSRQ, it) }
+                    val sinr = item.optNullableInt("sinrIndex")
+                        ?.let { CellularRrcRadioMath.convert(rat, RrcMetricKind.SINR, it) }
+                    add(
+                        RrcMobilityEvent(
+                            frameNumber = frameNumber,
+                            relTimeSec = relTimeSec,
+                            rat = rat,
+                            eventType = eventType,
+                            isHandover = item.optBoolean("isHandover", false),
+                            isServing = item.optBoolean("isServing", true),
+                            pci = item.optNullableInt("pci"),
+                            arfcn = item.optNullableInt("arfcn"),
+                            measId = item.optNullableInt("measId"),
+                            eventTag = item.optNullableString("eventTag"),
+                            summary = item.optString("summary"),
+                            rsrpIndex = rsrp?.rawIndex,
+                            rsrpDbm = rsrp?.value,
+                            rsrqIndex = rsrq?.rawIndex,
+                            rsrqDb = rsrq?.value,
+                            sinrIndex = sinr?.rawIndex,
+                            sinrDb = sinr?.value,
+                            fieldAbbrev = item.optString("fieldAbbrev")
+                        )
+                    )
+                }
+            }
+        }
+
+        return CellularRrcReport(
+            totalRrcFrames = root.optInt("totalRrcFrames", 0),
+            samples = samples,
+            events = events,
+            samplesTruncated = root.optBoolean("samplesTruncated", false),
+            eventsTruncated = root.optBoolean("eventsTruncated", false)
+        )
+    }
+
+    internal fun decodeSrtReport(root: JSONObject): SrtReport {
+        if (root.optBoolean("cancelled")) throw NativeOperationCancelledException()
+        root.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
+        val tables = root.optJSONArray("tables").mapObjects { tableObj ->
+            SrtProtocolTable(
+                protocol = tableObj.getString("protocol"),
+                totalTransactions = tableObj.optInt("totalTransactions", 0),
+                minMs = tableObj.optDouble("minMs", 0.0),
+                maxMs = tableObj.optDouble("maxMs", 0.0),
+                avgMs = tableObj.optDouble("avgMs", 0.0),
+                p50Ms = tableObj.optDouble("p50Ms", 0.0),
+                p95Ms = tableObj.optDouble("p95Ms", 0.0),
+                histogram = tableObj.optJSONArray("histogram").mapObjects { bucketObj ->
+                    SrtHistogramBucket(
+                        label = bucketObj.getString("label"),
+                        count = bucketObj.optInt("count", 0)
+                    )
+                },
+                procedures = tableObj.optJSONArray("procedures").mapObjects { procObj ->
+                    SrtProcedureStat(
+                        procedure = procObj.getString("procedure"),
+                        count = procObj.optInt("count", 0),
+                        minMs = procObj.optDouble("minMs", 0.0),
+                        maxMs = procObj.optDouble("maxMs", 0.0),
+                        avgMs = procObj.optDouble("avgMs", 0.0),
+                        p50Ms = procObj.optDouble("p50Ms", 0.0),
+                        p95Ms = procObj.optDouble("p95Ms", 0.0),
+                        maxFrameNumber = procObj.optLong("maxFrameNumber", 0L),
+                        filter = procObj.optString("filter")
+                    )
+                }
+            )
+        }
+        return SrtReport(
+            totalTransactions = root.optInt("totalTransactions", tables.sumOf { it.totalTransactions }),
+            tables = tables
+        )
+    }
+
     internal fun registerStatistics(snapshot: VisibleReadSnapshot): StatisticsRead = registerStatistics(snapshot, null)
 
     internal fun registerStatistics(snapshot: VisibleReadSnapshot, probe: StatisticsJniProbe?): StatisticsRead {
@@ -1016,6 +1478,18 @@ class PacketRepository(
             }
             json.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
             return@read parseCommunicationAnalysis(json)
+        }
+    }
+
+    internal fun buildRecipeMetrics(recipeId: String): JSONObject {
+        return analysisGate.read {
+            if (sessionPtr == 0L) throw IllegalStateException("No capture is open.")
+            val json = JSONObject(NativeEngine.buildRecipeMetrics(sessionPtr, recipeId))
+            if (json.optBoolean("cancelled", false)) {
+                throw NativeOperationCancelledException()
+            }
+            json.optString("error").takeIf { it.isNotBlank() }?.let { throw IllegalStateException(it) }
+            json
         }
     }
 
@@ -1167,6 +1641,31 @@ class PacketRepository(
                 fieldPresence = item.optJSONArray("fieldPresence").toStringList().toSet()
             )
         }
+        val sctpAssociations = json.optJSONArray("sctpAssociations").mapObjects { item ->
+            val chunks = item.optJSONObject("chunks")
+            SctpAssociationSummary(
+                index = item.optInt("index", -1),
+                firstFrame = item.optLong("firstFrame"),
+                firstAbortFrame = item.optNullableLong("firstAbortFrame")?.takeIf { it > 0 },
+                firstRetransmissionFrame = item.optNullableLong("firstRetransmissionFrame")?.takeIf { it > 0 },
+                endpoints = item.optJSONArray("endpoints").mapObjects { side ->
+                    SctpEndpoint(
+                        addresses = side.optJSONArray("addresses").toStringList(),
+                        port = side.optInt("port"),
+                        inbound = side.optNullableInt("inbound")?.takeIf { it >= 0 },
+                        outbound = side.optNullableInt("outbound")?.takeIf { it >= 0 },
+                        observedStreams = side.optInt("observedStreams")
+                    )
+                },
+                verificationTags = item.optJSONArray("verificationTags").toLongList(),
+                chunks = chunks?.keys()?.asSequence()?.associateWith { chunks.optLong(it) }.orEmpty(),
+                dataRetransmissions = item.optLong("dataRetransmissions"),
+                tsnGapEvents = item.optLong("tsnGapEvents"),
+                missingTsnEstimate = item.optLong("missingTsnEstimate"),
+                heartbeatTimeouts = item.optLong("heartbeatTimeouts"),
+                anomalyFrames = item.optJSONArray("anomalyFrames").toLongList().filter { it > 0 }
+            )
+        }.filter { it.index in 0..65535 && it.firstFrame > 0 }.distinctBy { it.index }
         return CommunicationAnalyzer.aggregate(
             CommunicationAnalysis(
                 schemaVersion = json.optInt("schemaVersion", 1),
@@ -1181,7 +1680,10 @@ class PacketRepository(
                 rtcpTruncated = json.optBoolean("rtcpTruncated"),
                 coreMessages = coreMessages,
                 coreTotal = json.optInt("coreTotal"),
-                coreTruncated = json.optBoolean("coreTruncated")
+                coreTruncated = json.optBoolean("coreTruncated"),
+                sctpAssociations = sctpAssociations,
+                sctpTotal = json.optInt("sctpTotal"),
+                sctpTruncated = json.optBoolean("sctpTruncated")
             )
         )
     }
@@ -1551,6 +2053,11 @@ class PacketRepository(
     private fun JSONArray?.toStringList(): List<String> {
         if (this == null) return emptyList()
         return List(length(), ::optString).filter { it.isNotBlank() }.distinct()
+    }
+
+    private fun JSONArray?.toLongList(): List<Long> {
+        if (this == null) return emptyList()
+        return List(length()) { optLong(it) }.distinct()
     }
 
     private fun JSONArray?.toProtocolSummaries(): List<ProtocolSummaryItem> = mapObjects { item ->

@@ -33,10 +33,12 @@ import com.example.layanalyzer.model.AgentSavedSession
 import com.example.layanalyzer.model.AgentSavedSessionSummary
 import com.example.layanalyzer.model.AnalysisJobState
 import com.example.layanalyzer.model.AnalysisScope
+import com.example.layanalyzer.model.CellularRrcState
 import com.example.layanalyzer.model.ExportUiState
 import com.example.layanalyzer.model.LiveCaptureSettings
 import com.example.layanalyzer.model.LiveCaptureState
 import com.example.layanalyzer.model.ProtocolAgentUiState
+import com.example.layanalyzer.model.RecentCapture
 import com.example.layanalyzer.model.RtpDecodeResult
 import com.example.layanalyzer.model.RtpExportFormat
 import com.example.layanalyzer.model.RtpStream
@@ -45,6 +47,8 @@ import com.example.layanalyzer.model.RtpTimingMode
 import com.example.layanalyzer.model.RtpVideoDecoderAvailability
 import com.example.layanalyzer.model.RtpVideoExportFormat
 import com.example.layanalyzer.model.RtpVideoPreviewAvailability
+import com.example.layanalyzer.model.SrtUiState
+import com.example.layanalyzer.model.TcpGraphRequest
 import com.example.layanalyzer.ui.components.rtp.RtpPlayerScreen
 import com.example.layanalyzer.viewmodel.AgentScenarioDraft
 import com.example.layanalyzer.viewmodel.RtpDualTrackPlayback
@@ -141,6 +145,21 @@ internal data class PacketListTlsInputs(
     val tlsStartBlock: TlsStartBlockReason? = null,
     /** TLS-315: clear the refusal notice, e.g. once the user opens the CA wizard. */
     val onDismissTlsStartBlock: () -> Unit = {},
+    /** FEAT-204: generic PCAP/PCAPNG merge state and callbacks. */
+    val captureMergeState: CaptureMergeUiState = CaptureMergeUiState(),
+    val onOpenMergeDialog: (List<RecentCapture>) -> Unit = {},
+    val onDismissMergeDialog: () -> Unit = {},
+    val onAddMergeUris: (List<Uri>) -> Unit = {},
+    val onMoveMergeSourceUp: (Int) -> Unit = {},
+    val onMoveMergeSourceDown: (Int) -> Unit = {},
+    val onRemoveMergeSource: (Int) -> Unit = {},
+    val onMergeOrderModeChange: (com.example.layanalyzer.data.MergeOrderMode) -> Unit = {},
+    val onMergeFormatChange: (com.example.layanalyzer.data.MergeOutputFormat) -> Unit = {},
+    val onMergeIncludeSecretsChange: (Boolean) -> Unit = {},
+    val onMergeOutputNameChange: (String) -> Unit = {},
+    val onStartMergeCaptures: () -> Unit = {},
+    val onCancelMergeCaptures: () -> Unit = {},
+    val onOpenMergedCapture: (RecentCapture) -> Unit = {},
 )
 
 /**
@@ -350,4 +369,24 @@ internal data class PacketListVoipInputs(
     val onVoipPlayerMute: (Boolean, Boolean) -> Unit = { _, _ -> },
     /** RTP3-UI-03: stop the VoIP audio when the VoIP pages are left. */
     val onVoipClosePlayer: () -> Unit = {},
+)
+
+/**
+ * FEAT-202: TCP 流质量图与服务响应时间 (SRT) 的分组输入，避免撑爆 PacketListScreen 的参数槽位。
+ */
+internal data class PacketListTcpSrtInputs(
+    val srtState: SrtUiState = SrtUiState(),
+    val onRefreshSrt: () -> Unit = {},
+    val onCancelSrt: () -> Unit = {},
+    val onTcpStreamGraph: (TcpGraphRequest) -> Unit = {}
+)
+
+/**
+ * FEAT-203: 蜂窝 RRC 无线测量曲线与小区切换轨迹的分组输入。
+ */
+internal data class PacketListCellularRrcInputs(
+    val cellularRrcState: CellularRrcState = CellularRrcState(),
+    val onShowCellularRrc: () -> Unit = {},
+    val onRefreshCellularRrc: () -> Unit = {},
+    val onOpenRecentForRrc: (RecentCapture) -> Unit = {}
 )

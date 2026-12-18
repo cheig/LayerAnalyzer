@@ -40,6 +40,8 @@ class AgentToolRegistry(tools: List<AgentTool>) {
 
     constructor(vararg tools: AgentTool) : this(tools.toList())
 
+    internal fun withTool(tool: AgentTool) = AgentToolRegistry(byName.values.toList() + tool)
+
     val size: Int
         get() = byName.size
 

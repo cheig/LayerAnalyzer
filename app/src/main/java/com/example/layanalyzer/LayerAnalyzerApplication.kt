@@ -13,6 +13,7 @@ import com.example.layanalyzer.capture.tls.TlsAssetException
 import com.example.layanalyzer.capture.tls.TlsSecretStore
 import com.example.layanalyzer.ai.agent.AndroidKeystoreSecretStore
 import com.example.layanalyzer.ai.agent.AgentChatResponseFormat
+import com.example.layanalyzer.ai.agent.AgentConsent
 import com.example.layanalyzer.ai.agent.AgentReasoningEffort
 import com.example.layanalyzer.ai.agent.AgentModelBackend
 import com.example.layanalyzer.ai.agent.AgentSettings
@@ -45,7 +46,12 @@ import com.example.layanalyzer.ai.client.AndroidDeviceResourceProbe
 import com.example.layanalyzer.ai.client.OpenAiCompatibleModelClient
 import com.example.layanalyzer.ai.client.OpenAiResponsesModelClient
 import com.example.layanalyzer.ai.client.AnthropicModelClient
+import com.example.layanalyzer.ai.client.DirectApiModelClient
 import com.example.layanalyzer.ai.client.UnavailableAiModelClient
+import com.example.layanalyzer.ai.reference.DirectProtocolLearningClient
+import com.example.layanalyzer.ai.reference.ProtocolLearningHistory
+import com.example.layanalyzer.ai.reference.ProtocolLearningRetrieval
+import com.example.layanalyzer.ai.reference.ProtocolLearningService
 import com.example.layanalyzer.ai.tools.AgentToolRegistry
 import com.example.layanalyzer.data.AgentAnalysisRepository
 import com.example.layanalyzer.data.AgentSessionStore
@@ -53,11 +59,18 @@ import com.example.layanalyzer.data.CaptureFingerprintCalculator
 import com.example.layanalyzer.data.CaptureSessionCoordinator
 import com.example.layanalyzer.data.PacketRepository
 import com.example.layanalyzer.data.RtpMediaCache
+import com.example.layanalyzer.data.reference.download.ReferenceBodyDownload
+import com.example.layanalyzer.data.reference.download.ReferenceDownloadManager
+import com.example.layanalyzer.data.reference.download.ReferenceStaging
+import com.example.layanalyzer.data.reference.runtime.packagedReferenceCatalog
+import com.example.layanalyzer.data.reference.runtime.ReferencePreferences
+import com.example.layanalyzer.data.reference.storage.ReferenceDocumentStore
 import com.example.layanalyzer.data.radio.RadioRepository
 import com.example.layanalyzer.data.radio.CommunicationRadioSourceAdapter
 import com.example.layanalyzer.data.radio.TelephonyRadioSourceAdapter
 import com.example.layanalyzer.capture.LiveCaptureStore
 import com.example.layanalyzer.model.EspDecryptionMode
+import com.example.layanalyzer.model.AgentPrivacyMode
 import com.example.layanalyzer.ui.UiLanguageApplier
 import com.example.layanalyzer.viewmodel.EspDecryptionPreferenceOps
 import java.io.File
@@ -70,6 +83,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class LayerAnalyzerApplication : MultiDexApplication() {
+    internal val protocolReferencePreferences by lazy { ReferencePreferences(this) }
+    internal val protocolReferenceCatalog by lazy {
+        packagedReferenceCatalog(this, BuildConfig.VERSION_NAME, protocolReferencePreferences.mirror)
+    }
+    private val protocolReferenceRoot by lazy { File(filesDir, "protocol-reference") }
+    private val protocolReferenceStaging by lazy { ReferenceStaging(protocolReferenceRoot) }
+    internal val protocolReferenceDocuments by lazy { ReferenceDocumentStore(this, protocolReferenceRoot, protocolReferenceStaging) }
+    internal val protocolReferenceDownloads by lazy {
+        ReferenceDownloadManager(applicationScope, protocolReferenceStaging,
+            ReferenceBodyDownload(okhttp3.OkHttpClient(), resumeRoot = File(noBackupFilesDir, "reference-partials")), protocolReferenceDocuments)
+    }
+    internal val protocolLearningService by lazy {
+        ProtocolLearningService(ProtocolLearningRetrieval(protocolReferenceDocuments)::retrieve)
+    }
+    internal val protocolLearningHistory by lazy {
+        ProtocolLearningHistory(File(noBackupFilesDir, "protocol-learning"))
+    }
+
     val rtpMediaCache: RtpMediaCache by lazy {
         RtpMediaCache(File(cacheDir, "rtp"))
     }
@@ -109,7 +140,11 @@ class LayerAnalyzerApplication : MultiDexApplication() {
     val gatewayAccountRepository: GatewayAccountRepository by lazy {
         GatewayAccountRepository(::createGatewayModelClient)
     }
-    val agentToolRegistry: AgentToolRegistry = AgentToolRegistry.phase3()
+    val agentToolRegistry: AgentToolRegistry by lazy {
+        AgentToolRegistry.phase3().withTool(com.example.layanalyzer.ai.tools.ProtocolReferenceTool(
+            protocolReferenceDocuments, { protocolReferenceCatalog?.cachedCatalog() }
+        ))
+    }
 
     /** AI-26: the versioned, signed scenario rule package that backs the playbooks. */
     val scenarioPackageStore: VersionedScenarioPackageStore by lazy {
@@ -355,62 +390,8 @@ class LayerAnalyzerApplication : MultiDexApplication() {
         val providerSecretStore = agentSecretStore.forAlias(settings.activeProvider?.secretKeyAlias)
         return when (val backend = settings.selectModelBackend()) {
             is AgentModelBackend.Mock -> MockAiModelClient.of(backend.scriptId)
-            AgentModelBackend.OpenAiCompatibleByok -> OpenAiCompatibleModelClient(
-                apiBaseUrl = settings.gatewayBaseUrl,
-                transport = OkHttpAgentHttpTransport(
-                    baseClient = sharedAgentHttpClient,
-                    debugCapture = agentResponseDebugCapture
-                ),
-                providerId = settings.providerId,
-                modelId = settings.modelId,
-                apiKeyProvider = providerSecretStore::read,
-                responseFormat = settings.activeProvider?.chatResponseFormat
-                    ?: AgentChatResponseFormat.PROMPT_ONLY,
-                reasoningEffort = activeModel?.reasoningEffort
-                    ?: AgentReasoningEffort.UNSPECIFIED,
-                capabilities = AiModelCapabilitiesResolver.resolve(
-                    modelId = settings.modelId,
-                    adapterDefaults = AiModelCapabilities.OPENAI_COMPATIBLE_DEFAULT,
-                    userContextLimitTokens = activeModel?.contextLimitTokens,
-                    userOutputLimitTokens = activeModel?.outputLimitTokens
-                )
-            )
-            AgentModelBackend.OpenAiResponsesByok -> OpenAiResponsesModelClient(
-                apiBaseUrl = settings.gatewayBaseUrl,
-                transport = OkHttpAgentHttpTransport(
-                    baseClient = sharedAgentHttpClient,
-                    debugCapture = agentResponseDebugCapture
-                ),
-                providerId = settings.providerId,
-                modelId = settings.modelId,
-                apiKeyProvider = providerSecretStore::read,
-                reasoningEffort = activeModel?.reasoningEffort
-                    ?: AgentReasoningEffort.UNSPECIFIED,
-                capabilities = AiModelCapabilitiesResolver.resolve(
-                    modelId = settings.modelId,
-                    adapterDefaults = AiModelCapabilities.OPENAI_RESPONSES_DEFAULT,
-                    userContextLimitTokens = activeModel?.contextLimitTokens,
-                    userOutputLimitTokens = activeModel?.outputLimitTokens
-                )
-            )
-            AgentModelBackend.AnthropicByok -> AnthropicModelClient(
-                apiBaseUrl = settings.gatewayBaseUrl,
-                transport = OkHttpAgentHttpTransport(
-                    baseClient = sharedAgentHttpClient,
-                    debugCapture = agentResponseDebugCapture
-                ),
-                providerId = settings.providerId,
-                modelId = settings.modelId,
-                apiKeyProvider = providerSecretStore::read,
-                reasoningEffort = activeModel?.reasoningEffort
-                    ?: AgentReasoningEffort.UNSPECIFIED,
-                capabilities = AiModelCapabilitiesResolver.resolve(
-                    modelId = settings.modelId,
-                    adapterDefaults = AiModelCapabilities.ANTHROPIC_DEFAULT,
-                    userContextLimitTokens = activeModel?.contextLimitTokens,
-                    userOutputLimitTokens = activeModel?.outputLimitTokens
-                )
-            )
+            AgentModelBackend.OpenAiCompatibleByok, AgentModelBackend.OpenAiResponsesByok, AgentModelBackend.AnthropicByok ->
+                checkNotNull(createDirectByokClient(settings, backend, captureDebugResponse = true))
             AgentModelBackend.NormalizedByokGateway -> CloudAiModelClient(
                 gatewayBaseUrl = settings.gatewayBaseUrl,
                 transport = OkHttpAgentHttpTransport(
@@ -430,6 +411,65 @@ class LayerAnalyzerApplication : MultiDexApplication() {
                 reason = backend.reason,
                 error = backend.error
             )
+        }
+    }
+
+    internal fun createProtocolLearningClient(settings: AgentSettings): DirectProtocolLearningClient? {
+        val configured = settings.normalized()
+        if (configured.privacyMode == AgentPrivacyMode.LocalOnly || AgentConsent.requiresConsent(configured)) return null
+        return createDirectByokClient(configured, configured.selectModelBackend(), captureDebugResponse = false)
+            ?.let(::DirectProtocolLearningClient)
+    }
+
+    private fun createDirectByokClient(
+        settings: AgentSettings, backend: AgentModelBackend, captureDebugResponse: Boolean
+    ): DirectApiModelClient? {
+        val defaults = when (backend) {
+            AgentModelBackend.OpenAiCompatibleByok -> AiModelCapabilities.OPENAI_COMPATIBLE_DEFAULT
+            AgentModelBackend.OpenAiResponsesByok -> AiModelCapabilities.OPENAI_RESPONSES_DEFAULT
+            AgentModelBackend.AnthropicByok -> AiModelCapabilities.ANTHROPIC_DEFAULT
+            else -> return null
+        }
+        val model = settings.activeModel
+        val capabilities = AiModelCapabilitiesResolver.resolve(settings.modelId, defaults,
+            userContextLimitTokens = model?.contextLimitTokens, userOutputLimitTokens = model?.outputLimitTokens)
+        val provider = settings.activeProvider
+        val readKey = agentSecretStore.forAlias(provider?.secretKeyAlias)::read
+        val transport = OkHttpAgentHttpTransport(
+            baseClient = sharedAgentHttpClient,
+            debugCapture = if (captureDebugResponse) agentResponseDebugCapture else null
+        )
+        val reasoning = model?.reasoningEffort ?: AgentReasoningEffort.UNSPECIFIED
+        return when (backend) {
+            AgentModelBackend.OpenAiCompatibleByok -> OpenAiCompatibleModelClient(
+                apiBaseUrl = settings.gatewayBaseUrl,
+                transport = transport,
+                providerId = settings.providerId,
+                modelId = settings.modelId,
+                apiKeyProvider = readKey,
+                responseFormat = provider?.chatResponseFormat ?: AgentChatResponseFormat.PROMPT_ONLY,
+                reasoningEffort = reasoning,
+                capabilities = capabilities
+            )
+            AgentModelBackend.OpenAiResponsesByok -> OpenAiResponsesModelClient(
+                apiBaseUrl = settings.gatewayBaseUrl,
+                transport = transport,
+                providerId = settings.providerId,
+                modelId = settings.modelId,
+                apiKeyProvider = readKey,
+                reasoningEffort = reasoning,
+                capabilities = capabilities
+            )
+            AgentModelBackend.AnthropicByok -> AnthropicModelClient(
+                apiBaseUrl = settings.gatewayBaseUrl,
+                transport = transport,
+                providerId = settings.providerId,
+                modelId = settings.modelId,
+                apiKeyProvider = readKey,
+                reasoningEffort = reasoning,
+                capabilities = capabilities
+            )
+            else -> null
         }
     }
 
@@ -574,6 +614,19 @@ class LayerAnalyzerApplication : MultiDexApplication() {
         // The decoder owns only its native engine. Main startup would clear shared
         // media, recover active capture files and restore a second analysis session.
         if (processName == packageName + com.example.layanalyzer.capture.cellular.CellularLiveWire.PROCESS_SUFFIX) return
+        noBackupFilesDir.listFiles()?.filter { it.name.startsWith("live-") && it.extension == "pcapng" }
+            ?.forEach { it.delete() }
+        com.example.layanalyzer.data.reference.ReferenceSyncWorker.schedule(this)
+        applicationScope.launch { protocolReferenceCatalog?.checkForUpdates() }
+        applicationScope.launch {
+            if (File(protocolReferenceRoot, "staging").isDirectory) {
+                try {
+                    protocolReferenceDocuments.recover()
+                } catch (_: java.io.IOException) {
+                    Log.w("LayerAnalyzer", "Protocol reference recovery incomplete")
+                }
+            }
+        }
         applicationScope.launch {
             rtpMediaCache.clearAll()
             // A process restart creates a fresh, disarmed capture object. Apply

@@ -62,6 +62,7 @@ fun HttpObjectsScreen(
 ) {
     BackHandler(onBack = onBack)
     var query by remember { mutableStateOf("") }
+    var web by remember { mutableStateOf(false) }
     var pendingObject by remember(state) { mutableStateOf<HttpObjectEntry?>(null) }
     var confirmAll by remember(state) { mutableStateOf(false) }
     if (!exportState.isExporting && (pendingObject != null || confirmAll)) {
@@ -130,6 +131,24 @@ fun HttpObjectsScreen(
                 label = { Text(stringResource(R.string.filter_http_objects)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
             )
+            androidx.compose.material3.TextButton(onClick = { web = !web }) {
+                Text(if (web) stringResource(R.string.http_objects) else "HTTP / WebSocket (" + state.exchanges.size + ")")
+            }
+            if (state.http2Present && !state.http2Supported) {
+                Text(
+                    stringResource(R.string.http2_objects_unsupported),
+                    modifier = Modifier.padding(top = 8.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            } else if (state.http2Present && state.incomplete) {
+                Text(
+                    stringResource(R.string.http2_objects_incomplete),
+                    modifier = Modifier.padding(top = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             when {
                 state.isLoading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 32.dp)
@@ -143,6 +162,7 @@ fun HttpObjectsScreen(
                     stringResource(R.string.http_objects_not_analyzed),
                     modifier = Modifier.padding(top = 16.dp)
                 )
+                web -> WebExchangeBrowser(state.exchanges, state.webLimited, query, onPacketClick)
                 state.objects.isEmpty() -> Text(
                     stringResource(R.string.no_http_objects),
                     modifier = Modifier.padding(top = 16.dp)

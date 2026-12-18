@@ -13,4 +13,26 @@
     <string name="recipe_truncated">不可比：来源已截断</string>
     <string name="recipe_ambiguous">不可比：有多个候选事务或报告流</string>
     <string name="recipe_incomplete">不可比：事务证据缺失或关联不确定</string>
+    <string name="recipe_kind_voip">VoIP</string>
+    <string name="recipe_kind_web">Web·HTTPS</string>
+    <string name="recipe_kind_dns">DNS</string>
+    <string name="recipe_kind_cellular">5G·LTE 信令</string>
+    <string name="recipe_web_tcp_syn_rtt">TCP · SYN → SYN-ACK 耗时（毫秒）</string>
+    <string name="recipe_web_tls_handshake">TLS · ClientHello → Finished 握手耗时（毫秒）</string>
+    <string name="recipe_web_http_ttfb">HTTP · 首包耗时 TTFB（毫秒）</string>
+    <string name="recipe_web_http_errors">HTTP · 4xx / 5xx 错误数（次）</string>
+    <string name="recipe_web_tls_alerts">TLS · Alert 告警数（次）</string>
+    <string name="recipe_dns_success_rate">DNS · 查询成功率（%）</string>
+    <string name="recipe_dns_nxdomain_rate">DNS · NXDOMAIN 比例（%）</string>
+    <string name="recipe_dns_servfail_rate">DNS · SERVFAIL 比例（%）</string>
+    <string name="recipe_dns_rtt_p50">DNS · 响应耗时 P50（毫秒）</string>
+    <string name="recipe_dns_rtt_p95">DNS · 响应耗时 P95（毫秒）</string>
+    <string name="recipe_cell_rrc_setup">RRC · 建立耗时（毫秒）</string>
+    <string name="recipe_cell_nas_reg">NAS · 注册 / Attach 耗时（毫秒）</string>
+    <string name="recipe_cell_pdu_session">NAS · PDU 会话 / PDN 建立耗时（毫秒）</string>
+    <string name="recipe_cell_nas_reject">NAS · Reject 次数（次）</string>
+    <string name="recipe_distribution">%1$s 分布：%2$s</string>
+    <string name="recipe_ai_compare">AI 对比分析（A vs B）</string>
+    <string name="recipe_ai_compare_question">请结合 %1$s 配方对比 Side A 基线与 Side B 抓包指标差异，分析为何 B 变慢或失败。</string>
+    <string name="recipe_ai_compare_need_open">请先保持一个抓包处于打开状态（建议打开 Side B）再发起 AI 对比。</string>
 </resources>

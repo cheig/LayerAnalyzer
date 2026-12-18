@@ -323,6 +323,8 @@ enum class TlsCaptureStatus(val wireName: String) {
 }
 
 /** Metadata only. TLS-212 owns sequencing and the publish-once terminal state machine. */
+data class TunFlowOwner(val flowId: Long, val localIp: String, val localPort: Int, val uid: Int, val packageName: String?)
+
 data class TlsConnectionEvent(
     val captureId: String,
     val connectionId: String,
@@ -343,7 +345,8 @@ data class TlsConnectionEvent(
     val upstreamCertificateSha256: String? = null,
     val secretRecordsAccepted: Long = 0,
     val secretRecordsPersisted: Long = 0,
-    val secretsComplete: Boolean = false
+    val secretsComplete: Boolean = false,
+    val owner: TunFlowOwner? = null
 )
 
 /** These revisions belong to analysis, not to a network or encrypted-record sequence. */

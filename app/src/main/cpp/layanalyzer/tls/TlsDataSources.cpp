@@ -39,6 +39,7 @@ std::string sourceKind(const std::string& name) {
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     // Labels are Wireshark's data-source labels, not packet protocol guesses.
     if (lower.find("decrypted tls") != std::string::npos) return "decrypted_tls";
+    if (lower.find("decrypted") != std::string::npos) return "decrypted_protocol";
     if (lower.find("reassembled") != std::string::npos) return "reassembled";
     return "derived";
 }
@@ -231,6 +232,8 @@ PacketDataSnapshot buildDataSnapshot(WiresharkSession& session, DissectedFrame& 
         source.id = raw ? "raw" : "derived-" + std::to_string(snapshot.sources.size());
         source.name = name;
         source.kind = raw ? "raw_frame" : sourceKind(name);
+        // Reassembly may carry data from an earlier decrypted frame.
+        if (!raw && session.protocol_keys && source.kind != "decrypted_tls") source.kind = "decrypted_protocol";
         const size_t captured = tvb_captured_length(tvb);
         source.byte_length = std::max<uint64_t>(captured, tvb_reported_length(tvb));
         while (!cache.entries.empty() && captured > kDetailBytesLimit - cache.byte_size - snapshot.byte_size)

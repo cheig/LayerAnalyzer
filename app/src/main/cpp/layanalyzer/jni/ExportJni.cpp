@@ -6,6 +6,7 @@
 #include "layanalyzer/internal/Common.h"
 #include "layanalyzer/internal/EngineState.h"
 #include "layanalyzer/session/WiresharkSession.h"
+#include "layanalyzer/export/PcapMerge.h"
 
 // A display filter can match only the final frame of a reassembled PDU.
 // Export its dependencies too, otherwise reopening the capture loses that
@@ -188,6 +189,15 @@ Java_com_example_layanalyzer_NativeEngine_exportVisibleCapture(
         if (frame.rec.presence_flags & WTAP_HAS_TS) {
           seconds = std::max<int64_t>(0, frame.rec.ts.secs);
           micros = std::max<int32_t>(0, frame.rec.ts.nsecs / 1000);
+          if (session->clock.export_shift) {
+            const auto shifted = session->clock.apply(session->capture_nanos[frame_index]);
+            if (shifted < 0 || shifted / 1000000000 > UINT32_MAX) {
+              ok = false;
+              break;
+            }
+            seconds = shifted / 1000000000;
+            micros = (shifted % 1000000000) / 1000;
+          }
         }
       }
     }
@@ -213,5 +223,92 @@ Java_com_example_layanalyzer_NativeEngine_exportVisibleCapture(
     result["success"] = true;
     result["count"] = exported;
   }
+  return new_java_string(env, dump_json(result));
+}
+
+static std::vector<std::string> read_java_string_array(JNIEnv *env, jobjectArray jArray) {
+  std::vector<std::string> out;
+  if (!jArray) return out;
+  const jsize len = env->GetArrayLength(jArray);
+  out.reserve(static_cast<size_t>(std::max<jsize>(0, len)));
+  for (jsize i = 0; i < len; ++i) {
+    auto jItem = static_cast<jstring>(env->GetObjectArrayElement(jArray, i));
+    if (env->ExceptionCheck()) {
+      env->ExceptionClear();
+      if (jItem) env->DeleteLocalRef(jItem);
+      out.clear();
+      return out;
+    }
+    if (jItem) {
+      const char *chars = env->GetStringUTFChars(jItem, nullptr);
+      if (chars) {
+        out.emplace_back(chars);
+        env->ReleaseStringUTFChars(jItem, chars);
+      } else {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        out.emplace_back("");
+      }
+      env->DeleteLocalRef(jItem);
+    } else {
+      out.emplace_back("");
+    }
+  }
+  return out;
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_inspectCapturesForMerge(
+    JNIEnv *env, jobject /* this */, jobjectArray jInputPaths) {
+  const std::vector<std::string> input_paths = read_java_string_array(env, jInputPaths);
+  const json result = layanalyzer::exporter::inspect_captures_for_merge(input_paths);
+  return new_java_string(env, dump_json(result));
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_layanalyzer_NativeEngine_mergeCaptures(
+    JNIEnv *env, jobject /* this */, jobjectArray jInputPaths, jstring jOutputPath,
+    jboolean appendMode, jboolean stripSecrets, jobject progressCallback) {
+  const std::vector<std::string> input_paths = read_java_string_array(env, jInputPaths);
+  std::string output_path;
+  if (jOutputPath) {
+    const char *chars = env->GetStringUTFChars(jOutputPath, nullptr);
+    if (chars) {
+      output_path = chars;
+      env->ReleaseStringUTFChars(jOutputPath, chars);
+    } else if (env->ExceptionCheck()) {
+      env->ExceptionClear();
+    }
+  }
+
+  jmethodID progress_method = nullptr;
+  if (progressCallback) {
+    jclass callback_cls = env->GetObjectClass(progressCallback);
+    if (callback_cls) {
+      progress_method = env->GetMethodID(callback_cls, "onProgress", "(II)Z");
+      env->DeleteLocalRef(callback_cls);
+    }
+    if (env->ExceptionCheck()) {
+      env->ExceptionClear();
+      progress_method = nullptr;
+    }
+  }
+
+  std::function<bool(int, int)> progress_cb;
+  if (progressCallback && progress_method) {
+    progress_cb = [&](int packets_merged, int total_files) -> bool {
+      jboolean keep_going = env->CallBooleanMethod(
+          progressCallback, progress_method,
+          static_cast<jint>(packets_merged), static_cast<jint>(total_files));
+      if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+      }
+      return keep_going != JNI_FALSE;
+    };
+  }
+
+  const json result = layanalyzer::exporter::merge_captures(
+      input_paths, output_path, appendMode != JNI_FALSE,
+      stripSecrets != JNI_FALSE, progress_cb);
   return new_java_string(env, dump_json(result));
 }

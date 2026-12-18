@@ -1,0 +1,1042 @@
+{
+  "recordVersion": 1,
+  "stage": "S0",
+  "editions": [
+    {
+      "specificationId": "ietf-rfc-9293",
+      "editionId": "ietf-rfc-9293-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 9293",
+      "version": "9293",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2022-08",
+      "title": "Transmission Control Protocol (TCP)",
+      "officialPage": "https://www.rfc-editor.org/info/rfc9293",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc9293.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc9293.txt",
+          "fetchedAt": "2026-12-10T08:56:44.468315+00:00",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "lastModified": null,
+          "etag": "W/\"4b191f8f5801605ae313a21fbba59f10\"",
+          "bytes": 263696,
+          "sha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+          "identityCheck": "Request for Comments: 9293 + TCP title in first 2500 characters",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
+        },
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc9293.html",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc9293.html",
+          "fetchedAt": "2026-12-10T08:56:44.965857+00:00",
+          "httpStatus": 200,
+          "contentType": "text/html",
+          "lastModified": null,
+          "etag": "W/\"9dd0a1b098ec90495de35a740e27b704\"",
+          "bytes": 532829,
+          "sha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13",
+          "identityCheck": "RFC 9293: Transmission Control Protocol (TCP)",
+          "sourceArchiveFormat": "rfc_html",
+          "artifactSha256": "0be501b21b790ae4fa1db0cfe3d3ee935a94f69dc8e0ef7e32a04250eaa30f13"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc9293",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc9293/",
+        "fetchedAt": "2026-12-10T08:56:43.940120+00:00",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8",
+        "lastModified": "Thu, 10 Dec 2026 08:55:55 GMT",
+        "etag": null,
+        "bytes": 2249470,
+        "sha256": "13b2ca8b442142c7bbdb64d47518fd82f7302e53242c2f8dbe374bf256e4f740"
+      },
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after acquisition and validation"
+    },
+    {
+      "specificationId": "3gpp-ts-24.501",
+      "editionId": "3gpp-ts-24.501-17.12.0-en",
+      "publisher": "3GPP",
+      "number": "TS 24.501",
+      "version": "17.12.0",
+      "release": 17,
+      "language": "en",
+      "publishedAt": "2023-09",
+      "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+        "fetchedAt": "2026-12-10T08:58:02.384135+00:00",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8",
+        "lastModified": null,
+        "etag": null,
+        "bytes": 140068,
+        "sha256": "88886de4c7224acb12b440bb836f3409b88615f8fd6b43eb7ee4c5d88bafe8b1"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-hc0.zip",
+          "fetchedAt": "2026-12-10T08:58:03.306413+00:00",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "lastModified": "Fri, 22 Sep 2023 16:21:22 GMT",
+          "etag": "\"5bd8a6d370edd91:0\"",
+          "bytes": 4272416,
+          "sha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "099cef4a59a703d744096717ca82f1d16b8545eb24a86815521878e85d880e2c",
+          "archiveMember": "24501-hc0.docx",
+          "artifactSha256": "f8d5a6719bfb33afe4194a14ea389bba24c58251fbec8e5ec97f04ff2cc7429e",
+          "artifactBytes": 4387127,
+          "documentXmlSha256": "cc3f01315df438125a531605a6f9bc32fe36c2b2957054619c4db9410eb486fb",
+          "documentXmlBytes": 43575352,
+          "cachedDocPropertyPages": 27,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB",
+            "en-US",
+            "fr-FR"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed; in-memory body buffers not written to repository"
+    },
+    {
+      "specificationId": "3gpp-ts-24.501",
+      "editionId": "3gpp-ts-24.501-18.8.0-en",
+      "publisher": "3GPP",
+      "number": "TS 24.501",
+      "version": "18.8.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2024-09",
+      "title": "Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/",
+        "fetchedAt": "2026-12-10T08:58:02.384135+00:00",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8",
+        "lastModified": null,
+        "etag": null,
+        "bytes": 140068,
+        "sha256": "88886de4c7224acb12b440bb836f3409b88615f8fd6b43eb7ee4c5d88bafe8b1"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/24501-i80.zip",
+          "fetchedAt": "2026-12-10T08:58:05.371701+00:00",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "lastModified": "Sat, 28 Sep 2024 07:42:11 GMT",
+          "etag": "\"435bf1ed7911db1:0\"",
+          "bytes": 4784561,
+          "sha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "945a0fc32670f5a160c1a9bb3757e3978a145e444d4b5e4a22a331c1248293eb",
+          "archiveMember": "24501-i80.docx",
+          "artifactSha256": "c88c64d386dac219e1d91f872d8d330927c64cf829cb90581e931eab19074832",
+          "artifactBytes": 4913656,
+          "documentXmlSha256": "8dfb5b76633da69052358f3afbb6dcaddd6e617603bf4e578515e879f1c011e8",
+          "documentXmlBytes": 53395874,
+          "cachedDocPropertyPages": 28,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB",
+            "en-US"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed; in-memory body buffers not written to repository"
+    },
+    {
+      "specificationId": "ietf-rfc-1035",
+      "editionId": "ietf-rfc-1035-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 1035",
+      "version": "1035",
+      "release": null,
+      "language": "en",
+      "publishedAt": "1987-11",
+      "title": "Domain Names - Implementation and Specification",
+      "officialPage": "https://www.rfc-editor.org/info/rfc1035",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc1035.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc1035.txt",
+          "fetchedAt": "2026-12-16T07:30:26.091473+00:00",
+          "bytes": 122549,
+          "sha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+          "identityCheck": "RFC number, title, candidate length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc1035",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc1035/",
+        "fetchedAt": "2026-12-16T07:30:25.481358+00:00",
+        "bytes": 567452,
+        "sha256": "bc567f1559909423ed4dd0b37d8f864e07550eb8f56b6b4e6899b0aee2c3b271",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-6891",
+      "editionId": "ietf-rfc-6891-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 6891",
+      "version": "6891",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2013-04",
+      "title": "Extension Mechanisms for DNS (EDNS(0))",
+      "officialPage": "https://www.rfc-editor.org/info/rfc6891",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc6891.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc6891.txt",
+          "fetchedAt": "2026-12-16T07:30:27.796828+00:00",
+          "bytes": 32856,
+          "sha256": "626d2d3a8febe5c92fb90a84b0891ec2f6c983a681ab5d06040c75ef2119491f",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "626d2d3a8febe5c92fb90a84b0891ec2f6c983a681ab5d06040c75ef2119491f",
+          "identityCheck": "RFC number, title, candidate length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc6891",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc6891/",
+        "fetchedAt": "2026-12-16T07:30:27.424672+00:00",
+        "bytes": 267883,
+        "sha256": "ca54c3317fe5b73aedfa20553c32119f9a92590048a2587513af160219a8bba8",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-768",
+      "editionId": "ietf-rfc-768-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 768",
+      "version": "768",
+      "release": null,
+      "language": "en",
+      "publishedAt": "1980-08",
+      "title": "User Datagram Protocol",
+      "officialPage": "https://www.rfc-editor.org/info/rfc768",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc768.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc768.txt",
+          "fetchedAt": "2026-12-17T00:42:39.044454+00:00",
+          "bytes": 5896,
+          "sha256": "7dc8880e1ecef9c3f9da0db4b876a16e96bfa4f0953cc9d977d414f8f680c2f0",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "7dc8880e1ecef9c3f9da0db4b876a16e96bfa4f0953cc9d977d414f8f680c2f0",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc768",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc768/",
+        "fetchedAt": "2026-12-17T00:42:41.556261+00:00",
+        "bytes": 128164,
+        "sha256": "fc6f900893397bca38d3e14b9e7c13d1445ec0ea0fa3ba5bb311d6d29590bde8",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-791",
+      "editionId": "ietf-rfc-791-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 791",
+      "version": "791",
+      "release": null,
+      "language": "en",
+      "publishedAt": "1981-09",
+      "title": "Internet Protocol",
+      "officialPage": "https://www.rfc-editor.org/info/rfc791",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc791.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc791.txt",
+          "fetchedAt": "2026-12-17T00:42:42.250398+00:00",
+          "bytes": 94892,
+          "sha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc791",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc791/",
+        "fetchedAt": "2026-12-17T00:42:43.844269+00:00",
+        "bytes": 369812,
+        "sha256": "da1dcb4dc5faf233080d07a51ceaace25014c09e2974a623194ff2101fe30ff8",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-8200",
+      "editionId": "ietf-rfc-8200-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 8200",
+      "version": "8200",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2017-07",
+      "title": "Internet Protocol, Version 6 (IPv6) Specification",
+      "officialPage": "https://www.rfc-editor.org/info/rfc8200",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc8200.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc8200.txt",
+          "fetchedAt": "2026-12-17T00:42:44.586292+00:00",
+          "bytes": 93162,
+          "sha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc8200",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc8200/",
+        "fetchedAt": "2026-12-17T00:42:47.233145+00:00",
+        "bytes": 521524,
+        "sha256": "348b24fd7f96d954d05ab6bf769126d1c409d767f438b721482d98719610b3ec",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-9260",
+      "editionId": "ietf-rfc-9260-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 9260",
+      "version": "9260",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2022-06",
+      "title": "Stream Control Transmission Protocol",
+      "officialPage": "https://www.rfc-editor.org/info/rfc9260",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc9260.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc9260.txt",
+          "fetchedAt": "2026-12-17T00:42:48.090795+00:00",
+          "bytes": 345864,
+          "sha256": "04bdd3255e9e5ddf1e401e9d5d726ec2750e5269cb52485db3f7f4fe77500354",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "04bdd3255e9e5ddf1e401e9d5d726ec2750e5269cb52485db3f7f4fe77500354",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc9260",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc9260/",
+        "fetchedAt": "2026-12-17T00:42:52.285975+00:00",
+        "bytes": 2721764,
+        "sha256": "d53c27b2fd3b23baaa437962cb3c67a5ca737af01e525b134f0750b5e9cc9aec",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-8446",
+      "editionId": "ietf-rfc-8446-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 8446",
+      "version": "8446",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2018-08",
+      "title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+      "officialPage": "https://www.rfc-editor.org/info/rfc8446",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+          "fetchedAt": "2026-12-17T01:52:08.841563+00:00",
+          "bytes": 337736,
+          "sha256": "47871bc8820a2c3b6ea89f061055577058862cf543686b82d10131239702b3bd",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "47871bc8820a2c3b6ea89f061055577058862cf543686b82d10131239702b3bd",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc8446",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc8446/",
+        "fetchedAt": "2026-12-17T01:52:09.979567+00:00",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8",
+        "bytes": 1463991,
+        "sha256": "aee2a1c528974f348f475a89e1ccf3a8a37fddd4b8a851079c46b8bba041d335"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-9110",
+      "editionId": "ietf-rfc-9110-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 9110",
+      "version": "9110",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2022-06",
+      "title": "HTTP Semantics",
+      "officialPage": "https://www.rfc-editor.org/info/rfc9110",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc9110.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc9110.txt",
+          "fetchedAt": "2026-12-17T01:52:08.843015+00:00",
+          "bytes": 502941,
+          "sha256": "21c1cdce6ab0e5509b04d84a28000836c7a087cf786efe6f04877ebfff47232a",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "21c1cdce6ab0e5509b04d84a28000836c7a087cf786efe6f04877ebfff47232a",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc9110",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc9110/",
+        "fetchedAt": "2026-12-17T01:52:09.994317+00:00",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8",
+        "bytes": 4924174,
+        "sha256": "c05b8fd17dcb628ea19c6104dac126762327b7e42977ba0265cd8581c96e249a"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-9113",
+      "editionId": "ietf-rfc-9113-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 9113",
+      "version": "9113",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2022-06",
+      "title": "HTTP/2",
+      "officialPage": "https://www.rfc-editor.org/info/rfc9113",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc9113.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc9113.txt",
+          "fetchedAt": "2026-12-17T01:52:08.843495+00:00",
+          "bytes": 191811,
+          "sha256": "a00ef91b64e111a282e77ec66980f5242e77c0bb5e33e0927e3b6757080506de",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "a00ef91b64e111a282e77ec66980f5242e77c0bb5e33e0927e3b6757080506de",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc9113",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc9113/",
+        "fetchedAt": "2026-12-17T01:52:09.946755+00:00",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8",
+        "bytes": 2198117,
+        "sha256": "b74eb5163318de09fcec5e7ce469798e01c78118f80dd3255111270afa5445bf"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-9000",
+      "editionId": "ietf-rfc-9000-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 9000",
+      "version": "9000",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2021-05",
+      "title": "QUIC: A UDP-Based Multiplexed and Secure Transport",
+      "officialPage": "https://www.rfc-editor.org/info/rfc9000",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc9000.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc9000.txt",
+          "fetchedAt": "2026-12-17T01:52:08.844357+00:00",
+          "bytes": 403442,
+          "sha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc9000",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc9000/",
+        "fetchedAt": "2026-12-17T01:52:09.794064+00:00",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8",
+        "bytes": 3100336,
+        "sha256": "a5a3856bf7722463d560db2ac5e80008d74bf5978bdee203de50f14ec0c00764"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-3261",
+      "editionId": "ietf-rfc-3261-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 3261",
+      "version": "3261",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2002-06",
+      "title": "SIP: Session Initiation Protocol",
+      "officialPage": "https://www.rfc-editor.org/info/rfc3261",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc3261.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc3261.txt",
+          "fetchedAt": "2026-12-17T03:04:49.241131+00:00",
+          "bytes": 647976,
+          "sha256": "d513777f77fea01a4de9c0a2d9d6713cb53b8231f1b7a2ab56705f8d51b066dc",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "d513777f77fea01a4de9c0a2d9d6713cb53b8231f1b7a2ab56705f8d51b066dc",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc3261",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc3261/",
+        "fetchedAt": "2026-12-17T03:04:51.162684+00:00",
+        "bytes": 2511054,
+        "sha256": "a31fe94dc66973cfecb3b500aab7b6c7309813cde41cc09eb59276d28163a9e8",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-3550",
+      "editionId": "ietf-rfc-3550-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 3550",
+      "version": "3550",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2003-07",
+      "title": "RTP: A Transport Protocol for Real-Time Applications",
+      "officialPage": "https://www.rfc-editor.org/info/rfc3550",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc3550.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc3550.txt",
+          "fetchedAt": "2026-12-17T03:04:49.467845+00:00",
+          "bytes": 259985,
+          "sha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "4c210e9434b5b4c029e8536ad8991f3709bc3cbfa0999e951bcb4c2143c539e8",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc3550",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc3550/",
+        "fetchedAt": "2026-12-17T03:04:52.490470+00:00",
+        "bytes": 974687,
+        "sha256": "d29286b5506351c6e425652e6932557e8540335e6c3095dfb38e7d2c816145c0",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "ietf-rfc-8866",
+      "editionId": "ietf-rfc-8866-en",
+      "publisher": "RFC Editor / IETF",
+      "number": "RFC 8866",
+      "version": "8866",
+      "release": null,
+      "language": "en",
+      "publishedAt": "2021-01",
+      "title": "SDP: Session Description Protocol",
+      "officialPage": "https://www.rfc-editor.org/info/rfc8866",
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.rfc-editor.org/rfc/rfc8866.txt",
+          "actualUrl": "https://www.rfc-editor.org/rfc/rfc8866.txt",
+          "fetchedAt": "2026-12-17T03:04:49.861619+00:00",
+          "bytes": 124367,
+          "sha256": "3af2bc852fd83a2093dd945b01b2c7f1a38d92cd9a56493fd04dbd72dad0d076",
+          "httpStatus": 200,
+          "contentType": "text/plain;charset=utf-8",
+          "sourceArchiveFormat": "rfc_txt",
+          "artifactSha256": "3af2bc852fd83a2093dd945b01b2c7f1a38d92cd9a56493fd04dbd72dad0d076",
+          "identityCheck": "RFC number, title, length and digest"
+        }
+      ],
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.rfc-editor.org/info/rfc8866",
+        "actualUrl": "https://www.rfc-editor.org/info/rfc8866/",
+        "fetchedAt": "2026-12-17T03:04:53.210887+00:00",
+        "bytes": 1229349,
+        "sha256": "83170f711acf2eed123e4e28382ea481c794e3183e8ff04c6190909e28a0e004",
+        "httpStatus": 200,
+        "contentType": "text/html;charset=utf-8"
+      },
+      "temporaryBodyCleanup": "PASS: In-memory acquisition, no body in source lock"
+    },
+    {
+      "specificationId": "3gpp-ts-24.301",
+      "editionId": "3gpp-ts-24.301-18.9.0-en",
+      "publisher": "3GPP",
+      "number": "TS 24.301",
+      "version": "18.9.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2024-12",
+      "title": "Non-Access-Stratum (NAS) protocol for Evolved Packet System (EPS); Stage 3",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/",
+        "fetchedAt": "2026-12-17T05:30:22.587443+00:00",
+        "bytes": 216147,
+        "sha256": "aaa92b5b7ba489fdd5fceb417d3be7ec0b16e2374eb98336b14a88d1411e5db2",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/24301-i90.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/24301-i90.zip",
+          "fetchedAt": "2026-12-17T05:30:44.423243+00:00",
+          "bytes": 2395657,
+          "sha256": "f423b23f8ca6240ca04b56a841475578710d0e9dfef17863501768150f4138de",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "f423b23f8ca6240ca04b56a841475578710d0e9dfef17863501768150f4138de",
+          "archiveMember": "24301-i90.docx",
+          "artifactSha256": "6d30654ab390162bb8c1ff7c7ceee4eba9261fa4227643038d14022964fbb3f2",
+          "artifactBytes": 2443939,
+          "documentXmlSha256": "bf6df1f5ccea887c27b219534de26e435fa270fe091164dbe3723465ea8a0073",
+          "documentXmlBytes": 25301254,
+          "cachedDocPropertyPages": 635,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after identity checks; no body in source lock"
+    },
+    {
+      "specificationId": "3gpp-ts-36.331",
+      "editionId": "3gpp-ts-36.331-18.11.0-en",
+      "publisher": "3GPP",
+      "number": "TS 36.331",
+      "version": "18.11.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2026-09",
+      "title": "Evolved Universal Terrestrial Radio Access (E-UTRA); Radio Resource Control (RRC); Protocol specification",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/",
+        "fetchedAt": "2026-12-17T05:30:24.936725+00:00",
+        "bytes": 311466,
+        "sha256": "002905af346b6f214d4c72d0d725d55d31671ecfec534cf5a8b956ec6d0352aa",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/36331-ib0.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/36331-ib0.zip",
+          "fetchedAt": "2026-12-17T05:30:27.114974+00:00",
+          "bytes": 3750510,
+          "sha256": "da0d8f8e552618f9a0e7a818f98004f8c77bc30048e43a414ead412b64793de8",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "da0d8f8e552618f9a0e7a818f98004f8c77bc30048e43a414ead412b64793de8",
+          "archiveMember": "36331-ib0.docx",
+          "artifactSha256": "0059b7f3d89215ab71be2c58d0d1913fc8749a51db41fca8f2f30419ec39bdb9",
+          "artifactBytes": 3901495,
+          "documentXmlSha256": "142ac337734c05e6ac015e4a956fac8714c08f965eff5498ff33f83de64e97f8",
+          "documentXmlBytes": 42467555,
+          "cachedDocPropertyPages": 1,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after identity checks; no body in source lock"
+    },
+    {
+      "specificationId": "3gpp-ts-38.331",
+      "editionId": "3gpp-ts-38.331-18.11.0-en",
+      "publisher": "3GPP",
+      "number": "TS 38.331",
+      "version": "18.11.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2026-09",
+      "title": "NR; Radio Resource Control (RRC) protocol specification",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.331/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.331/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.331/",
+        "fetchedAt": "2026-12-17T05:30:23.348991+00:00",
+        "bytes": 147314,
+        "sha256": "cdccc27e497e9e7d58ccda8874ecdfb6019e7d4ecf2d9bbca6b1a1973b3f42aa",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.331/38331-ib0.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.331/38331-ib0.zip",
+          "fetchedAt": "2026-12-17T05:30:27.997051+00:00",
+          "bytes": 4179441,
+          "sha256": "848b6fd4f82e2b9ea74b462eac0517ebce8ea4e4e7326b3efaf15ff314ca6d66",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "848b6fd4f82e2b9ea74b462eac0517ebce8ea4e4e7326b3efaf15ff314ca6d66",
+          "archiveMember": "38331-ib0.docx",
+          "artifactSha256": "7f9ef7177fb8fcec261c3aeae7e50819d8dd0401e43cf1a5ddcabc9f8dfee629",
+          "artifactBytes": 4236932,
+          "documentXmlSha256": "bd932415c3a184f41b188014968a81079fae173506baeba8a00623047e6945b7",
+          "documentXmlBytes": 48272371,
+          "cachedDocPropertyPages": 2,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB",
+            "sv-SE"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after identity checks; no body in source lock"
+    },
+    {
+      "specificationId": "3gpp-ts-36.413",
+      "editionId": "3gpp-ts-36.413-18.4.0-en",
+      "publisher": "3GPP",
+      "number": "TS 36.413",
+      "version": "18.4.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2025-09",
+      "title": "Evolved Universal Terrestrial Radio Access Network (E-UTRAN); S1 Application Protocol (S1AP)",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.413/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.413/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.413/",
+        "fetchedAt": "2026-12-17T05:30:27.914711+00:00",
+        "bytes": 167592,
+        "sha256": "89caa5da64add845bbda002bceea939617a5f9bf5809df60ccac9619c03ac080",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.413/36413-i40.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.413/36413-i40.zip",
+          "fetchedAt": "2026-12-17T05:30:40.984710+00:00",
+          "bytes": 1655939,
+          "sha256": "63432d2712c8ea9512f5305044a2942c9f0727d184ad0694a465849e622e40c5",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "63432d2712c8ea9512f5305044a2942c9f0727d184ad0694a465849e622e40c5",
+          "archiveMember": "36413-i40.docx",
+          "artifactSha256": "5f43a5ebf370f848549515eee3f0247e747b1d6cfb058c72385d9bfe93b88bd1",
+          "artifactBytes": 1685575,
+          "documentXmlSha256": "7102be8f7e54283f23b6effaf41e0ced6c1f5c47a3ad843fc03cad9f1623022b",
+          "documentXmlBytes": 19043569,
+          "cachedDocPropertyPages": 1,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB",
+            "en-US",
+            "x-none"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after identity checks; no body in source lock"
+    },
+    {
+      "specificationId": "3gpp-ts-38.413",
+      "editionId": "3gpp-ts-38.413-18.11.0-en",
+      "publisher": "3GPP",
+      "number": "TS 38.413",
+      "version": "18.11.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2026-09",
+      "title": "NG-RAN; NG Application Protocol (NGAP)",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.413/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.413/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.413/",
+        "fetchedAt": "2026-12-17T05:30:29.423881+00:00",
+        "bytes": 113499,
+        "sha256": "538c9b9debb3dfe246715cb87234d75802513cd3e3e03999de5bcd30980dfd25",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.413/38413-ib0.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.413/38413-ib0.zip",
+          "fetchedAt": "2026-12-17T05:30:37.892883+00:00",
+          "bytes": 3360759,
+          "sha256": "d5d7fa739eb6ff883206ba4433037ea11a3615a69037d03326b8bec8b6c66b55",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "d5d7fa739eb6ff883206ba4433037ea11a3615a69037d03326b8bec8b6c66b55",
+          "archiveMember": "38413-ib0.docx",
+          "artifactSha256": "168abf2941f0aec68bc840ab037ed9d38f83f4972bfca02f67c7ff722250364e",
+          "artifactBytes": 3404399,
+          "documentXmlSha256": "be7407fb691db45d2be29637c2fc52e836fcf0760099d2ade4763def772d538b",
+          "documentXmlBytes": 25724956,
+          "cachedDocPropertyPages": 3,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB",
+            "en-US"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after identity checks; no body in source lock"
+    },
+    {
+      "specificationId": "3gpp-ts-29.274",
+      "editionId": "3gpp-ts-29.274-18.8.0-en",
+      "publisher": "3GPP",
+      "number": "TS 29.274",
+      "version": "18.8.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2024-12",
+      "title": "3GPP Evolved Packet System (EPS); Evolved General Packet Radio Service (GPRS) Tunnelling Protocol for Control plane (GTPv2-C); Stage 3",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.274/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.274/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.274/",
+        "fetchedAt": "2026-12-17T05:30:39.846027+00:00",
+        "bytes": 221959,
+        "sha256": "ff24c52001d1dec0452a68aaaeaf087d3870f361602b86826c4e2fa4e403cbd2",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.274/29274-i80.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.274/29274-i80.zip",
+          "fetchedAt": "2026-12-17T05:30:44.851760+00:00",
+          "bytes": 1682625,
+          "sha256": "d83f2540403457efe4646548f5561145b1e3480de58e8d891da7205eefa52429",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "d83f2540403457efe4646548f5561145b1e3480de58e8d891da7205eefa52429",
+          "archiveMember": "29274-i80.docx",
+          "artifactSha256": "13c30fb3d96e096da996c05a15879448c6700416719c87ae0ea3471e3c550480",
+          "artifactBytes": 1701649,
+          "documentXmlSha256": "7a0c34234a06bc8a925f8c5bebc00137848cd8b1fb90f9f56d8cd63536614101",
+          "documentXmlBytes": 32740648,
+          "cachedDocPropertyPages": 1,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after identity checks; no body in source lock"
+    },
+    {
+      "specificationId": "3gpp-ts-29.281",
+      "editionId": "3gpp-ts-29.281-18.4.0-en",
+      "publisher": "3GPP",
+      "number": "TS 29.281",
+      "version": "18.4.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2025-09",
+      "title": "General Packet Radio System (GPRS) Tunnelling Protocol User Plane (GTPv1-U)",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.281/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.281/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.281/",
+        "fetchedAt": "2026-12-17T05:30:41.510570+00:00",
+        "bytes": 86833,
+        "sha256": "7e2d9e3f1d628f1b0a7d311299c92fe70daf24f5f4e4cbbb17b337524a773dd4",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.281/29281-i40.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.281/29281-i40.zip",
+          "fetchedAt": "2026-12-17T05:30:43.899229+00:00",
+          "bytes": 232155,
+          "sha256": "dfb3e809e9bb815d738e0a22f8673e3c8910ab85bb5d0db10fe77afe6115ca51",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "dfb3e809e9bb815d738e0a22f8673e3c8910ab85bb5d0db10fe77afe6115ca51",
+          "archiveMember": "29281-i40.docx",
+          "artifactSha256": "74b01e3b89c1ea77ed5893310e5faaf1e2d073a72753f765630ebe8b9e8eb131",
+          "artifactBytes": 238607,
+          "documentXmlSha256": "b8c9f2deb28c9520a237d72cf6b264a85bfd62bddb441472e439b0a941af1916",
+          "documentXmlBytes": 1323528,
+          "cachedDocPropertyPages": 1,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after identity checks; no body in source lock"
+    },
+    {
+      "specificationId": "3gpp-ts-29.244",
+      "editionId": "3gpp-ts-29.244-18.10.0-en",
+      "publisher": "3GPP",
+      "number": "TS 29.244",
+      "version": "18.10.0",
+      "release": 18,
+      "language": "en",
+      "publishedAt": "2025-06",
+      "title": "Interface between the Control Plane and the User Plane Nodes; Stage 3",
+      "officialPage": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.244/",
+      "officialPageAcquisition": {
+        "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.244/",
+        "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.244/",
+        "fetchedAt": "2026-12-17T05:30:44.458367+00:00",
+        "bytes": 117088,
+        "sha256": "46bf252c80bab7106581a5df92b5da6f52ce9948c4e9ac81bdbbbb29f4f5834e",
+        "httpStatus": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "contentMode": "official_direct_download",
+      "artifacts": [
+        {
+          "requestedUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.244/29244-ia0.zip",
+          "actualUrl": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.244/29244-ia0.zip",
+          "fetchedAt": "2026-12-17T05:30:46.442380+00:00",
+          "bytes": 2086138,
+          "sha256": "bd76067a6ca6ccd182b0a7454d1da004c1e0495c6950d677a4f39ef9edf61cf3",
+          "httpStatus": 200,
+          "contentType": "application/x-zip-compressed",
+          "sourceArchiveFormat": "3gpp_docx_zip",
+          "downloadSha256": "bd76067a6ca6ccd182b0a7454d1da004c1e0495c6950d677a4f39ef9edf61cf3",
+          "archiveMember": "29244-ia0.docx",
+          "artifactSha256": "dd622b5a1a028763906da8d36e19afba918cc885ddc80ea30688f504e56f7934",
+          "artifactBytes": 2134748,
+          "documentXmlSha256": "f293f87f412853c599364dcb51f3b797f9da09cfac1e859dadc457a34a30aed7",
+          "documentXmlBytes": 23457683,
+          "cachedDocPropertyPages": 2,
+          "pageCountCaveat": "Unverified cached DOCX property; not the rendered full-document page count",
+          "languageMetadata": [
+            "en-GB",
+            "x-none"
+          ],
+          "identityCheck": "Cover specification/version/Release/date/title; English styles metadata; outer + inner ZIP CRC"
+        }
+      ],
+      "formatCapability": "docx_confirmed; Android streaming slicing not tested in S0",
+      "temporaryBodyCleanup": "PASS: TemporaryDirectory removed after identity checks; no body in source lock"
+    }
+  ],
+  "tools": {
+    "python": "3.11.8",
+    "acquisition": "urllib.request; HTTPS; identity encoding"
+  }
+}

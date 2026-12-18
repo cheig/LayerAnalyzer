@@ -317,3 +317,107 @@ Java_com_example_layanalyzer_NativeEngine_isEspNullDecryptionEnabled(
     JNIEnv * /* env */, jobject /* this */) {
   return esp_null_decryption_enabled() ? JNI_TRUE : JNI_FALSE;
 }
+
+#include <epan/color_filters.h>
+
+// A rule's decimal name indexes the immutable Kotlin palette for this page.
+// Validate the entire candidate before replacing Wireshark's process-wide list.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_example_layanalyzer_NativeEngine_setColorRules(
+    JNIEnv* env, jobject, jlong handle, jstring encoded) {
+  if (!encoded || env->GetStringLength(encoded) > 524288) return false;
+  const char* chars = env->GetStringUTFChars(encoded, nullptr);
+  if (!chars) return false;
+  auto rules = json::parse(chars, nullptr, false);
+  env->ReleaseStringUTFChars(encoded, chars);
+  if (!rules.is_array() || rules.size() > 128) return false;
+  RuntimeExclusiveGuard guard;
+  auto* session = find_session_locked(handle);
+  if ((!session && handle != 0) || !engine_registry_ready_locked()) return false;
+  GSList* list = nullptr;
+  color_t placeholder{};
+  for (size_t i = 0; i < rules.size(); ++i) {
+    if (rules[i].is_null()) continue;
+    const std::string expression = rules[i].is_string() ? rules[i].get<std::string>() : "";
+    df_error_t* error = nullptr;
+    dfilter_t* filter = nullptr;
+    const bool ok = expression.size() <= 8192 && expression.find('\0') == std::string::npos &&
+        dfilter_compile(expression.c_str(), &filter, &error) && filter;
+    df_error_free(&error);
+    if (filter) dfilter_free(filter);
+    if (!ok) {
+      color_filter_list_delete(&list);
+      return false;
+    }
+    list = g_slist_prepend(list, color_filter_new(std::to_string(i).c_str(),
+        expression.c_str(), &placeholder, &placeholder, true));
+  }
+  // Without an open capture only validate the profile. Install it on open.
+  if (!session) {
+    color_filter_list_delete(&list);
+    return true;
+  }
+  list = g_slist_reverse(list);
+  char* error = nullptr;
+  bool ok = color_filters_apply(nullptr, list, &error);
+  g_free(error);
+  color_filter_list_delete(&list);
+  color_filters_cleanup();
+  session->color_rules = ok && color_filters_used();
+  invalidate_summary_cache(session);
+  return ok;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_example_layanalyzer_NativeEngine_setDisplayClock(
+    JNIEnv* env, jobject, jlong handle, jintArray refs, jlong offset,
+    jint first, jlong start, jint last, jlong end, jboolean export_shift) {
+  RuntimeExclusiveGuard guard;
+  auto* session = find_session_locked(handle);
+  if (!session || !refs || env->GetArrayLength(refs) > 10000) return false;
+  const auto& times = session->capture_nanos;
+  DisplayClock next;
+  next.offset = offset;
+  next.export_shift = export_shift;
+  std::vector<jint> frames(env->GetArrayLength(refs));
+  if (!frames.empty()) env->GetIntArrayRegion(refs, 0, frames.size(), frames.data());
+  for (int n : frames) {
+    if (n <= 0 || n > times.size()) return false;
+    next.references.insert(n - 1);
+  }
+  if (first || last) {
+    if (first <= 0 || last <= first || last > times.size() || end <= start ||
+        times[last - 1] <= times[first - 1]) return false;
+    next.origin = times[first - 1];
+    next.target = start;
+    next.scale = (static_cast<long double>(end) - start) /
+        (static_cast<long double>(times[last - 1]) - next.origin);
+  }
+  session->clock = std::move(next);
+  invalidate_summary_cache(session);
+  return true;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_example_layanalyzer_NativeEngine_setColumns(JNIEnv* env, jobject, jlong handle, jobjectArray fields) {
+  if (!fields || env->GetArrayLength(fields) > 6) return false;
+  RuntimeExclusiveGuard guard;
+  auto* session = find_session_locked(handle);
+  if ((!session && handle != 0) || !engine_registry_ready_locked()) return false;
+  std::vector<std::pair<std::string, int>> next;
+  for (int i = 0; i < env->GetArrayLength(fields); ++i) {
+    auto input = static_cast<jstring>(env->GetObjectArrayElement(fields, i));
+    if (!input || env->GetStringLength(input) > 256) return false;
+    const char* text = env->GetStringUTFChars(input, nullptr);
+    if (!text) return false;
+    auto* field = proto_registrar_get_byname(text);
+    if (field) next.emplace_back(text, field->id);
+    env->ReleaseStringUTFChars(input, text);
+    env->DeleteLocalRef(input);
+    if (!field) return false;
+  }
+  if (!session) return true;
+  session->columns = std::move(next);
+  invalidate_summary_cache(session);
+  return true;
+}

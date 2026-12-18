@@ -126,6 +126,7 @@ object AiModelErrors {
      * that still holds a report.
      */
     const val GATEWAY_TIMEOUT_REASON: String = "gateway_timeout"
+    internal const val INVALID_TOOL_CALL_REASON = "invalid_tool_call"
 
     fun inputContextLimit(details: Map<String, Any?> = emptyMap()): AgentError = AgentError(
         code = AgentErrorCode.MODEL_INPUT_CONTEXT_LIMIT,
@@ -175,6 +176,11 @@ object AiModelErrors {
         retryable = retryable,
         details = mapOf("reason" to reason) + details
     )
+
+    internal fun invalidToolCall(details: Map<String, Any?> = emptyMap()): AgentError =
+        malformed(INVALID_TOOL_CALL_REASON, details).copy(
+            userMessage = "The analysis model returned an invalid or incomplete tool call."
+        )
 
     fun timeout(
         stage: String = "unknown",

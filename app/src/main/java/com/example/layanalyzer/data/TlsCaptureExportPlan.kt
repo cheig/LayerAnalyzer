@@ -5,7 +5,7 @@ import com.example.layanalyzer.capture.tls.TlsSecretAssetRef
 import com.example.layanalyzer.capture.tls.KeyLogParser
 
 /** Plaintext is exported by the existing selected stream/object/bytes actions. */
-enum class TlsCaptureExportKind { OriginalCapture, CompleteDecryptableSession, SelectedPlaintext }
+enum class TlsCaptureExportKind { OriginalCapture, CompleteDecryptableSession, SelfContainedPcapng, SelectedPlaintext }
 
 enum class TlsCaptureExportFailure { FILTERED_SECRETS, CONFIRMATION_REQUIRED, CAPTURE_INCOMPLETE, SECRETS_UNAVAILABLE }
 

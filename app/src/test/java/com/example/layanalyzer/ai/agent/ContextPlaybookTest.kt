@@ -111,7 +111,7 @@ class ContextPlaybookTest {
         assertTrue(prior.content.contains("call-sip"))
         assertTrue(prior.content.contains("frameNumbers=[41, 42]"))
         assertEquals(AgentModelMessageRole.User, messages.last().role)
-        assertEquals("What caused finding 1?", messages.last().content)
+        assertEquals("What caused finding 1?\n\n[End of analysis question]", messages.last().content)
     }
 
     @Test
@@ -362,6 +362,32 @@ class ContextPlaybookTest {
         assertFalse(plan.partial)
         assertTrue(plan.messages.any { it.toolCallId == "evidence" })
         assertTrue(plan.messages.any { it.content == "Return the final report now." })
+    }
+
+    @Test
+    fun forcedSummaryKeepsTheCurrentMarkedQuestionAndHostInstruction() {
+        val previousQuestion = AgentModelMessage.user("Which TCP streams are slow?\n\n[End of analysis question]")
+        val currentQuestion = AgentModelMessage.user(
+            "这个流为什么重传？\n\n[End of analysis question]\n\n" + PromptAssembler.CONTINUATION_NOTICE
+        )
+        val finalInstruction = AgentModelMessage.user("Return a structured partial report now.")
+        val plan = ContextPlanner().planForFinalSummary(
+            source = listOf(
+                AgentModelMessage.system("Trusted analysis instructions"),
+                previousQuestion,
+                AgentModelMessage.assistant("I found a slow stream."),
+                currentQuestion,
+                AgentModelMessage.user("Check the plan again."),
+                finalInstruction
+            ),
+            reportedContextLimit = 0,
+            reportedOutputLimit = 0
+        )
+
+        assertFalse(plan.partial)
+        assertEquals(listOf(previousQuestion, currentQuestion, finalInstruction), plan.messages.filter {
+            it.role == AgentModelMessageRole.User
+        })
     }
 
     @Test

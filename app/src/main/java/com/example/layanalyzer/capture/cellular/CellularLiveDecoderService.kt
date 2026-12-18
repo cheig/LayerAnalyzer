@@ -13,6 +13,7 @@ import android.os.Messenger
 import android.os.Process
 import com.example.layanalyzer.NativeEngine
 import com.example.layanalyzer.capture.RawPcapWriter
+import com.example.layanalyzer.model.NativeReferenceIdentity
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -138,7 +139,12 @@ private object CellularLiveNativeDecoder {
                 check(tree != "{}")
                 return Bundle().apply {
                     if (tree.length > CellularLiveWire.MAX_DETAIL_CHARS) putString("error", "detail_limit")
-                    else putString("tree", tree)
+                    else {
+                        val identity = NativeReferenceIdentity.current()
+                        putString("tree", tree)
+                        putString("nativeVersion", identity.version)
+                        putString("nativeBuildId", identity.buildId)
+                    }
                 }
             }
             val summaries = NativeEngine.getPacketSummaries(handle, 0, pdus.size)

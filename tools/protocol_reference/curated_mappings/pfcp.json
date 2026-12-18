@@ -1,0 +1,617 @@
+{
+  "bundleRevision": 1,
+  "concepts": [
+    {
+      "aliases": [],
+      "canonicalName": "Message Type",
+      "conceptId": "pfcp.msg_type.4.definition",
+      "description": "Node-level Association Setup Response with S=0. Use the PFCP message type assignments.",
+      "protocolFamily": "pfcp",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 29.244"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Message Type",
+      "conceptId": "pfcp.msg_type.5.definition",
+      "description": "Session Deletion Response with S=1. Use the PFCP message type assignments.",
+      "protocolFamily": "pfcp",
+      "schemaVersion": 1,
+      "semanticKind": "message_type",
+      "standardSeries": "3GPP TS 29.244"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "SEID",
+      "conceptId": "pfcp.seid.5.definition",
+      "description": "Session Deletion Response with S=1. The header SEID is present only for the session.",
+      "protocolFamily": "pfcp",
+      "schemaVersion": 1,
+      "semanticKind": "header_field",
+      "standardSeries": "3GPP TS 29.244"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Cause",
+      "conceptId": "pfcp.cause.4.definition",
+      "description": "Node-level Association Setup Response with S=0. The response contains the Cause IE.",
+      "protocolFamily": "pfcp",
+      "schemaVersion": 1,
+      "semanticKind": "cause_value",
+      "standardSeries": "3GPP TS 29.244"
+    },
+    {
+      "aliases": [],
+      "canonicalName": "Cause",
+      "conceptId": "pfcp.cause.5.definition",
+      "description": "Session Deletion Response with S=1. The response contains the Cause IE.",
+      "protocolFamily": "pfcp",
+      "schemaVersion": 1,
+      "semanticKind": "cause_value",
+      "standardSeries": "3GPP TS 29.244"
+    }
+  ],
+  "generatedAt": "2026-12-17T05:53:00.289533+00:00",
+  "mappings": [
+    {
+      "conceptId": "pfcp.msg_type.4.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-pfcp.c",
+          "fileSha256": "e8c32c84e2823dcfc34f46f8298e1b130ca666721c350010d81fd0c2fe30c508",
+          "parseCallSites": [
+            {
+              "function": "dissect_pfcp_message",
+              "line": 12567
+            }
+          ],
+          "registrationLine": 14902,
+          "registrationSymbol": "hf_pfcp_msg_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "F-SEID IE and inconsistent node or session header flags",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 4,
+            "inputId": "pfcp",
+            "occurrencePath": "0.4.1"
+          }
+        ],
+        "selectionRationale": "Node-level Association Setup Response with S=0. Use the PFCP message type assignments.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "pfcp.msg_type",
+          "fieldBlurb": null,
+          "fieldName": "Message Type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "pfcp.pilot.pfcp.msg_type.4",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.244 section 7.3 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.244 section 7.3 digest. The S flag distinguishes the node response from the session response. Only the session header carries SEID.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "pfcp.msg_type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "pfcp.msg_type==0x06"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "pfcp",
+        "semanticParentPath": [
+          "pfcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "dd622b5a1a028763906da8d36e19afba918cc885ddc80ea30688f504e56f7934",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.244-18.10.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.244-pfcp.msg_type.4",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "06e3d922660966dbf20a9c49463ab83994cbb2885975fcf9f58fb46f97b42947",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "7.3",
+            "sectionTitle": "Message Types",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "pfcp.msg_type.5.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-pfcp.c",
+          "fileSha256": "e8c32c84e2823dcfc34f46f8298e1b130ca666721c350010d81fd0c2fe30c508",
+          "parseCallSites": [
+            {
+              "function": "dissect_pfcp_message",
+              "line": 12567
+            }
+          ],
+          "registrationLine": 14902,
+          "registrationSymbol": "hf_pfcp_msg_type"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "F-SEID IE and inconsistent node or session header flags",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "pfcp",
+            "occurrencePath": "0.4.1"
+          }
+        ],
+        "selectionRationale": "Session Deletion Response with S=1. Use the PFCP message type assignments.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "pfcp.msg_type",
+          "fieldBlurb": null,
+          "fieldName": "Message Type",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "pfcp.pilot.pfcp.msg_type.5",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.244 section 7.3 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.244 section 7.3 digest. The S flag distinguishes the node response from the session response. Only the session header carries SEID.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "pfcp.msg_type",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "pfcp.msg_type==0x37"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "pfcp",
+        "semanticParentPath": [
+          "pfcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "dd622b5a1a028763906da8d36e19afba918cc885ddc80ea30688f504e56f7934",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.244-18.10.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.244-pfcp.msg_type.5",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "06e3d922660966dbf20a9c49463ab83994cbb2885975fcf9f58fb46f97b42947",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "7.3",
+            "sectionTitle": "Message Types",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "pfcp.seid.5.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-pfcp.c",
+          "fileSha256": "e8c32c84e2823dcfc34f46f8298e1b130ca666721c350010d81fd0c2fe30c508",
+          "parseCallSites": [
+            {
+              "function": "dissect_pfcp_f_seid",
+              "line": 4356
+            },
+            {
+              "function": "dissect_pfcp_message",
+              "line": 12581
+            }
+          ],
+          "registrationLine": 15027,
+          "registrationSymbol": "hf_pfcp_seid"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "F-SEID IE and inconsistent node or session header flags",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "pfcp",
+            "occurrencePath": "0.4.3"
+          }
+        ],
+        "selectionRationale": "Session Deletion Response with S=1. The header SEID is present only for the session.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "pfcp.seid",
+          "fieldBlurb": null,
+          "fieldName": "SEID",
+          "fieldType": "FT_UINT64"
+        }
+      },
+      "mappingId": "pfcp.pilot.pfcp.seid.5",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.244 section 7.2.2.3 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.244 section 7.2.2.3 digest. The S flag distinguishes the node response from the session response. Only the session header carries SEID.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "pfcp.seid",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "pfcp.msg_type==0x37"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "pfcp",
+        "semanticParentPath": [
+          "pfcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "dd622b5a1a028763906da8d36e19afba918cc885ddc80ea30688f504e56f7934",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.244-18.10.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.244-pfcp.seid.5",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "d5d2fdaef300c94250f44b8feba42d1a0b67bcc8ba6b959333c59f2eff877066",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "7.2.2.3",
+            "sectionTitle": "PFCP Header for Session Related Messages",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "pfcp.cause.4.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-pfcp.c",
+          "fileSha256": "e8c32c84e2823dcfc34f46f8298e1b130ca666721c350010d81fd0c2fe30c508",
+          "parseCallSites": [
+            {
+              "function": "dissect_pfcp_cause",
+              "line": 2822
+            }
+          ],
+          "registrationLine": 15091,
+          "registrationSymbol": "hf_pfcp2_cause"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "F-SEID IE and inconsistent node or session header flags",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 4,
+            "inputId": "pfcp",
+            "occurrencePath": "0.4.6.2"
+          }
+        ],
+        "selectionRationale": "Node-level Association Setup Response with S=0. The response contains the Cause IE.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "pfcp.cause",
+          "fieldBlurb": null,
+          "fieldName": "Cause",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "pfcp.pilot.pfcp.cause.4",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.244 section 8.2.1 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.244 section 8.2.1 digest. The S flag distinguishes the node response from the session response. Only the session header carries SEID.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "pfcp.cause",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "pfcp.msg_type==0x06"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "pfcp",
+        "semanticParentPath": [
+          "pfcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "dd622b5a1a028763906da8d36e19afba918cc885ddc80ea30688f504e56f7934",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.244-18.10.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.244-pfcp.cause.4",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3e7148533c4e83a637590c03b9e6afdd270bac28a940d99c9d0dac5888aa535b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "8.2.1",
+            "sectionTitle": "Cause",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    },
+    {
+      "conceptId": "pfcp.cause.5.definition",
+      "evidence": {
+        "dissectorSource": {
+          "file": "wireshark-5.0.0/epan/dissectors/packet-pfcp.c",
+          "fileSha256": "e8c32c84e2823dcfc34f46f8298e1b130ca666721c350010d81fd0c2fe30c508",
+          "parseCallSites": [
+            {
+              "function": "dissect_pfcp_cause",
+              "line": 2822
+            }
+          ],
+          "registrationLine": 15091,
+          "registrationSymbol": "hf_pfcp2_cause"
+        },
+        "excludedLocations": [
+          {
+            "candidateLocation": "F-SEID IE and inconsistent node or session header flags",
+            "reason": "Outside this decoded field and message context."
+          }
+        ],
+        "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+        "nativeVersion": "5.0.0",
+        "pilotOccurrences": [
+          {
+            "frame": 5,
+            "inputId": "pfcp",
+            "occurrencePath": "0.4.6.2"
+          }
+        ],
+        "selectionRationale": "Session Deletion Response with S=1. The response contains the Cause IE.",
+        "wiresharkRegistration": {
+          "bitmask": "0x0",
+          "fieldAbbreviation": "pfcp.cause",
+          "fieldBlurb": null,
+          "fieldName": "Cause",
+          "fieldType": "FT_UINT8"
+        }
+      },
+      "mappingId": "pfcp.pilot.pfcp.cause.5",
+      "mappingRevision": 1,
+      "relation": "definition",
+      "review": {
+        "implementationReview": {
+          "notes": "Checked the pinned registration, parse sites, Android paths and TS 29.244 section 8.2.1 digest.",
+          "reviewedAt": "2026-12-17T05:53:00.289533+00:00",
+          "reviewer": "codex-expansion-e",
+          "status": "completed"
+        },
+        "proposedStatus": "verified",
+        "protocolReview": {
+          "notes": "Independent AI review of pinned registration, parse sites, Android occurrences, selector scope and TS 29.244 section 8.2.1 digest. The S flag distinguishes the node response from the session response. Only the session header carries SEID.",
+          "reviewedAt": "2026-12-17T05:57:26.158668+00:00",
+          "reviewer": "codex-cellular-review",
+          "status": "approved"
+        }
+      },
+      "schemaVersion": 1,
+      "selector": {
+        "aliases": [],
+        "bitRange": null,
+        "fieldAbbreviation": "pfcp.cause",
+        "generated": false,
+        "iei": null,
+        "instance": null,
+        "messageConditions": [
+          "pfcp.msg_type==0x37"
+        ],
+        "nativeVersionRanges": [
+          {
+            "maxVersion": "5.0.0",
+            "minVersion": "5.0.0",
+            "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414"
+          }
+        ],
+        "parentIeLabels": [],
+        "protocolFamily": "pfcp",
+        "semanticParentPath": [
+          "pfcp"
+        ]
+      },
+      "status": "verified",
+      "targets": [
+        {
+          "isPrimary": true,
+          "location": {
+            "artifactSha256": "dd622b5a1a028763906da8d36e19afba918cc885ddc80ea30688f504e56f7934",
+            "bitRange": null,
+            "editionId": "3gpp-ts-29.244-18.10.0-en",
+            "htmlAnchor": null,
+            "iei": null,
+            "indexRevision": 1,
+            "locationId": "ts29.244-pfcp.cause.5",
+            "normalizationRule": "unicode_nfkc_collapse_ws_v1",
+            "normalizedTextHash": "3e7148533c4e83a637590c03b9e6afdd270bac28a940d99c9d0dac5888aa535b",
+            "pageIndex": null,
+            "quote": null,
+            "rowKey": null,
+            "schemaVersion": 1,
+            "sectionId": "8.2.1",
+            "sectionTitle": "Cause",
+            "sourceFormat": "3gpp_docx_zip",
+            "tableId": null,
+            "targetKind": "section"
+          },
+          "relation": "definition"
+        }
+      ],
+      "unavailableEditions": []
+    }
+  ],
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "nativeVersion": "5.0.0",
+  "protocolFamily": "pfcp",
+  "schemaVersion": 1,
+  "sourceLockSha256": "2ac06563a2448c8d262f5b47d7dd32c16bdb6343a39ba8f42183a0702b19bc64"
+}

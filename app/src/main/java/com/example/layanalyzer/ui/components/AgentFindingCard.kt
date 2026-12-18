@@ -129,6 +129,18 @@ fun AgentFindingCard(
                 AgentFindingTimeline(finding.timeline, onFrameClick)
             }
 
+            if (finding.references.isNotEmpty()) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                AgentSectionLabel(stringResource(R.string.reference_basis))
+                finding.references.forEach { ref ->
+                    androidx.compose.material3.TextButton(onClick = {
+                        val index = com.example.layanalyzer.data.reference.runtime.ReferenceIndexIdentity(
+                            ref.edition, ref.artifact, ref.revision)
+                        ProtocolDocumentActivity.open(context, ReferenceReaderRequest(index, ref.edition, "",
+                            ref.section, ref.title, ref.fileKey, ref.anchor, expectedSliceSha256 = ref.sliceHash))
+                    }) { Text("[ref:" + ref.id + "] " + ref.edition + " " + referenceHeading(ref.section, ref.title, marked = true)) }
+                }
+            }
             if (finding.evidence.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 AgentSectionLabel(stringResource(R.string.agent_report_evidence))

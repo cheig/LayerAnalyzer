@@ -13,10 +13,14 @@ import com.example.layanalyzer.data.PacketReassemblyResolver
 import com.example.layanalyzer.data.PacketRepository
 import com.example.layanalyzer.model.ExportResult
 import com.example.layanalyzer.model.ExportUiState
+import com.example.layanalyzer.model.FieldReferenceContext
+import com.example.layanalyzer.model.FieldReferenceSource
 import com.example.layanalyzer.model.FollowStreamResult
+import com.example.layanalyzer.model.NativeReferenceIdentity
 import com.example.layanalyzer.model.PacketReassembly
 import com.example.layanalyzer.model.PacketSummary
 import com.example.layanalyzer.model.ProtocolNode
+import com.example.layanalyzer.model.ProtocolFieldOccurrence
 import com.example.layanalyzer.model.PacketDetailSnapshot
 import com.example.layanalyzer.model.PacketDataSourceException
 import com.example.layanalyzer.model.PACKET_DATA_RANGE_LIMIT
@@ -181,6 +185,28 @@ class PacketDetailViewModel(
                 if (generation == selectionGeneration) _isLoading.value = false
             }
         }
+    }
+
+    internal fun fieldReferenceContext(
+        occurrence: ProtocolFieldOccurrence,
+        identity: NativeReferenceIdentity
+    ): FieldReferenceContext? {
+        val detail = _selectedPacket.value ?: return null
+        val sourceState = _dataSourceState.value
+        val analysis = sourceState.analysis ?: return null
+        if (!isReferenceOccurrenceCurrent(occurrence)) return null
+        return FieldReferenceContext.from(
+            occurrence, FieldReferenceSource.Frame(detail.frameNumber, analysis.revision, analysis.dissectionGeneration),
+            identity
+        )
+    }
+
+    internal fun isReferenceOccurrenceCurrent(occurrence: ProtocolFieldOccurrence): Boolean {
+        val detail = _selectedPacket.value ?: return false
+        val sourceState = _dataSourceState.value
+        val analysis = sourceState.analysis ?: return false
+        return !_isLoading.value && sourceState.detail?.root === detail.root && occurrence.belongsTo(detail.root) &&
+            repository.isAnalysisCurrent(analysis)
     }
 
     fun setReassemblyHighlighted(

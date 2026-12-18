@@ -6,6 +6,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -79,13 +81,17 @@ internal class OrdinaryCaptureImport(
                         val lease = CaptureFileAccess.retainWriting(candidate)
                         try {
                             ensureActive()
-                            // Atomic, no replacement even if another producer just took this name.
-                            Files.createLink(candidate.toPath(), temp.toPath())
+                            val destination = candidate.toPath()
+                            try {
+                                Files.createFile(destination)
+                            } catch (_: FileAlreadyExistsException) {
+                                continue
+                            }
+                            // Android restricts hard links. Replace only our own reserved file.
                             published = candidate
                             writing = lease
+                            Files.move(temp.toPath(), destination, ATOMIC_MOVE, REPLACE_EXISTING)
                             break
-                        } catch (_: FileAlreadyExistsException) {
-                            // Retry with the next suffix; never remove the competing file.
                         } catch (e: IOException) {
                             throw IOException(publishError, e)
                         } finally {

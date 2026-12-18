@@ -1,7 +1,7 @@
 # Android runtime license review
 
-The reviewed `releaseRuntimeClasspath` contains **126 components**, of which
-**96 have JAR/AAR artifacts**. The other 30 are BOMs or multiplatform metadata
+The reviewed `releaseRuntimeClasspath` contains **137 components**, of which
+**107 have JAR/AAR artifacts**. The other 30 are BOMs or multiplatform metadata
 redirects. [dependency-licenses.json](dependency-licenses.json) records the exact
 coordinates, artifact SHA-256 values, license identifiers, and version-specific
 POM/source evidence. The complete coordinate table is also in
@@ -26,6 +26,8 @@ dependency requires a new review, including its transitive dependencies.
 | OkHttp 4.12.0 | Apache-2.0; Public Suffix List data is MPL-2.0, with original `OkHttp-publicsuffix-NOTICE.txt` and full MPL text | POM, binary/source JARs, `parent-4.12.0/LICENSE.txt` and the unmodified publicsuffix resource/NOTICE |
 | Okio JVM 3.6.0 | Apache-2.0, Square and ASF-derived source attribution | POMs, JAR/source JAR and `parent-3.6.0/LICENSE.txt` |
 | commonmark-java 0.22.0 | BSD-2-Clause, Atlassian | Binary/source JAR `META-INF/LICENSE.txt` and parent POM; existing notice retained, plus a byte-identical standalone license asset |
+| jsoup 1.24.1 | MIT, Jonathan Hedley | Maven POM and binary/source JAR `META-INF/jsoup/LICENSE`. The app includes a byte-identical license asset for the RFC HTML parser. |
+| org.brotli:dec 0.1.2 | MIT, The Brotli Authors / Google Inc. | Maven POM, parent POM `0.1.2`, source JAR, and upstream `v0.6.0/LICENSE`. The app includes a byte-identical license asset `assets/licenses/brotli.txt`. |
 
 The review looked for LICENSE, COPYRIGHT and NOTICE files in the distributed
 artifacts and their source archives. The reviewed AndroidX distributions do not contain
@@ -80,7 +82,7 @@ Its pinned toolchain archives and hashes are in
 The official toolchain's BSD-3-Clause `LICENSE` is copied unchanged to
 `app/src/main/assets/licenses/Go.txt` and is available in the existing offline
 license reader. There are no third-party Go module dependencies or copied
-proxy implementations. TLS builds default ON; the notice may remain present
+proxy implementations. TLS builds default OFF; the notice may remain present
 in OFF APKs. TLS-406 also retains the unmodified Go `PATENTS` as
 `Go-PATENTS.txt`; both assets are now hash-checked in the reviewed manifest.
 Go's internal vendored `golang.org/x/{crypto,net,sys,text}` versions and

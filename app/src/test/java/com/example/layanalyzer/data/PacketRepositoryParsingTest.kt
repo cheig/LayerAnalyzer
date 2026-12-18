@@ -4,6 +4,7 @@
 
 package com.example.layanalyzer.data
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +13,33 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PacketRepositoryParsingTest {
+    @Test
+    fun sctpAssociationsKeepBothPathsAndUnsignedTags() {
+        val analysis = PacketRepository().parseCommunicationAnalysis(JSONObject("""
+            {"sctpTotal":8,"sctpTruncated":true,"sctpAssociations":[
+              {"index":0,"firstFrame":2,"firstAbortFrame":8,"firstRetransmissionFrame":6,
+               "endpoints":[{"addresses":["192.0.2.1","192.0.2.2"],"port":36412,"inbound":4,"outbound":8,
+                 "observedStreams":2},{"addresses":["192.0.2.3"],"port":36412,"inbound":-1}],
+               "verificationTags":[4294967295],"chunks":{"DATA":4,"ABORT":1},"heartbeatTimeouts":1,
+               "tsnGapEvents":2,"missingTsnEstimate":1,"dataRetransmissions":1,"anomalyFrames":[6,6,8]},
+              {"index":-1,"firstFrame":1}]}
+        """))
+        val association = analysis.sctpAssociations.single()
+        assertTrue(analysis.sctpTruncated)
+        assertEquals(8, analysis.sctpTotal)
+        assertEquals("sctp.assoc_index == 0", association.displayFilter)
+        assertEquals(listOf(4294967295L), association.verificationTags)
+        assertEquals(2, association.endpoints.first().addresses.size)
+        assertEquals(8, association.endpoints.first().outbound)
+        assertNull(association.endpoints.last().inbound)
+        assertEquals(4L, association.chunks["DATA"])
+        assertEquals(1L, association.heartbeatTimeouts)
+        assertEquals(6L, association.firstRetransmissionFrame)
+        assertEquals(8L, association.firstAbortFrame)
+        assertEquals(listOf(6L, 8L), association.anomalyFrames)
+        assertTrue(PacketRepository().parseCommunicationAnalysis(JSONObject()).sctpAssociations.isEmpty())
+    }
+
     @Test
     fun protocolNodePreservesNativeFrameReferenceType() {
         val node = PacketRepository().parseProtocolNode(JSONObject("""
@@ -46,7 +74,36 @@ class PacketRepositoryParsingTest {
         assertEquals(2, root.children.size)
         assertEquals("Source", root.children[0].label)
         assertEquals("192.0.2.1", root.children[0].value)
+        assertNull(root.fieldName)
+        assertNull(root.children[0].fieldName)
         assertEquals("Unknown", root.children[1].label)
+    }
+
+    @Test
+    fun protocolTreePreservesRegisteredNamesAndRepeatedFields() {
+        val root = ProtocolTreeJson.parse(JSONObject("""
+            {"children":[
+                {"name":"Sequence Number","label":"Sequence Number: 1","filter":"tcp.seq","filterValue":"1"},
+                {"name":"Sequence Number","label":"Sequence Number: 2","filter":"tcp.seq","filterValue":"2"},
+                {"name":null}, {"name":" "}, {"name":17}
+            ]}
+        """))
+
+        assertEquals(listOf("Sequence Number", "Sequence Number", null, null, null), root.children.map { it.fieldName })
+        assertEquals(listOf("1", "2"), root.children.take(2).map { it.filterValue })
+        assertEquals("Sequence Number: 2", root.children[1].label)
+    }
+
+    @Test
+    fun largeDetailTreeRetainsEveryFieldOccurrence() {
+        val count = 16_384
+        val child = JSONObject("""{"name":"Acknowledgment Number","filter":"tcp.ack"}""")
+        val children = JSONArray()
+        repeat(count) { children.put(child) }
+        val root = PacketRepository().parseProtocolNode(JSONObject().put("children", children))
+
+        assertEquals(count, root.children.size)
+        assertTrue(root.children.all { it.fieldName == "Acknowledgment Number" && it.filter == "tcp.ack" })
     }
 
     @Test
