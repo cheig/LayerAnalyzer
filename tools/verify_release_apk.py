@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify a release APK against the resolved build and pinned public certificate."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -67,6 +68,34 @@ def check_identity(signing, badging, build, certificate, tag):
         raise ValueError('APK ABIs differ from the resolved build')
 
 
+def check_reference_identity(apk, root=ROOT):
+    record_path = root / 'native_build/native-reference-identity.json'
+    if not record_path.is_file():
+        raise ValueError('Missing native_build/native-reference-identity.json')
+    record = json.loads(record_path.read_text(encoding='utf-8'))
+    build_id = record.get('nativeBuildId')
+    if not isinstance(build_id, str) or not build_id.strip():
+        raise ValueError('Invalid nativeBuildId in native-reference-identity.json')
+    inputs = record.get('inputs')
+    if not isinstance(inputs, dict) or not inputs:
+        raise ValueError('Missing inputs in native-reference-identity.json')
+    for relative, expected in inputs.items():
+        target = root / relative
+        if not target.is_file():
+            raise ValueError('Missing native identity input: ' + relative)
+        if hashlib.sha256(target.read_bytes()).hexdigest() != expected:
+            raise ValueError('Native identity input SHA-256 mismatch: ' + relative)
+    needle = build_id.encode('utf-8')
+    with zipfile.ZipFile(apk) as archive:
+        libraries = [name for name in archive.namelist()
+                     if re.fullmatch(r'lib/[^/]+/liblayanalyzer\.so', name)]
+        if not libraries:
+            raise ValueError('APK contains no liblayanalyzer.so')
+        for name in libraries:
+            if needle not in archive.read(name):
+                raise ValueError(f'{name} is missing embedded nativeBuildId: {build_id}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apk', type=Path, required=True)
@@ -93,6 +122,7 @@ def main():
     check_identity(signing, badging, build, certificate, args.tag)
     run('zipalign', '-c', '4', args.apk)
     check_alignment(args.apk)
+    check_reference_identity(args.apk)
     print(f'Verified {args.tag} ({build["versionCode"]}), {build["abis"]}; signer SHA-256: {certificate}')
 
 

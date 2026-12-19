@@ -1,5 +1,7 @@
 """Reject wrong signing identities and unsafe or inconsistent release uploads."""
 import copy
+import hashlib
+import json
 from pathlib import Path
 import sys
 import struct
@@ -11,7 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import create_release_draft as draft
 import stage_release as staging
-from verify_release_apk import check_alignment, check_identity
+from verify_release_apk import check_alignment, check_identity, check_reference_identity
 
 
 class SigningTest(unittest.TestCase):
@@ -81,6 +83,56 @@ class AlignmentTest(unittest.TestCase):
                 self.make_apk(path, **options)
                 with self.subTest(options=options), self.assertRaises(ValueError):
                     check_alignment(path)
+
+
+class ReferenceIdentityTest(unittest.TestCase):
+    def make_fixture(self, root, so_bytes=b'prefix wireshark-5.0.0-r1:abc suffix', input_bytes=b'manifest'):
+        deps = root / 'native_build/native-deps.json'
+        deps.parent.mkdir(parents=True, exist_ok=True)
+        deps.write_bytes(input_bytes)
+        record = {
+            'schemaVersion': 1,
+            'nativeVersion': '5.0.0',
+            'release': 'wireshark-5.0.0-r1',
+            'nativeBuildId': 'wireshark-5.0.0-r1:abc',
+            'inputs': {'native_build/native-deps.json': hashlib.sha256(b'manifest').hexdigest()},
+        }
+        (root / 'native_build/native-reference-identity.json').write_text(
+            json.dumps(record), encoding='utf-8')
+        apk = root / 'fixture.apk'
+        with zipfile.ZipFile(apk, 'w') as archive:
+            if so_bytes is not None:
+                archive.writestr('lib/arm64-v8a/liblayanalyzer.so', so_bytes)
+        return apk
+
+    def test_embedded_build_id_passes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            apk = self.make_fixture(root)
+            check_reference_identity(apk, root)
+
+    def test_missing_or_mismatched_identity_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            apk = self.make_fixture(root, so_bytes=b'no id here')
+            with self.assertRaises(ValueError):
+                check_reference_identity(apk, root)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            apk = self.make_fixture(root, so_bytes=None)
+            with self.assertRaises(ValueError):
+                check_reference_identity(apk, root)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            apk = self.make_fixture(root, input_bytes=b'tampered')
+            with self.assertRaises(ValueError):
+                check_reference_identity(apk, root)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            apk = self.make_fixture(root)
+            (root / 'native_build/native-reference-identity.json').unlink()
+            with self.assertRaises(ValueError):
+                check_reference_identity(apk, root)
 
 
 class DraftTest(unittest.TestCase):

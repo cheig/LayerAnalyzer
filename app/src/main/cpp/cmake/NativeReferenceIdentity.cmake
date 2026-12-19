@@ -1,7 +1,7 @@
-# Attach the S0 mapping identity only to an ABI from the frozen release.
+# Attach the pinned native reference identity only to an ABI from the frozen release.
 function(configure_native_reference_identity)
     get_filename_component(repo "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
-    set(record "${repo}/docs/protocol_reference_progress/evidence/S0/native-identity.json")
+    set(record "${repo}/native_build/native-reference-identity.json")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${record}")
     if(NOT EXISTS "${record}")
         return()

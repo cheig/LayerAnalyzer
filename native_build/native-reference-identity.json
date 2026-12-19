@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "nativeVersion": "5.0.0",
+  "release": "wireshark-5.0.0-r1",
+  "nativeBuildId": "wireshark-5.0.0-r1:1cdbfdb40b21c414",
+  "inputs": {
+    "native_build/native-deps.json": "ea51f4ff57ea277874c40fc85495012771f28883369a1575e6462fffdba2849f",
+    "native_build/native-sources.json": "26498addbfe80201c62930ca0a3de595097ef264cec7473cbfbdd26df52b9b3e",
+    "native_build/provenance/wireshark-5.0.0-r1.json": "f7495ded7b13b015b7cf8e6c356e977f30211c04821d0a87245c571e71bd2fe6"
+  }
+}
